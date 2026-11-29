@@ -20,8 +20,8 @@ ok(R.lireContact('').type === 'aucun', 'vide');
 ok(R.lireContact('brasseriephoenixrestaurant@gmail.com').type === 'aucun', 'notre adresse');
 ok(R.lireContact('BrasseriePhoenixRestaurant@gmail.com').type === 'aucun', 'notre adresse majuscules');
 ok(R.lireContact('34744622975').type === 'aucun', 'notre numéro');
-ok(R.lireContact('+32 477 28 77 69').valeur === '32477287769', 'format +32 avec espaces');
-ok(R.lireContact('0032477287769').valeur === '32477287769', 'format 0032');
+ok(R.lireContact('+32 470 00 00 07').valeur === '32470000007', 'format +32 avec espaces');
+ok(R.lireContact('0032470000007').valeur === '32470000007', 'format 0032');
 ok(R.lireContact('612345678').type === 'incomplet' && R.lireContact('612345678').siEspagne === '34612345678', 'mobile espagnol possible : pas deviné, proposé');
 ok(R.lireContact('+34 612345678').valeur === '34612345678', '+34 complet');
 ok(R.lireContact('+32 (0)470 12 34 56').valeur === '32470123456', '(0) retiré (BE)');
@@ -39,11 +39,11 @@ ok(dbl.reservations.filter(function(r){ return r.nom === 'Bo'; })[0].confirmee =
 ok(dbl.ignorees.some(function(x){ return x.nom === 'Zed' && /illisible/.test(x.motif); }), 'ligne illisible remontée avec le nom');
 var tri = R.aRappeler([['Date','Heure','Nom','Contact','Statut'],['2026-11-28','12:00','A','34600000001','Confirmée'],['2026-11-28','9:00','B','34600000002','Confirmée']], '2026-11-27');
 ok(tri.liste[0].heure === '09:00', 'tri 09:00 avant 12:00');
-ok(R.lireContact('475921707').type === 'incomplet', 'belge sans indicatif = incomplet (pas deviné)');
-ok(R.lireContact('0475921707').type === 'incomplet', '04xx = incomplet');
+ok(R.lireContact('470000008').type === 'incomplet', 'belge sans indicatif = incomplet (pas deviné)');
+ok(R.lireContact('0470000008').type === 'incomplet', '04xx = incomplet');
 ok(R.lireContact('a@b.co').type === 'email', 'email');
 ok(R.lireContact('a@b').type === 'aucun', 'email illisible');
-ok(R.lireContact(32477287769).valeur === '32477287769', 'nombre (Sheets)');
+ok(R.lireContact(32470000007).valeur === '32470000007', 'nombre (Sheets)');
 // Préparation sur la copie anonymisée
 var p = R.preparer(EX);
 var sam = p.reservations.filter(function(r){ return r.date === '2026-11-28'; });
