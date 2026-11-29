@@ -44,6 +44,10 @@ ok(R.lireContact('0470000008').type === 'incomplet', '04xx = incomplet');
 ok(R.lireContact('a@b.co').type === 'email', 'email');
 ok(R.lireContact('a@b').type === 'aucun', 'email illisible');
 ok(R.lireContact(32470000007).valeur === '32470000007', 'nombre (Sheets)');
+var ill = R.aRappeler([{date:'2026-09-01',heure:'',nom:'Ancien',statut:'Confirmée'},{date:'2026-11-28',heure:'',nom:'Cible',statut:'Confirmée'},{date:'n/a',heure:'12:00',nom:'Sans date',statut:'Confirmée'},{date:'2026-11-28',heure:'12:00',nom:'Vrai',statut:'À valider',ligne:9}], '2026-11-27');
+ok(ill.illisibles.length === 2 && !ill.illisibles.some(function(x){ return x.nom === 'Ancien'; }), 'ligne passée sans heure non signalée ; sans date ou du jour visé signalées');
+ok(ill.liste[0].aValider === true && ill.liste[0].lignes[0] === 9, 'objets du QG : « À valider » reconnu, vrai numéro de ligne gardé');
+ok(R.estAValider('À valider') && R.estAValider('Sin validar') && !R.estAValider('Validée') && !R.estAValider('Invalide'), 'statut « à valider » exact');
 // Préparation sur la copie anonymisée
 var p = R.preparer(EX);
 var sam = p.reservations.filter(function(r){ return r.date === '2026-11-28'; });

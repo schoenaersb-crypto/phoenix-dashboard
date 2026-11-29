@@ -31,6 +31,17 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   Mis à jour par l'agent Évolution du QG à partir de la veille hebdomadaire (par une PR, pas automatiquement) : données réelles et sourcées uniquement, « non relevé » plutôt qu'un chiffre deviné. La date « maj » est affichée sous chaque titre.
 - Limites : pas d'onglet dans Phoenix Data (le moteur n'est pas modifiable ici) ; le rappel ne vit que dans Journée (pas de mail) ; une échéance passée disparaît le lendemain, y compris l'ancienne date Verifactu du 1/1/2027 même si le RDL 43/2026 n'est pas convalidé — mettre la ligne à jour après la décision du Congrès.
 
+## Rappels de réservation : `labo/rappel-resa/` (chantier p23p3mokjo)
+
+- **Journée ▸ Rappels de demain** (le mardi : « Rappels de jeudi », mercredi fermé ; le mercredi : rien) : seulement des comptes
+  (confirmées à rappeler, à valider d'abord, autres statuts, lignes sans date ou heure lisible), calculés par `labo/rappel-resa/rappel.js`
+  sur `DATA.reservations` (action `data` existante), jamais de nom ni de numéro. Visible seulement si le QG est relié.
+- Bouton **Préparer les rappels** → `labo/rappel-resa/index.html`, ouvert dans la même fenêtre (l'app installée garde sa mémoire) :
+  la page lit la copie locale `phx_pilotage_data` du téléphone (si `phx_admin` présent et `ok !== false`), sinon données d'exemple
+  avec un bandeau « Exemple » (`?exemple=1` pour forcer). Un appui ouvre WhatsApp ou l'e-mail avec le message prêt ; rien ne part seul.
+- Limites : « Rappel envoyé » est gardé sur le téléphone (la colonne Rappel du classeur et les contacts en texte dépendent du moteur,
+  chantier yvfojl682r) ; le formulaire public ne demande pas encore l'indicatif pays.
+
 ## Le moteur : `village.gs` (backend, hors dépôt)
 
 Le backend Apps Script n'est pas dans ce dépôt public (retiré le 19/10/2026). Le module `village.gs`

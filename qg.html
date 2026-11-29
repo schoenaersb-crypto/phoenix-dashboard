@@ -108,6 +108,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .ag-c{background:#eef1f6;color:#3d4f6b}
 .jr.ag>span{min-width:0;overflow-wrap:anywhere}
 .jr.ag em.ag-c,.jr.ag em.ag-r{white-space:normal}
+.rsv{background:#fff;border:1px solid #ecd08f;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:13.5px}
+.rsv b{font-size:15px}
+.rsv small{display:block;color:var(--ink2);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.rsv .btn{margin-top:8px;min-height:44px;line-height:18px}
 .rappel{background:#fff3d6;border:1px solid #ecd08f;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 16px Jost,sans-serif;text-align:center;letter-spacing:3px;margin-top:10px;-webkit-user-select:text;user-select:text}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translate(-50%,-10px);background:var(--navy);color:var(--cream);font-size:13px;padding:8px 14px;border-radius:12px;opacity:0;transition:all .25s;z-index:7;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -238,6 +242,7 @@ ol.guide code{background:#f3eee3;padding:1px 5px;border-radius:5px;font-size:12.
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
 <div class="toast" id="toast"></div>
 
+<script src="labo/rappel-resa/rappel.js"></script>
 <script>
 'use strict';
 /* ──────────────────────────────────────────────────────────────
@@ -761,7 +766,7 @@ function rafraichir(){
     if(j && j.ok===false && /code/i.test(j.error||'')){ ADMIN=''; try{localStorage.removeItem('phx_admin');}catch(_){} toast('Code refusé'); majStats(); return; }
     if(!j || j.ok===false) throw new Error(j&&j.error||'réponse invalide');
     DATA=j; try{ localStorage.setItem('phx_pilotage_data', JSON.stringify(j)); }catch(_){}
-    log('🔄','Données du classeur synchronisées'); majStats();
+    log('🔄','Données du classeur synchronisées'); majStats(); if(ONGLET==='journee') rendJournee();
   }).catch(function(e){ log('⚠️','Synchro impossible : '+e.message); });
 }
 
@@ -1835,6 +1840,32 @@ function blocConcurrents(){
   return h;
 }
 
+/* Rappels de réservation (chantier p23p3mokjo) : mêmes règles que labo/rappel-resa/rappel.js
+   (jour de Madrid ; demain, le mardi -> jeudi, rien le mercredi ; doublons enlevés ; annulées écartées).
+   Seulement des comptes ici : les noms et numéros restent dans la page des rappels. */
+function blocRappels(){
+  var R = window.Rappel;
+  if(!R || !ADMIN || !DATA || DATA.ok===false || !Array.isArray(DATA.reservations)) return '';
+  var auj = R.aujourdhui(), cibles = R.joursCibles(auj);
+  if(!cibles.length) return '';
+  var a = R.aRappeler(DATA.reservations, auj), L = a.liste;
+  var conf = L.filter(function(r){ return r.confirmee; }).length;
+  var aval = L.filter(function(r){ return r.aValider; }).length;
+  var autres = L.length - conf - aval, ill = a.illisibles.length;
+  var jours = cibles.map(function(iso){ var p=iso.split('-'); return R.JOURS.fr[R.jourSemaine(iso)]+' '+(+p[2])+'/'+(+p[1]); }).join(', ');
+  var titre = cibles[0]===R.ajouterJours(auj,1) ? 'Rappels de demain ('+jours+')' : 'Rappels de '+jours+' (mercredi fermé)';
+  var det = [conf ? conf+' confirmée'+(conf>1?'s':'')+' à rappeler' : 'aucune confirmée à rappeler'];
+  if(aval) det.push(aval+' à valider d\'abord');
+  if(autres) det.push(autres+' autre'+(autres>1?'s':'')+' statut'+(autres>1?'s':''));
+  if(ill) det.push(ill+' ligne'+(ill>1?'s':'')+' sans date ou heure lisible');
+  var h='<h4>'+esc(titre)+'</h4><div class="rsv">';
+  if(!L.length) det.shift();
+  h+= L.length||ill ? '<b>'+(L.length ? L.length+' réservation'+(L.length>1?'s':'') : 'Aucune réservation lisible')+'</b><small>'+esc(det.join(' · '))+'</small>'
+                    : '<b>Aucune réservation</b><small>Rien à rappeler pour '+esc(jours)+'.</small>';
+  if(L.length||ill) h+='<a class="btn p" href="labo/rappel-resa/index.html">📲 Préparer les rappels</a><small>Un appui ouvre WhatsApp ou l\'e-mail avec le message prêt ; rien ne part sans toi. « Envoyé » est noté sur ce téléphone seulement.</small>';
+  return h+'</div>';
+}
+
 /* ─── journée ─── */
 function rendJournee(){
   var el=document.getElementById('p-journee'), d=new Date();
@@ -1854,6 +1885,7 @@ function rendJournee(){
       +(!c.fait && c.action==='scanner'?'<button class="btn p mini" data-go="scanner">Scanner</button>':'')+(!c.fait && c.action==='taches'?'<button class="btn s mini" data-go="todo">Voir</button>':'')+'</div>'; }).join('')+'</div>';
   h+='<p class="note">C\'est tout. Le reste — saisie, rangement, relances, envoi à Nati sur ton feu vert, stock, idées — les agents s\'en chargent.</p>';
   if(VILLAGE && VILLAGE.semaine) h+='<h4>Ta semaine</h4><div class="kpis"><div class="kpi"><b>'+VILLAGE.semaine.z+'/'+VILLAGE.semaine.ouverts+'</b><small>tickets Z saisis (7 derniers jours ouverts)</small></div><div class="kpi"><b>'+VILLAGE.semaine.scans+'</b><small>pièces scannées</small></div></div>';
+  h+=blocRappels();
   h+=blocAgenda();
   h+=blocEcheances();
   h+=blocConcurrents();
