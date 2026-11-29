@@ -12,6 +12,9 @@
 - `node labo/rappel-resa/test-rappel.js` (68) : jours cibles (mardi→jeudi, mercredi, 31/12, changement d'heure), fuseau Madrid, contacts (#ERROR!, +32 avec espaces, 0032, mobile ES, belge sans indicatif, nos propres coordonnées), doublons, langues, messages FR/ES/EN/NL, encodage `& # ? '`, mailto, « (0) », heures et dates à normaliser, « À confirmer », langue par nombre de mots, noms non latins, tri 9:00/12:00, 2 000 lignes.
 - `python3 labo/rappel-resa/e2e-rappel.py` (58) : iPhone 13, 320 px en mode sombre, zones tactiles ≥ 44 px, aucun débordement, changement de langue, envoi marqué puis gardé au rechargement, annulation, mardi/mercredi/jour vide/date invalide, localStorage bloqué, nom piégé (`<img onerror>`, aussi dans une ligne illisible) neutralisé, confirmation +34 d'un appui, ligne illisible signalée, `aria-pressed` sur les langues. Réseau coupé pendant le test (seuls les fichiers locaux se chargent).
 
+## En service (29/11/2026, chantier p23p3mokjo)
+- QG ▸ Journée : bloc « Rappels de demain » (comptes seulement) et bouton vers cette page, qui lit alors la copie locale du classeur du téléphone (`phx_pilotage_data`, QG relié) ; sinon l'exemple, avec un bandeau. Le point 1 ci-dessous est fait ; 2 et 3 dépendent du moteur ; 4 du formulaire public.
+
 ## Ce qu'il faudra pour de bon (agent « Évolution du QG »)
 1. Lire l'onglet Reservations via le backend (aujourd'hui données d'exemple) et placer la page dans QG ▸ Journée « Rappels de demain » vers 17 h.
 2. **« Envoyé » dans le classeur** (colonne Rappel) et non sur l'appareil : sinon deux téléphones peuvent envoyer deux fois le même rappel.

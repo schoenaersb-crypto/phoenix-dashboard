@@ -126,6 +126,11 @@
     return /^(confirmee?|confirmada|confirmado|confirmed|bevestigd)$/.test(s);
   }
 
+  function estAValider(st) {
+    var s = String(st || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    return /^(a valider|sin validar|por validar|pendiente|to validate|pending)$/.test(s);
+  }
+
   /* Lignes brutes (tableau de tableaux, en-tête compris, ou objets) -> réservations uniques. */
   function preparer(lignes) {
     var tete = null, rows = lignes || [];
@@ -138,10 +143,11 @@
       var r = {
         date: normDate(o.date), heure: normHeure(o.heure), brut: String(o.date == null ? '' : o.date) + ' ' + String(o.heure == null ? '' : o.heure),
         couverts: parseInt(o.couverts, 10) || 0, nom: String(o.nom || '').trim(),
-        contact: o.contact, statut: String(o.statut || '').trim(), note: String(o.note || '').trim(), ligne: i + 2
+        contact: o.contact, statut: String(o.statut || '').trim(), note: String(o.note || '').trim(),
+        ligne: (typeof o.ligne === 'number' && o.ligne > 1) ? o.ligne : i + 2   /* objets du QG : vrai numéro de ligne du classeur */
       };
       if (/annul|cancel/i.test(r.statut)) { ignorees.push({ ligne: r.ligne, motif: 'annulée' }); return; }
-      if (!r.date || !r.heure) { ignorees.push({ ligne: r.ligne, motif: 'date ou heure illisible', nom: r.nom, brut: r.brut.trim() }); return; }
+      if (!r.date || !r.heure) { ignorees.push({ ligne: r.ligne, motif: 'date ou heure illisible', nom: r.nom, brut: r.brut.trim(), date: r.date }); return; }
       var k = r.date + '|' + r.heure + '|' + normNom(r.nom);
       if (!groupes[k]) { groupes[k] = []; ordre.push(k); }
       groupes[k].push(r);
@@ -164,7 +170,8 @@
       var nom = g.map(function (r) { return r.nom; }).filter(function (n) { return n && !/^client$/i.test(n); })[0] || g[0].nom || '';
       var couverts = Math.max.apply(null, g.map(function (r) { return r.couverts; }));
       var base = { date: g[0].date, heure: g[0].heure, nom: nom, couverts: couverts, note: notes.join(' · '),
-        confirmee: confirmee, contact: best.c, lignes: g.map(function (r) { return r.ligne; }) };
+        confirmee: confirmee, contact: best.c, lignes: g.map(function (r) { return r.ligne; }),
+        aValider: !confirmee && g.some(function (r) { return estAValider(r.statut); }) };
       base.langue = langue({ note: base.note }, best.c);
       return base;
     });
@@ -200,12 +207,13 @@
     var p = preparer(lignes), cibles = joursCibles(auj);
     var liste = p.reservations.filter(function (r) { return cibles.indexOf(r.date) >= 0; })
       .sort(function (a, b) { return (a.date + a.heure).localeCompare(b.date + b.heure); });
-    var illisibles = p.ignorees.filter(function (x) { return /illisible/.test(x.motif); });
+    /* Seules comptent les lignes dont la date est illisible, ou lisible et à rappeler (heure manquante) : le passé n'encombre pas. */
+    var illisibles = p.ignorees.filter(function (x) { return /illisible/.test(x.motif) && (!x.date || cibles.indexOf(x.date) >= 0); });
     return { auj: auj, cibles: cibles, liste: liste, ignorees: p.ignorees, illisibles: illisibles, total: p.reservations.length };
   }
 
   var API = { aujourdhui: aujourdhui, joursCibles: joursCibles, ajouterJours: ajouterJours, jourSemaine: jourSemaine,
     lireContact: lireContact, langue: langue, preparer: preparer, message: message, lien: lien, aRappeler: aRappeler,
-    normNom: normNom, normHeure: normHeure, normDate: normDate, estConfirmee: estConfirmee, LANGS: LANGS, JOURS: JOURS, dateValide: dateValide };
+    normNom: normNom, normHeure: normHeure, normDate: normDate, estConfirmee: estConfirmee, estAValider: estAValider, LANGS: LANGS, JOURS: JOURS, dateValide: dateValide };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else racine.Rappel = API;
 })(this);
