@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     # carte à valider : pas de bouton
     a = p.locator('.carte', has_text='Client A'); ok(a.locator('a.go').count() == 0 and 'Pas encore validée' in a.inner_text(), 'à valider sans bouton')
     # numéro incomplet
-    may = p.locator('.carte', has_text='May'); ok(may.locator('a.go').count() == 0 and '470000004' in may.inner_text() and '+32' in may.inner_text(), 'numéro incomplet expliqué')
+    cd_ = p.locator('.carte', has_text='Client D'); ok(cd_.locator('a.go').count() == 0 and '470000004' in cd_.inner_text() and '+32' in cd_.inner_text(), 'numéro incomplet expliqué')
     ok('ligne 18' in p.inner_text('#illisibles') and 'Client L' in p.inner_text('#illisibles'), 'ligne illisible signalée')
     ok(p.locator('.langs button[aria-pressed="true"]').count() == 4, 'aria-pressed')
     h = p.locator('.carte', has_text='Client H'); ok('notre propre adresse' in h.inner_text(), 'notre adresse écartée')
