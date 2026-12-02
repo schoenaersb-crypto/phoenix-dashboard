@@ -1344,7 +1344,7 @@ function etatMenuCompose(tb, parent){
 }
 function ouvrirMenu(p, tb){
   var svs = menuDe(p), n = Math.max(1, Math.min(20, tb ? tb.couverts : 2));
-  EN_COURS = { p:p, menu:1, svs:svs, qte:n, nb:{}, rem:{}, ouvert:{}, note:'' };
+  EN_COURS = { p:p, menu:1, svs:svs, qte:n, nb:{}, rem:{}, ouvert:{}, note:'', att:0 };
   svs.forEach(function(s, i){ EN_COURS.nb[i] = s.plats.map(function(){ return 0; }); if(s.plats.length===1) EN_COURS.nb[i][0] = n; EN_COURS.rem[i] = ''; });
   dessinerMenu();
   el('sheet').classList.add('on');
@@ -1381,18 +1381,21 @@ function dessinerMenu(){
   });
   h += '<div class="lab">'+t('precision')+'</div><input class="inp" id="noteLibre" maxlength="60" placeholder="'+t('facultatif')+'" value="'+esc(E.note)+'">';
   var manque = menuManque(E);
+  h += '<button class="go sec" id="attMenu" style="'+(E.att?'background:var(--copper,#B98D55);color:#16364A':'')+'">'+(E.att?'⏸ En attente — ne part pas en cuisine avant « Faire marcher »':'⏸ Mettre en attente')+'</button>';
   h += '<button class="go" id="okMenu"'+(manque?' disabled':'')+'>'+(manque ? 'Choisis : ' + esc(manque.lib) : t('ajouter_table'))+'</button>'
      + '<button class="go sec" id="annProd">'+t('annuler')+'</button>';
   el('pan').innerHTML = h;
 }
 function menuQte(d){
-  lireMenu(); var E = EN_COURS; E.qte = Math.max(1, Math.min(20, E.qte + d));
+  lireMenu(); var E = EN_COURS, avant = E.qte; E.qte = Math.max(1, Math.min(20, E.qte + d));
   /* Le plat suit le nombre de menus seulement s'il n'y en a qu'un de choisi :
      jamais de choix fait à la place du client. */
   E.svs.forEach(function(s, i){
     var nz = E.nb[i].filter(Boolean).length;
     if(s.plats.length===1) E.nb[i][0] = E.qte;
-    else if(nz===1){ var j = E.nb[i].findIndex(function(x){ return x; }); E.nb[i] = E.nb[i].map(function(){ return 0; }); E.nb[i][j] = E.qte; }
+    else if(nz===1){ var j = E.nb[i].findIndex(function(x){ return x; });
+      if(E.nb[i][j]===avant){ E.nb[i] = E.nb[i].map(function(){ return 0; }); E.nb[i][j] = E.qte; }
+      else if(E.nb[i][j] > E.qte) E.nb[i][j] = E.qte; }
   });
   dessinerMenu();
 }
@@ -1407,8 +1410,8 @@ function validerMenu(){
     s.plats.forEach(function(pl, j){
       var q = E.nb[i][j]; if(!q) return;
       tb.lignes.push({ id:'L'+APPAREIL+id(), sous:pid, prod:'mnu_'+p.id, nom:'MENU '+s.lib+' · '+pl, mlib:s.lib, cat:p.cat, pu:0, qte:q,
-        mods:{}, retraits:[], note:E.rem[i]||'', verres:0, service:s.sv, dest:'cuisine', duo:0, etat:'saisie',
-        ts:now, par:par, annule:false, offert:false, tva:(p.tva||10) });
+        mods:{}, retraits:[], note:[E.rem[i], E.note].filter(function(x){ return x && String(x).trim(); }).join(' · '), verres:0, service:s.sv, dest:'cuisine', duo:0, etat:'saisie',
+        ts:now, par:par, annule:false, offert:false, tva:(p.tva||10), attForce:E.att?1:0 });
     });
   });
   compteurMaj(p.id, -E.qte);
@@ -3260,6 +3263,7 @@ document.addEventListener('click', function(ev){
     EN_COURS.nb[mi][mj] = Math.max(0, (EN_COURS.nb[mi][mj]||0) + (+b.dataset.mnd)); dessinerMenu(); return; }
   if(b.dataset.mno!=null && EN_COURS && EN_COURS.menu){ lireMenu(); EN_COURS.ouvert[b.dataset.mno] = 1; dessinerMenu();
     var mr = el('mnrem_'+b.dataset.mno); if(mr) mr.focus(); return; }
+  if(b.id==='attMenu' && EN_COURS && EN_COURS.menu){ lireMenu(); EN_COURS.att = !EN_COURS.att; dessinerMenu(); return; }
   if(b.id==='okMenu'){ validerMenu(); return; }
   if(b.dataset.vdeb){ verreDebar(b.dataset.vdeb); return; }
   if(b.dataset.vmar){ verreMarche(b.dataset.vmar); return; }
@@ -3492,7 +3496,9 @@ syncDemarre();
   function rend(){
     var v = el('gxVoile'); if(!v) return;
     if(!CODE && ONG !== 'photos'){ v.innerHTML = entete('Mode gérant', 'Code du patron') + porte() + '</div>'; return; }
-    if(EDIT){ if(EDIT.menu && EDIT.p.prixTxt!=null){ EDIT.p.prix = EDIT.p.prixTxt; delete EDIT.p.prixTxt; }
+    if(EDIT && EDIT.menu && EDIT.dessine && el('gxSp_0')) relitMenu();
+    if(EDIT){ if(EDIT.menu) EDIT.dessine = 1;
+      if(EDIT.menu && EDIT.p.prixTxt!=null){ EDIT.p.prix = EDIT.p.prixTxt; delete EDIT.p.prixTxt; }
       v.innerHTML = entete(EDIT.neuf ? (EDIT.menu ? 'Nouveau menu' : 'Nouveau produit') : 'Modifier', EDIT.p.nom || '') + fiche() + '</div>'; return; }
     var h = '';
     if(ONG==='carte') h = listeCarte();
@@ -3678,9 +3684,11 @@ syncDemarre();
       EDIT = { neuf:false, p: JSON.parse(JSON.stringify(p)) };
       if(!p.deg && aDesServices(p)){ EDIT.menu = true; EDIT.svs = JSON.parse(JSON.stringify(menuDe(p))); if(!EDIT.svs.length) EDIT.svs = [{ sv:'entree', lib:'Entrée', plats:[] }]; }
       rend(); return; }
-    if(a==='mnAdd'){ relitMenu(); EDIT.svs.push({ sv:'plat', lib:'', plats:[] }); rend(); return; }
-    if(a==='mnDel'){ relitMenu(); EDIT.svs.splice(+v, 1); rend(); return; }
-    if(a==='mnUp'){ relitMenu(); var su = EDIT.svs, iu = +v; if(iu>0){ var tu = su[iu-1]; su[iu-1] = su[iu]; su[iu] = tu; } rend(); return; }
+    if(a==='mnAdd'){ relitMenu(); EDIT.dessine = 0; var der = EDIT.svs.length ? EDIT.svs[EDIT.svs.length-1].sv : null;
+      var nv = der ? MENU_TEMPS[Math.min(MENU_TEMPS.length-1, MENU_TEMPS.indexOf(der)+1)] : 'entree';
+      EDIT.svs.push({ sv:nv, lib:'', plats:[] }); rend(); return; }
+    if(a==='mnDel'){ relitMenu(); EDIT.dessine = 0; EDIT.svs.splice(+v, 1); rend(); return; }
+    if(a==='mnUp'){ relitMenu(); EDIT.dessine = 0; var su = EDIT.svs, iu = +v; if(iu>0){ var tu = su[iu-1]; su[iu-1] = su[iu]; su[iu] = tu; } rend(); return; }
     if(a==='annuler'){ EDIT = null; rend(); return; }
     if(a==='puce'){ var P = EDIT.p;
       if(v==='epuise'){ EDIT.epuise = !(EDIT.epuise!=null ? EDIT.epuise : !!S.rupture[P.id]); b.classList.toggle('on', EDIT.epuise); return; }
@@ -3716,7 +3724,7 @@ syncDemarre();
     relitMenu();
     var P = EDIT.p, nom = String(P.nom||'').trim(), prix = num(P.prixTxt!=null ? P.prixTxt : String(P.prix));
     if(!nom){ PHXtoast('Il faut un nom'); return; }
-    if(prix==null || !(prix>0)){ PHXtoast('Prix par personne invalide'); return; }
+    if(prix==null || !(prix>0) || prix>2000){ PHXtoast('Prix par personne invalide'); return; }
     var svs = EDIT.svs.map(function(s){ return { sv: MENU_TEMPS.indexOf(s.sv)>=0 ? s.sv : 'plat', lib: menuPropre(s.lib, 40) || MENU_TEMPS_NOM[s.sv] || 'Service',
       plats: (s.plats||[]).map(function(x){ return menuPropre(x, 80); }).filter(Boolean) }; });
     if(!svs.length){ PHXtoast('Ajoute au moins un service'); return; }
