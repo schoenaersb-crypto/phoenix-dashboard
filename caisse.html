@@ -1296,12 +1296,129 @@ function verreMarche(lid){
 }
 /* Où en est la table dans son menu : un mot par temps. */
 function etatMenu(tb, parent){
+  if(parent.menu) return etatMenuCompose(tb, parent);
   return DEG.temps.map(function(tp){
     var ls = tb.lignes.filter(function(l){ return l.sous===parent.id && !l.annule && l.service===tp.sv; });
     if(!ls.length) return '';
     var e = (tb.debar||{})[tp.sv] ? '✓' : (ls.some(function(l){ return l.etat==='lance'; }) ? '▶' : (ls.some(function(l){ return l.etat==='attente'; }) ? '⏸' : '·'));
     return e + ' ' + (tp.code==='PLAT' ? 'Plat' : (tp.code==='DES' ? 'Dessert' : tp.code));
   }).filter(Boolean).join('   ');
+}
+/* ── MENUS COMPOSÉS (chantier c7f2a9e513) — créés en Mode gérant ──
+   Un menu à prix fixe (Menu des fêtes…) : des services dans l'ordre,
+   chacun un plat fixe ou un choix obligatoire. Le moteur ne garde que
+   certains champs d'un produit : la composition est donc rangée dans
+   p.ret, une entrée par service, « §temps|libellé|plat 1|plat 2… ».
+   À la commande : une ligne payante (le menu) + une ligne à 0 € par
+   service et par plat, envoyée au bon temps comme le Menu Dégustation. */
+var MENU_TEMPS = ['entree','entree2','entree3','plat','dessert'];
+var MENU_TEMPS_NOM = {entree:'1er temps (entrée)', entree2:'2e temps', entree3:'3e temps', plat:'Plat', dessert:'Dessert'};
+var MENU_TEMPS_COURT = {entree:'E1', entree2:'E2', entree3:'E3', plat:'Plat', dessert:'Dessert'};
+function menuPropre(s, n){ return String(s==null?'':s).replace(/[|§]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
+function menuDe(p){
+  var L = [];
+  ((p && p.ret) || []).forEach(function(r){
+    r = String(r); if(r.charAt(0) !== '§') return;
+    var x = r.slice(1).split('|'), sv = x[0];
+    if(MENU_TEMPS.indexOf(sv) < 0) return;
+    var plats = x.slice(2).map(function(s){ return menuPropre(s, 80); }).filter(Boolean).slice(0, 6);
+    if(!plats.length) return;
+    L.push({ sv:sv, lib:menuPropre(x[1], 40) || MENU_TEMPS_NOM[sv], plats:plats });
+  });
+  return L.slice(0, 8);
+}
+function menuEncode(services){
+  return services.map(function(s){ return '§' + s.sv + '|' + menuPropre(s.lib, 40) + '|' + s.plats.map(function(x){ return menuPropre(x, 80); }).filter(Boolean).join('|'); });
+}
+function aDesServices(p){ return !!(p && (p.ret||[]).some(function(r){ return String(r).charAt(0)==='§'; })); }
+function estMenuCompose(p){ return !!(p && !p.deg && menuDe(p).length); }
+function etatMenuCompose(tb, parent){
+  var vus = [];
+  tb.lignes.forEach(function(l){ if(l.sous===parent.id && !l.annule && vus.indexOf(l.service)<0) vus.push(l.service); });
+  vus.sort(function(a, b){ return ORDRE_SVC.indexOf(a) - ORDRE_SVC.indexOf(b); });
+  return vus.map(function(sv){
+    var ls = tb.lignes.filter(function(l){ return l.sous===parent.id && !l.annule && l.service===sv; });
+    var e = (tb.debar||{})[sv] ? '✓' : (ls.some(function(l){ return l.etat==='lance'; }) ? '▶' : (ls.some(function(l){ return l.etat==='attente'; }) ? '⏸' : '·'));
+    return e + ' ' + (MENU_TEMPS_COURT[sv] || sv);
+  }).join('   ');
+}
+function ouvrirMenu(p, tb){
+  var svs = menuDe(p), n = Math.max(1, Math.min(20, tb ? tb.couverts : 2));
+  EN_COURS = { p:p, menu:1, svs:svs, qte:n, nb:{}, rem:{}, ouvert:{}, note:'', att:0 };
+  svs.forEach(function(s, i){ EN_COURS.nb[i] = s.plats.map(function(){ return 0; }); if(s.plats.length===1) EN_COURS.nb[i][0] = n; EN_COURS.rem[i] = ''; });
+  dessinerMenu();
+  el('sheet').classList.add('on');
+}
+function lireMenu(){
+  var E = EN_COURS; if(!E || !E.menu) return;
+  E.svs.forEach(function(s, i){ var x = el('mnrem_'+i); if(x) E.rem[i] = x.value; });
+  var nl = el('noteLibre'); if(nl) E.note = nl.value;
+}
+function menuManque(E){
+  for(var i = 0; i < E.svs.length; i++){
+    var s = E.nb[i].reduce(function(a, b){ return a + b; }, 0);
+    if(s !== E.qte) return E.svs[i];
+  }
+  return null;
+}
+function dessinerMenu(){
+  var E = EN_COURS, p = E.p, h = '';
+  h += '<div class="grab"></div><h2>'+esc(nomAff(p))+' · '+eur(cts(p.prix))+'</h2>'
+     + '<div class="sub">'+E.svs.length+' services — la cuisine reçoit chaque service au bon moment</div>';
+  h += '<div class="lab">Nombre de menus</div><div class="nb"><button data-mnq="-">−</button><b>'+E.qte+'</b><button data-mnq="+">+</button></div>';
+  E.svs.forEach(function(s, i){
+    var choix = s.plats.length > 1, somme = E.nb[i].reduce(function(a, b){ return a + b; }, 0);
+    h += '<div class="lab">'+esc(s.lib)+(choix?' <span class="oblig">'+t('obligatoire')+'</span>':'')+'</div>';
+    if(choix){
+      s.plats.forEach(function(pl, j){
+        h += '<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><div style="flex:1;font-size:14px">'+esc(pl)+'</div>'
+           + '<div class="nb" style="margin:0"><button data-mnp="'+i+'" data-mnj="'+j+'" data-mnd="-1">−</button><b>'+(E.nb[i][j]||0)+'</b><button data-mnp="'+i+'" data-mnj="'+j+'" data-mnd="1">+</button></div></div>';
+      });
+      if(somme !== E.qte) h += '<div class="o ret" style="margin:4px 0">'+somme+' plat(s) choisi(s) pour '+E.qte+' menu(s)</div>';
+    } else h += '<div style="font-size:14px;margin:2px 0 4px">'+esc(s.plats[0])+'</div>';
+    h += '<div class="opts"><button class="opt'+(E.ouvert[i]||E.rem[i]?' on':'')+'" data-mno="'+i+'">✎ Changer</button></div>';
+    if(E.ouvert[i] || E.rem[i]) h += '<input class="inp" id="mnrem_'+i+'" maxlength="60" placeholder="ex. 1 sans sauce" value="'+esc(E.rem[i])+'">';
+  });
+  h += '<div class="lab">'+t('precision')+'</div><input class="inp" id="noteLibre" maxlength="60" placeholder="'+t('facultatif')+'" value="'+esc(E.note)+'">';
+  var manque = menuManque(E);
+  h += '<button class="go sec" id="attMenu" style="'+(E.att?'background:var(--copper,#B98D55);color:#16364A':'')+'">'+(E.att?'⏸ En attente — ne part pas en cuisine avant « Faire marcher »':'⏸ Mettre en attente')+'</button>';
+  h += '<button class="go" id="okMenu"'+(manque?' disabled':'')+'>'+(manque ? 'Choisis : ' + esc(manque.lib) : t('ajouter_table'))+'</button>'
+     + '<button class="go sec" id="annProd">'+t('annuler')+'</button>';
+  el('pan').innerHTML = h;
+}
+function menuQte(d){
+  lireMenu(); var E = EN_COURS, avant = E.qte; E.qte = Math.max(1, Math.min(20, E.qte + d));
+  /* Le plat fixe suit le nombre de menus ; jamais de choix fait à la place du client. */
+  E.svs.forEach(function(s, i){
+    var nz = E.nb[i].filter(Boolean).length;
+    if(s.plats.length===1) E.nb[i][0] = E.qte;
+    /* Plat au choix : un menu en plus attend le choix de son client ; un menu
+       en moins ne retire un plat que s'il n'y en a qu'un de choisi. */
+    else if(nz===1 && E.qte < avant){ var j = E.nb[i].findIndex(function(x){ return x; });
+      if(E.nb[i][j] > E.qte) E.nb[i][j] = E.qte; }
+  });
+  dessinerMenu();
+}
+function validerMenu(){
+  lireMenu();
+  var E = EN_COURS, p = E.p, tb = S.tables[TREF]; if(!tb || menuManque(E)) return;
+  var pid = 'L'+APPAREIL+id(), now = Date.now(), par = MOI ? MOI.nom : '';
+  tb.lignes.push({ id:pid, prod:p.id, nom:p.nom, cat:p.cat, pu:cts(p.prix), qte:E.qte, mods:{}, retraits:[],
+    note:E.note||'', verres:0, service:'menu', dest:'menu', duo:0, etat:'saisie', ts:now, par:par,
+    annule:false, offert:false, tva:(p.tva||10), menu:1 });
+  E.svs.forEach(function(s, i){
+    s.plats.forEach(function(pl, j){
+      var q = E.nb[i][j]; if(!q) return;
+      tb.lignes.push({ id:'L'+APPAREIL+id(), sous:pid, prod:'mnu_'+p.id, nom:'MENU '+s.lib+' · '+pl, mlib:s.lib, cat:p.cat, pu:0, qte:q,
+        mods:{}, retraits:[], note:[E.rem[i], E.note].filter(function(x){ return x && String(x).trim(); }).join(' · '), verres:0, service:s.sv, dest:'cuisine', duo:0, etat:'saisie',
+        ts:now, par:par, annule:false, offert:false, tva:(p.tva||10), attForce:E.att?1:0 });
+    });
+  });
+  compteurMaj(p.id, -E.qte);
+  var depuisCarteM = (VUE === 'carte');
+  sauve(); fermerFeuille();
+  if(depuisCarteM){ aller('carte'); PHXtoast(t('menu_ajoute')); } else aller('table');
+  /* Rien ne part sans appui sur Envoyer. */
 }
 function cleOpt(l){ return 'opt:' + sansAccent(l); }
 /* Plats pour 2 (chantier b161120a03) : la potence de gambas se sert
@@ -1509,6 +1626,8 @@ function ouvrirProduit(pid){
   if(estEpuise(pid)){ feuilleRupture(p); return; }
   var tb = S.tables[TREF];
   if(p.deg){ ouvrirDeg(p, tb); return; }
+  if(estMenuCompose(p)){ ouvrirMenu(p, tb); return; }
+  if(aDesServices(p)){ PHXtoast('Menu à corriger en Mode gérant (aucun service lisible)'); return; }
   EN_COURS = {p:p, qte:(estPour2(p) ? 2 : 1), mods:{}, retraits:[], note:'', verres:0, p2:{}};
   (p.mods||[]).forEach(function(mk){
     var m = D.mods[mk]; if(!m) return;
@@ -3138,6 +3257,14 @@ document.addEventListener('click', function(ev){
   if(b.dataset.dga!=null && EN_COURS && EN_COURS.deg){ lireDeg(); EN_COURS.accord = b.dataset.dga; dessinerDeg(); return; }
   if(b.dataset.dgn){ lireDeg(); EN_COURS.nAcc = Math.max(1, Math.min(EN_COURS.qte, EN_COURS.nAcc + (b.dataset.dgn==='+'?1:-1))); dessinerDeg(); return; }
   if(b.id==='okDeg'){ validerDeg(); return; }
+  /* — menus composés — */
+  if(b.dataset.mnq && EN_COURS && EN_COURS.menu){ menuQte(b.dataset.mnq==='+'?1:-1); return; }
+  if(b.dataset.mnp!=null && EN_COURS && EN_COURS.menu){ lireMenu(); var mi = +b.dataset.mnp, mj = +b.dataset.mnj;
+    EN_COURS.nb[mi][mj] = Math.max(0, (EN_COURS.nb[mi][mj]||0) + (+b.dataset.mnd)); dessinerMenu(); return; }
+  if(b.dataset.mno!=null && EN_COURS && EN_COURS.menu){ lireMenu(); EN_COURS.ouvert[b.dataset.mno] = 1; dessinerMenu();
+    var mr = el('mnrem_'+b.dataset.mno); if(mr) mr.focus(); return; }
+  if(b.id==='attMenu' && EN_COURS && EN_COURS.menu){ lireMenu(); EN_COURS.att = !EN_COURS.att; dessinerMenu(); return; }
+  if(b.id==='okMenu'){ validerMenu(); return; }
   if(b.dataset.vdeb){ verreDebar(b.dataset.vdeb); return; }
   if(b.dataset.vmar){ verreMarche(b.dataset.vmar); return; }
 
@@ -3269,10 +3396,23 @@ syncDemarre();
     [CARTE.produits, FILE.produits].forEach(function(src){
       Object.keys(src||{}).forEach(function(id){
         var o = src[id]; if(!par[id]) ordre.push(id);
-        par[id] = o.suppr ? { id:id, suppr:1 } : o;
+        par[id] = o.suppr ? { id:id, suppr:1 } : garde(id, o);
       });
     });
     return ordre.map(function(id){ return par[id]; }).filter(function(p){ return p && !p.suppr; });
+  }
+  /* Le moteur ne garde que certains champs d'un produit (vlgProduitPropre_) :
+     un produit d'origine modifié ici perdrait sur les autres tablettes son
+     menu dégustation (deg), son service (sv des hors carte), sa TVA, « pour 2 »
+     et ses traductions. On les reprend de la carte d'origine (les traductions
+     seulement si le nom n'a pas changé). */
+  function garde(id, o){
+    var b = null; BASE.produits.forEach(function(x){ if(x.id===id) b = x; });
+    if(!b) return o;
+    var c = {}; Object.keys(o).forEach(function(k){ c[k] = o[k]; });
+    ['deg','sv','tva','pour2'].forEach(function(k){ if(b[k]!=null && c[k]==null) c[k] = b[k]; });
+    if(b.tr && !c.tr && c.nom===b.nom) c.tr = b.tr;
+    return c;
   }
   function applique(){
     var liste = tous();
@@ -3356,7 +3496,10 @@ syncDemarre();
   function rend(){
     var v = el('gxVoile'); if(!v) return;
     if(!CODE && ONG !== 'photos'){ v.innerHTML = entete('Mode gérant', 'Code du patron') + porte() + '</div>'; return; }
-    if(EDIT){ v.innerHTML = entete(EDIT.neuf ? 'Nouveau produit' : 'Modifier', EDIT.p.nom || '') + fiche() + '</div>'; return; }
+    if(EDIT && EDIT.menu && EDIT.dessine && el('gxNom')) relitMenu();
+    if(EDIT){ if(EDIT.menu) EDIT.dessine = 1;
+      if(EDIT.menu && EDIT.p.prixTxt!=null){ EDIT.p.prix = EDIT.p.prixTxt; delete EDIT.p.prixTxt; }
+      v.innerHTML = entete(EDIT.neuf ? (EDIT.menu ? 'Nouveau menu' : 'Nouveau produit') : 'Modifier', EDIT.p.nom || '') + fiche() + '</div>'; return; }
     var h = '';
     if(ONG==='carte') h = listeCarte();
     if(ONG==='rayons') h = listeRayons();
@@ -3375,12 +3518,14 @@ syncDemarre();
     var cats = D.ordre.filter(function(c){ return liste.some(function(p){ return p.cat===c; }); });
     if(!RAY || cats.indexOf(RAY)<0) RAY = cats[0];
     var h = '<div class="gx-row"><input class="inp" id="gxRech" placeholder="Chercher un produit" value="'+esc(RQ)+'">'
-      + '<button class="go" style="margin-top:0;flex:none;width:auto;padding:0 16px" data-gx="nouveau">+ Produit</button></div>';
+      + '<button class="go" style="margin-top:0;flex:none;width:auto;padding:0 16px" data-gx="nouveau">+ Produit</button>'
+      + '<button class="go sec" style="margin-top:0;flex:none;width:auto;padding:0 16px" data-gx="nouveauMenu">+ Menu</button></div>';
     if(!q) h += '<div class="gx-chips" style="margin:10px 0">' + cats.map(function(c){
       return '<button data-gx="ray" data-gx-v="'+esc(c)+'"'+(c===RAY?' class="on"':'')+'>'+esc(c)+'</button>'; }).join('') + '</div>';
     var l = liste.filter(function(p){ return q ? (p.nom+' '+(p.desc||'')+' '+p.cat).toLowerCase().indexOf(q)>=0 : p.cat===RAY; });
     h += l.map(function(p){
       return '<button class="gx-li" data-gx="edit" data-gx-v="'+esc(p.id)+'"><span class="n">'+(p.coeur?'◆ ':'')+esc(p.nom)
+        + (estMenuCompose(p)?'<span class="gx-tag">menu · '+menuDe(p).length+' services</span>':(aDesServices(p)?'<span class="gx-tag" style="color:var(--alert)">menu à corriger</span>':''))
         + (p.cache?'<span class="gx-tag">masqué</span>':'') + (estEpuise(p.id)?'<span class="gx-tag" style="color:var(--alert)">épuisé</span>':'')
         + (FILE.produits[p.id]?'<span class="gx-tag">⏳</span>':'')
         + '<small>'+esc(p.cat)+' · '+(p.dest==='bar'?'bar':'cuisine')+'</small></span>'
@@ -3389,6 +3534,7 @@ syncDemarre();
     return h;
   }
   function fiche(){
+    if(EDIT.menu) return ficheMenu();
     var p = EDIT.p, rayons = D.ordre.slice(); if(rayons.indexOf(p.cat)<0 && p.cat) rayons.push(p.cat);
     var algs = (D.allergenes||[]), mods = Object.keys(D.mods||{});
     var h = '<div class="lab">Nom</div><input class="inp" id="gxNom" maxlength="80" value="'+esc(p.nom||'')+'">'
@@ -3415,6 +3561,52 @@ syncDemarre();
                   : '<button class="go sec" style="color:var(--alert)" data-gx="supprimer">Supprimer ce produit</button>';
     }
     return h;
+  }
+  /* Fiche d'un menu composé : prix par personne et services dans l'ordre. */
+  function ficheMenu(){
+    var p = EDIT.p, rayons = D.ordre.slice(); if(rayons.indexOf('Menus')<0) rayons.push('Menus'); if(rayons.indexOf(p.cat)<0 && p.cat) rayons.push(p.cat);
+    var algs = (D.allergenes||[]);
+    var h = '<div class="lab">Nom du menu</div><input class="inp" id="gxNom" maxlength="80" value="'+esc(p.nom||'')+'">'
+      + '<div class="gx-row"><div><div class="lab">Prix par personne (€)</div><input class="inp" id="gxPrix" inputmode="decimal" value="'+(p.prix!=null?String(p.prix).replace('.',','):'')+'"></div>'
+      + '<div><div class="lab">Rayon</div><select class="inp" id="gxCat">' + rayons.map(function(c){ return '<option'+(c===p.cat?' selected':'')+'>'+esc(c)+'</option>'; }).join('') + '</select></div></div>'
+      + '<div class="lab">Description (facultatif)</div><input class="inp" id="gxDesc" maxlength="300" value="'+esc(p.desc||'')+'">'
+      + '<div class="lab">Services, dans l\'ordre</div>'
+      + '<div class="gx-note">Un plat par ligne. Une seule ligne = plat fixe ; plusieurs lignes = le client choisit (obligatoire à la commande). Deux services sur le même temps partent ensemble en cuisine.</div>';
+    EDIT.svs.forEach(function(s, i){
+      h += '<div style="border:1px solid var(--hair2);border-radius:12px;padding:8px 10px;margin:8px 0">'
+        + '<div class="gx-row"><select class="inp" id="gxSv_'+i+'">' + MENU_TEMPS.map(function(k){ return '<option value="'+k+'"'+(k===s.sv?' selected':'')+'>'+esc(MENU_TEMPS_NOM[k])+'</option>'; }).join('') + '</select>'
+        + '<input class="inp" id="gxSl_'+i+'" maxlength="40" placeholder="Libellé (ex. Entrée)" value="'+esc(s.lib||'')+'"></div>'
+        + '<textarea class="inp" id="gxSp_'+i+'" rows="3" style="margin-top:6px;width:100%" placeholder="Un plat par ligne">'+esc((s.plats||[]).join('\n'))+'</textarea>'
+        + '<div class="gx-row" style="margin-top:6px">'
+        + (i ? '<button class="gx-mini" data-gx="mnUp" data-gx-v="'+i+'">↑ Monter</button>' : '<span></span>')
+        + '<button class="gx-mini" style="color:var(--alert)" data-gx="mnDel" data-gx-v="'+i+'">✕ Retirer</button></div></div>';
+    });
+    if(EDIT.svs.length < 8) h += '<button class="gx-mini" data-gx="mnAdd">+ Service</button>';
+    h += '<div class="lab">Réglages</div><div class="gx-chips">'
+      + puce('coeur', p.coeur, '◆ Coup de cœur') + puce('epuise', !!S.rupture[p.id], 'Épuisé ce soir') + puce('cache', p.cache, 'Masqué de la caisse') + '</div>'
+      + '<div class="lab">Allergènes</div><div class="gx-chips">' + algs.map(function(a){
+          return '<button data-gx="alg" data-gx-v="'+esc(a.c)+'"'+((p.alg||[]).indexOf(a.c)>=0?' class="on"':'')+'>'+esc(a[LG]||a.fr||a.c)+'</button>'; }).join('')
+      + '</div><div class="gx-note">Laisser vide = « à demander en cuisine ».</div>'
+      + '<button class="go" data-gx="sauver">Enregistrer</button>'
+      + '<button class="go sec" data-gx="annuler">Annuler</button>';
+    if(!EDIT.neuf){
+      var deBase = BASE.produits.some(function(x){ return x.id===p.id; });
+      h += deBase ? '<div class="gx-note">Menu de la carte d\'origine : pour l\'enlever, cochez « Masqué de la caisse ».</div>'
+                  : '<button class="go sec" style="color:var(--alert)" data-gx="supprimer">Supprimer ce menu</button>';
+    }
+    return h;
+  }
+  /* Relit la fiche du menu avant chaque redessin : rien de tapé ne se perd. */
+  function relitMenu(){
+    if(!EDIT || !EDIT.menu) return;
+    var P = EDIT.p, g = function(i){ return el(i); };
+    if(g('gxNom')) P.nom = g('gxNom').value; if(g('gxPrix')) P.prixTxt = g('gxPrix').value;
+    if(g('gxDesc')) P.desc = g('gxDesc').value; if(g('gxCat')) P.cat = g('gxCat').value;
+    EDIT.svs.forEach(function(s, i){
+      if(g('gxSv_'+i)) s.sv = g('gxSv_'+i).value;
+      if(g('gxSl_'+i)) s.lib = g('gxSl_'+i).value;
+      if(g('gxSp_'+i)) s.plats = g('gxSp_'+i).value.split('\n');
+    });
   }
   function puce(k, on, txt){ return '<button data-gx="puce" data-gx-v="'+k+'"'+(on?' class="on"':'')+'>'+txt+'</button>'; }
   function listeRayons(){
@@ -3486,8 +3678,17 @@ syncDemarre();
     if(a==='renvoyer'){ envoieFile().then(function(ok){ PHXtoast(ok?'Tout est envoyé':'Toujours pas de réseau'); rend(); }); return; }
     if(a==='ray'){ RAY = v; rend(); return; }
     if(a==='nouveau'){ EDIT = { neuf:true, p:{ nom:'', cat:RAY||D.ordre[0], prix:'', dest:'cuisine', coeur:0, ret:[], mods:[], alg:[], algv:0, desc:'' } }; rend(); return; }
+    if(a==='nouveauMenu'){ EDIT = { neuf:true, menu:true, svs:[{ sv:'entree', lib:'Entrée', plats:[] }],
+      p:{ nom:'', cat:'Menus', prix:'', dest:'cuisine', coeur:0, ret:[], mods:[], alg:[], algv:0, desc:'' } }; rend(); return; }
     if(a==='edit'){ var p = tous().filter(function(x){ return x.id===v; })[0]; if(!p) return;
-      EDIT = { neuf:false, p: JSON.parse(JSON.stringify(p)) }; rend(); return; }
+      EDIT = { neuf:false, p: JSON.parse(JSON.stringify(p)) };
+      if(!p.deg && aDesServices(p)){ EDIT.menu = true; EDIT.svs = JSON.parse(JSON.stringify(menuDe(p))); if(!EDIT.svs.length) EDIT.svs = [{ sv:'entree', lib:'Entrée', plats:[] }]; }
+      rend(); return; }
+    if(a==='mnAdd'){ relitMenu(); EDIT.dessine = 0; var der = EDIT.svs.length ? EDIT.svs[EDIT.svs.length-1].sv : null;
+      var nv = der ? MENU_TEMPS[Math.min(MENU_TEMPS.length-1, MENU_TEMPS.indexOf(der)+1)] : 'entree';
+      EDIT.svs.push({ sv:nv, lib:'', plats:[] }); rend(); return; }
+    if(a==='mnDel'){ relitMenu(); EDIT.dessine = 0; EDIT.svs.splice(+v, 1); rend(); return; }
+    if(a==='mnUp'){ relitMenu(); EDIT.dessine = 0; var su = EDIT.svs, iu = +v; if(iu>0){ var tu = su[iu-1]; su[iu-1] = su[iu]; su[iu] = tu; } rend(); return; }
     if(a==='annuler'){ EDIT = null; rend(); return; }
     if(a==='puce'){ var P = EDIT.p;
       if(v==='epuise'){ EDIT.epuise = !(EDIT.epuise!=null ? EDIT.epuise : !!S.rupture[P.id]); b.classList.toggle('on', EDIT.epuise); return; }
@@ -3516,10 +3717,29 @@ syncDemarre();
   function saisie(ev){
     if(ev.target.id==='gxRech'){ RQ = ev.target.value; var pos = ev.target.selectionStart; rend();
       var r = el('gxRech'); if(r){ r.focus(); try{ r.setSelectionRange(pos,pos); }catch(e){} } }
-    if(ev.target.id==='gxCat'){ el('gxCatNeuf').style.display = ev.target.value==='__neuf' ? '' : 'none'; }
+    if(ev.target.id==='gxCat' && el('gxCatNeuf')){ el('gxCatNeuf').style.display = ev.target.value==='__neuf' ? '' : 'none'; }
   }
   document.addEventListener('change', function(ev){ if(ev.target && ev.target.id==='gxCat') saisie(ev); });
+  function sauveMenu_(){
+    relitMenu();
+    var P = EDIT.p, nom = String(P.nom||'').trim(), prix = num(P.prixTxt!=null ? P.prixTxt : String(P.prix));
+    if(!nom){ PHXtoast('Il faut un nom'); return; }
+    if(prix==null || !(prix>0) || prix>2000){ PHXtoast('Prix par personne invalide'); return; }
+    var svs = EDIT.svs.map(function(s){ return { sv: MENU_TEMPS.indexOf(s.sv)>=0 ? s.sv : 'plat', lib: menuPropre(s.lib, 40) || MENU_TEMPS_NOM[s.sv] || 'Service',
+      plats: (s.plats||[]).map(function(x){ return menuPropre(x, 80); }).filter(Boolean) }; });
+    if(!svs.length){ PHXtoast('Ajoute au moins un service'); return; }
+    if(svs.some(function(s){ return !s.plats.length; })){ PHXtoast('Chaque service a besoin d\'au moins un plat'); return; }
+    if(svs.some(function(s){ return s.plats.length > 6; })){ PHXtoast('6 plats au choix au maximum par service'); return; }
+    delete P.prixTxt; delete P.libre;
+    P.nom = nom; P.prix = Math.round(prix*100)/100; P.cat = P.cat || 'Menus'; P.desc = String(P.desc||'').trim();
+    P.dest = 'cuisine'; P.mods = []; P.ret = menuEncode(svs);
+    if(EDIT.neuf) P.id = idNeuf(nom);
+    if(EDIT.epuise!=null){ if(EDIT.epuise) S.rupture[P.id]=1; else delete S.rupture[P.id]; try{ sauve(); }catch(e){} }
+    ['coeur','cache'].forEach(function(k){ if(!P[k]) delete P[k]; });
+    RAY = P.cat; EDIT = null; enregistre(P); rend();
+  }
   function sauve_(){
+    if(EDIT.menu){ sauveMenu_(); return; }
     var P = EDIT.p, nom = el('gxNom').value.trim(), prix = num(el('gxPrix').value);
     if(!nom){ PHXtoast('Il faut un nom'); return; }
     if(!P.libre && (prix==null || prix<0)){ PHXtoast('Prix invalide'); return; }
@@ -3527,7 +3747,7 @@ syncDemarre();
     if(!cat){ PHXtoast('Choisis un rayon'); return; }
     P.nom = nom; P.prix = prix==null ? 0 : Math.round(prix*100)/100; P.cat = cat;
     P.dest = el('gxDest').value; P.desc = el('gxDesc').value.trim();
-    P.ret = el('gxRet').value.split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+    P.ret = el('gxRet').value.split(',').map(function(x){ return x.replace(/§/g, '').trim(); }).filter(Boolean);
     if(EDIT.neuf) P.id = idNeuf(nom);
     if(EDIT.epuise!=null){ if(EDIT.epuise) S.rupture[P.id]=1; else delete S.rupture[P.id]; try{ sauve(); }catch(e){} }
     ['coeur','libre','cache'].forEach(function(k){ if(!P[k]) delete P[k]; });
