@@ -1388,14 +1388,14 @@ function dessinerMenu(){
 }
 function menuQte(d){
   lireMenu(); var E = EN_COURS, avant = E.qte; E.qte = Math.max(1, Math.min(20, E.qte + d));
-  /* Le plat suit le nombre de menus seulement s'il n'y en a qu'un de choisi :
-     jamais de choix fait à la place du client. */
+  /* Le plat fixe suit le nombre de menus ; jamais de choix fait à la place du client. */
   E.svs.forEach(function(s, i){
     var nz = E.nb[i].filter(Boolean).length;
     if(s.plats.length===1) E.nb[i][0] = E.qte;
-    else if(nz===1){ var j = E.nb[i].findIndex(function(x){ return x; });
-      if(E.nb[i][j]===avant){ E.nb[i] = E.nb[i].map(function(){ return 0; }); E.nb[i][j] = E.qte; }
-      else if(E.nb[i][j] > E.qte) E.nb[i][j] = E.qte; }
+    /* Plat au choix : un menu en plus attend le choix de son client ; un menu
+       en moins ne retire un plat que s'il n'y en a qu'un de choisi. */
+    else if(nz===1 && E.qte < avant){ var j = E.nb[i].findIndex(function(x){ return x; });
+      if(E.nb[i][j] > E.qte) E.nb[i][j] = E.qte; }
   });
   dessinerMenu();
 }
@@ -3496,7 +3496,7 @@ syncDemarre();
   function rend(){
     var v = el('gxVoile'); if(!v) return;
     if(!CODE && ONG !== 'photos'){ v.innerHTML = entete('Mode gérant', 'Code du patron') + porte() + '</div>'; return; }
-    if(EDIT && EDIT.menu && EDIT.dessine && el('gxSp_0')) relitMenu();
+    if(EDIT && EDIT.menu && EDIT.dessine && el('gxNom')) relitMenu();
     if(EDIT){ if(EDIT.menu) EDIT.dessine = 1;
       if(EDIT.menu && EDIT.p.prixTxt!=null){ EDIT.p.prix = EDIT.p.prixTxt; delete EDIT.p.prixTxt; }
       v.innerHTML = entete(EDIT.neuf ? (EDIT.menu ? 'Nouveau menu' : 'Nouveau produit') : 'Modifier', EDIT.p.nom || '') + fiche() + '</div>'; return; }
