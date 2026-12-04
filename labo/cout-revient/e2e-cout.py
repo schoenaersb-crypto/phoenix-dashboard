@@ -19,6 +19,7 @@ TEST_ARTS = [
     {'code': '196943', 'article': 'PATATA LV MON/SOP MC 60/80 12K', 'format': '1 CAJA', 'prix': 12, 'premier': 12, 'derniere': '2026-11-17'},
     {'code': '167984', 'article': 'OSTRA JOLIE MAUGER CRIA N2 24PZ/CJ FR', 'format': '1 CAJA', 'prix': 24, 'premier': 24, 'derniere': '2026-11-11'},
     {'code': 'X1', 'article': '<img src=x onerror="window.PIRATE=1">PIEGE 1KG', 'format': '1 BOLSA', 'prix': 2, 'premier': 2, 'derniere': '2026-11-11'},
+    {'code': 'DOUTE', 'article': 'SOL TEST 2,8-3,3KG', 'format': '1 PIEZA', 'prix': 60, 'premier': 60, 'derniere': '2026-11-11'},
     {'code': 'A15', 'article': 'AGUA MINERAL 1.5L', 'format': '6 PACK', 'prix': 3, 'premier': 3, 'derniere': '2026-11-11'},
 ]
 ARTS = json.load(open(os.environ['MAKRO'])) if os.environ.get('MAKRO') else TEST_ARTS
@@ -160,10 +161,22 @@ with sync_playwright() as pw:
     ok('prix de référence' in p.inner_text('#res'), 'sans référence : message')
     p.fill('#prixRef', '33')
     ok('30,00 € HT' in p.inner_text('#res') and 'Fiche incomplète' not in p.inner_text('#res'), 'avec référence 33 € : calcul ' + p.inner_text('#res')[:120])
+    ok('(prix de référence)' in p.inner_text('#fiches'), 'liste : prix de référence signalé')
+    p.fill('#cherche', 'piege' if not os.environ.get('MAKRO') else 'zzzz')
     p.fill('#repere', ''); ok('Repère illisible' in p.inner_text('#res'), 'repère illisible signalé')
     p.fill('#portions', ''); ok('portions illisible' in p.inner_text('#res'), 'portions vides signalées')
     ok(not err, 'erreurs JS ' + str(err))
     ctx.close()
+
+    # 3 ter. article compté en colis (doute) : tous les montants marqués « à confirmer »
+    if not os.environ.get('MAKRO'):
+        ctx, p, err = ouvrir(b, viewport={'width': 390, 'height': 800})
+        p.select_option('#plat', 'tartare_de_boeuf') if p.locator('#plat option[value="tartare_de_boeuf"]').count() else p.select_option('#plat', 'filet_de_boeuf_belge')
+        p.fill('#cherche', 'sol test'); p.locator('[data-ajout]').first.tap(); p.keyboard.type('1')
+        t = p.inner_text('#res')
+        ok("coût d'une portion (à confirmer)" in t and 'marge brute HT (à confirmer)' in t and 'à confirmer (article compté en colis)' in t, 'doute : montants à confirmer ' + t[:200])
+        ok('à confirmer' in p.inner_text('#fiches'), 'doute : liste « à confirmer »')
+        ctx.close()
 
     # 4. 320 px, sombre
     ctx, p, err = ouvrir(b, viewport={'width': 320, 'height': 640}, color_scheme='dark')

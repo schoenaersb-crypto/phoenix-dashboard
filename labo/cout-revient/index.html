@@ -138,9 +138,10 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     if(REPERE_KO) h += '<div class="err">Repère illisible : 30 % utilisé</div>';
     h += '<div class="resultat" style="margin-top:8px">';
     if(r.ok){
-      h += '<div class="kpi"><b id="kCout">'+eur(r.cout)+'</b><small>coût d\'une portion</small></div>'
+      var conf = r.fiable ? '' : ' (à confirmer)';
+      h += '<div class="kpi'+(r.fiable?'':' confirmer')+'"><b id="kCout">'+eur(r.cout)+'</b><small>coût d\'une portion'+conf+'</small></div>'
         + '<div class="kpi '+niv+'"><b id="kPct">'+String(r.pct).replace('.',',')+' %</b><small>'+(niv==='confirmer'?'coût matière à confirmer (article compté en colis)':'coût matière ('+(niv==='ok'?'sous':'au-dessus de')+' ton repère '+repere+' %)')+'</small></div>'
-        + '<div class="kpi"><b>'+eur(r.marge)+'</b><small>marge brute HT</small></div>'
+        + '<div class="kpi'+(r.fiable?'':' confirmer')+'"><b>'+eur(r.marge)+'</b><small>marge brute HT'+conf+'</small></div>'
         + '<div class="kpi"><b>'+(r.ecart==null?'—':(r.ecart>0?'+':'')+eur(r.ecart))+'</b><small>'+(r.ecart==null?'premier prix Makro inconnu':'depuis tes premiers prix Makro')+'</small></div>';
     } else {
       h += '<div class="kpi" style="grid-column:1/-1"><b id="kPct">Fiche incomplète</b><small>'+esc(r.erreurs.join(' · '))+'</small></div>';
@@ -184,7 +185,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     rs.sort(function(a,b){ return (b.fiable?b.pct:-1)-(a.fiable?a.pct:-1); });
     document.getElementById('fiches').innerHTML = rs.length ? rs.map(function(r){
       var niv = r.fiable ? C.niveau(r.pct, repere) : r.ok ? 'surveiller' : 'inconnu';
-      return '<div class="it"><span>'+esc(r.nom||('Plat retiré de la carte'))+'</span><span class="pct '+niv+'">'+(r.fiable?String(r.pct).replace('.',',')+' %':r.ok?'à confirmer':'incomplète')+'</span></div>';
+      return '<div class="it"><span>'+esc(r.nom||('Plat retiré de la carte'))+(r.prixRef?' <small class="petit">(prix de référence)</small>':'')+'</span><span class="pct '+niv+'">'+(r.fiable?String(r.pct).replace('.',',')+' %':r.ok?'à confirmer':'incomplète')+'</span></div>';
     }).join('') : '<div class="petit">Aucune fiche pour l\'instant.</div>';
   }
 
