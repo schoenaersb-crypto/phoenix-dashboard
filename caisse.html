@@ -1108,7 +1108,7 @@ function lunchFin(L){
   if(!L) return '';
   if(/^\d{4}-\d{2}-\d{2}$/.test(String(L.fin||''))) return L.fin;
   var t = sansAccent(L.semaine), m = t.match(/\sau\s+(?!.*\sau\s)(.*)$/), re = /(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})/;
-  var d = (m && m[1].match(re)) || t.match(re); if(!d) return '';
+  var d = m && m[1].match(re); if(!d) return '';  /* sans date complète après « au » : on ne devine pas */
   var mo = MOIS_FR.indexOf(d[2]), j = +d[1]; if(mo < 0 || j < 1 || j > 31) return '';
   return d[3] + '-' + ('0'+(mo+1)).slice(-2) + '-' + ('0'+j).slice(-2);
 }
