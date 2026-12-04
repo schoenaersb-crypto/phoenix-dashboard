@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Coût de revient</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#16364A;--copper:#B98D55;--cream:#F6F0E4;--ink:#16364A;--card:#fff;--line:#e4dccb;--ok:#2e7d4f;--warn:#9a5b00;--bad:#b23b2a;--soft:#faf7f0;--mut:#5b6670}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cream:#10222e;--card:#173244;--ink:#F6F0E4;--line:#2a4a5e;--soft:#12293a;--mut:#b9c4cc;--ok:#7fc79a;--warn:#e8b45b;--bad:#f08a78}}
+:root[data-theme="dark"]{--cream:#10222e;--card:#173244;--ink:#F6F0E4;--line:#2a4a5e;--soft:#12293a;--mut:#b9c4cc;--ok:#7fc79a;--warn:#e8b45b;--bad:#f08a78}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Jost,Arial,sans-serif;font-size:17px}
+header{background:#16364A;color:#F6F0E4;padding:14px 16px}
+.retour{display:inline-block;color:#e9dcc4;text-decoration:none;font-size:15px;padding:8px 0;min-height:44px}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;margin:0}
+.sous{color:#e9dcc4;margin-top:4px;font-size:15px}
+main{padding:12px 16px 60px;max-width:560px;margin:0 auto}
+.bandeau{background:#fff3d6;border:1px solid #ecd08a;color:#7a4a00;border-radius:10px;padding:10px;font-size:15px;margin-bottom:10px}
+.carte{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0 4px}
+input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:16px Jost,Arial,sans-serif;background:var(--card);color:var(--ink)}
+.rang{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ligne{border-top:1px solid var(--line);padding:10px 0}
+.ligne:first-child{border-top:0}
+.nom{font-weight:600;overflow-wrap:anywhere}
+.petit{font-size:14px;color:var(--mut);overflow-wrap:anywhere}
+.err{color:var(--bad);font-size:15px;margin-top:4px}
+.doute{color:var(--warn);font-size:14px;margin-top:4px}
+button{font:600 16px Jost,Arial,sans-serif;min-height:48px;border-radius:12px;border:0;padding:0 14px;cursor:pointer}
+.p{background:#2e7d4f;color:#fff;width:100%}
+.s{background:transparent;border:1px solid var(--copper);color:var(--ink)}
+.x{background:transparent;color:var(--bad);min-height:44px;padding:0 6px}
+.resultat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{background:var(--soft);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:22px}
+.kpi small{font-size:13px;color:var(--mut)}
+.kpi.ok b{color:var(--ok)}.kpi.surveiller b{color:var(--warn)}.kpi.haut b{color:var(--bad)}
+.liste .it{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
+.liste .it:first-child{border-top:0}
+.liste .it>span:first-child{min-width:0;overflow-wrap:anywhere}
+.pct{font-weight:600;white-space:nowrap}
+.pct.ok{color:var(--ok)}.pct.surveiller{color:var(--warn)}.pct.haut{color:var(--bad)}.pct.inconnu{color:var(--mut)}
+.choix{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px}
+.choix button{display:block;width:100%;text-align:left;background:var(--card);color:var(--ink);border-radius:0;border-bottom:1px solid var(--line);font-weight:400;padding:8px 10px;min-height:48px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.btns button{flex:1 1 140px}
+footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
+</style>
+</head>
+<body>
+<header>
+  <a class="retour" href="../../qg.html">‹ QG</a>
+  <h1>Coût de revient</h1>
+  <div class="sous">Ce que coûte un plat avec tes vrais prix Makro</div>
+</header>
+<main>
+  <div id="bandeau"></div>
+  <div class="carte">
+    <label for="plat">Plat de la carte</label>
+    <input id="cherchePlat" placeholder="Chercher un plat (ex. filet)" autocomplete="off">
+    <select id="plat"></select>
+    <div class="rang" style="grid-template-columns:1fr 1fr">
+      <div><label for="portions">Recette pour (portions)</label><input id="portions" type="number" inputmode="decimal" min="1" value="1"></div>
+      <div><label for="repere">Repère coût matière (%)</label><input id="repere" type="number" inputmode="decimal" min="1" max="90" value="30"></div>
+    </div>
+  </div>
+  <div class="carte" id="res"></div>
+  <div class="carte">
+    <div class="nom">Ingrédients</div>
+    <div id="lignes"></div>
+    <label for="cherche">Ajouter un article Makro</label>
+    <input id="cherche" placeholder="Chercher (ex. solomillo, nata)" autocomplete="off">
+    <div class="choix" id="choix" hidden></div>
+  </div>
+  <div class="carte">
+    <div class="nom">Mes fiches</div>
+    <div class="liste" id="fiches"></div>
+    <div class="btns"><button class="s" id="export">Télécharger pour « Fiches stock »</button></div>
+  </div>
+  <footer>Prix Makro hors TVA, prix de carte TTC (TVA de la caisse, 10 % par défaut). Rien n'est envoyé : les fiches restent sur ce téléphone.</footer>
+</main>
+<script src="cout.js"></script>
+<script src="donnees-exemple.js"></script>
+<script>
+(function(){
+  'use strict';
+  var C = window.CoutRevient;
+  var CLE = 'phx_fiches_cout';
+  var ARTS = [], IX = {}, CARTE = [], FICHES = {}, EXEMPLE = false, COURANT = null;
+  var CATS_BOISSON = /vin|bière|biere|soft|cocktail|gin|café|cafe|digestif|apéritif|aperitif/i;
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+  function eur(n){ return (Math.round(n*100)/100).toFixed(2).replace('.',',')+' €'; }
+  function norm(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
+  function lit(k){ try{ return localStorage.getItem(k); }catch(_){ return null; } }
+  function ecrit(k,v){ try{ localStorage.setItem(k,v); return true; }catch(_){ return false; } }
+
+  function chargerMakro(){
+    var force = /[?&]exemple=1/.test(location.search);
+    if(!force && lit('phx_admin')){
+      try{ var v = JSON.parse(lit('phx_village')||'null'); if(v && v.makro && v.makro.articles && v.makro.articles.length) return v.makro.articles; }catch(_){}
+    }
+    EXEMPLE = true; return window.EXEMPLE_COUT.makro.articles;
+  }
+  function chargerCarte(fini){
+    if(EXEMPLE || location.protocol === 'file:'){ fini(window.EXEMPLE_COUT.carte); return; }
+    fetch('../../caisse.html',{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+      var m = t.match(/var D = (\{.*?\});\n/);
+      var d = m ? JSON.parse(m[1]) : null;
+      if(!d || !d.produits) throw new Error('carte illisible');
+      fini(d.produits.filter(function(p){ return !p.cache; }));
+    }).catch(function(){ EXEMPLE = true; ARTS = window.EXEMPLE_COUT.makro.articles; IX = C.indexer(ARTS); fini(window.EXEMPLE_COUT.carte); });
+  }
+
+  function sauver(){ ecrit(CLE, JSON.stringify(FICHES)); }
+  function fiche(){ var id = document.getElementById('plat').value; if(!id) return null;
+    if(!FICHES[id]) FICHES[id] = { plat:id, portions:1, lignes:[] }; return FICHES[id]; }
+
+  function remplirPlats(){
+    var q = norm(document.getElementById('cherchePlat').value), sel = document.getElementById('plat'), avant = sel.value;
+    var vis = CARTE.filter(function(p){ return !CATS_BOISSON.test(p.cat) && (!q || norm(p.nom+' '+p.cat).indexOf(q)>=0); });
+    sel.innerHTML = vis.length ? vis.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.nom)+' — '+eur(p.prix||0)+'</option>'; }).join('') : '<option value="">Aucun plat</option>';
+    if(vis.some(function(p){ return p.id===avant; })) sel.value = avant;
+  }
+
+  function unitesPour(base){
+    return { kg:[['g','g'],['kg','kg']], l:[['ml','ml'],['cl','cl'],['l','l']], piece:[['piece','pièce']], unite:[['unite','colis']] }[base] || [['g','g']];
+  }
+
+  function resHTML(r, repere){
+    var niv = r.ok ? C.niveau(r.pct, repere) : 'inconnu';
+    var h = '<div class="nom">'+esc(r.nom)+'</div><div class="petit">Prix carte '+eur(r.prixTTC||0)+' TTC, soit '+eur(r.prixHT||0)+' HT</div><div class="resultat" style="margin-top:8px">';
+    if(r.ok){
+      h += '<div class="kpi"><b id="kCout">'+eur(r.cout)+'</b><small>coût d\'une portion</small></div>'
+        + '<div class="kpi '+niv+'"><b id="kPct">'+String(r.pct).replace('.',',')+' %</b><small>coût matière ('+(niv==='ok'?'sous':'au-dessus de')+' ton repère '+repere+' %)</small></div>'
+        + '<div class="kpi"><b>'+eur(r.marge)+'</b><small>marge brute HT</small></div>'
+        + '<div class="kpi"><b>'+(r.ecart>0?'+':'')+eur(r.ecart)+'</b><small>depuis tes premiers prix Makro</small></div>';
+    } else {
+      h += '<div class="kpi" style="grid-column:1/-1"><b id="kPct">Fiche incomplète</b><small>'+esc(r.erreurs.join(' · '))+'</small></div>';
+    }
+    h += '</div>';
+    if(r.doutes.length) h += '<div class="doute">À vérifier : '+esc(r.doutes.join(' · '))+'</div>';
+    return h;
+  }
+  function calcHTML(L){ return (L.cout!=null?'<div class="petit">= '+eur(L.cout)+' par portion</div>':'') + (L.erreur?'<div class="err">'+esc(L.erreur)+'</div>':''); }
+  function repereLu(){ var v = C.num(document.getElementById('repere').value); return v>0 ? v : 30; }
+
+  function rendre(){
+    var f = fiche(), repere = repereLu();
+    var res = document.getElementById('res'), lg = document.getElementById('lignes');
+    if(!f){ res.innerHTML = '<div class="petit">Choisis un plat.</div>'; lg.innerHTML=''; rendreFiches(repere); return; }
+    document.getElementById('portions').value = f.portions || 1;
+    var r = C.calculer(f, IX, CARTE);
+    res.innerHTML = resHTML(r, repere);
+    lg.innerHTML = f.lignes.length ? f.lignes.map(function(l,i){
+      var a = IX[String(l.code)] || {}, L = r.lignes[i] || {};
+      var us = unitesPour(a.base);
+      return '<div class="ligne" data-i="'+i+'"><div style="display:flex;justify-content:space-between;gap:6px"><div class="nom">'+esc(a.article||('code '+l.code))+'</div><button class="x" data-suppr="'+i+'" aria-label="Retirer">✕</button></div>'
+        + '<div class="petit">'+(a.ok?eur(a.parBase)+' / '+(a.base==='kg'?'kg':a.base==='l'?'litre':a.base==='piece'?'pièce':'colis ('+esc(a.format)+')'):'')+'</div>'
+        + '<div class="rang"><div><label>Quantité</label><input type="number" inputmode="decimal" min="0" data-q="'+i+'" value="'+esc(l.qte)+'"></div>'
+        + '<div><label>Unité</label><select data-u="'+i+'">'+us.map(function(u){ return '<option value="'+u[0]+'"'+(l.unite===u[0]?' selected':'')+'>'+u[1]+'</option>'; }).join('')+'</select></div>'
+        + '<div><label>Perte %</label><input type="number" inputmode="decimal" min="0" max="90" data-p="'+i+'" value="'+esc(l.perte||0)+'"></div></div>'
+        + '<div data-c="'+i+'">'+calcHTML(L)+'</div>'
+        + '</div>';
+    }).join('') : '<div class="petit">Ajoute les articles du plat ci-dessous, avec le grammage d\'une portion.</div>';
+    rendreFiches(repere);
+  }
+
+  function rendreFiches(repere){
+    var ids = Object.keys(FICHES).filter(function(k){ return FICHES[k].lignes.length; });
+    var rs = ids.map(function(k){ return C.calculer(FICHES[k], IX, CARTE); });
+    rs.sort(function(a,b){ return (b.ok?b.pct:-1)-(a.ok?a.pct:-1); });
+    document.getElementById('fiches').innerHTML = rs.length ? rs.map(function(r){
+      var niv = r.ok ? C.niveau(r.pct, repere) : 'inconnu';
+      return '<div class="it"><span>'+esc(r.nom||r.plat)+'</span><span class="pct '+niv+'">'+(r.ok?String(r.pct).replace('.',',')+' %':'incomplète')+'</span></div>';
+    }).join('') : '<div class="petit">Aucune fiche pour l\'instant.</div>';
+  }
+
+  function chercher(){
+    var q = norm(document.getElementById('cherche').value), box = document.getElementById('choix');
+    if(q.length < 2){ box.hidden = true; box.innerHTML=''; return; }
+    var vis = ARTS.filter(function(a){ return norm(a.article+' '+a.code).indexOf(q)>=0; }).slice(0,30);
+    box.hidden = false;
+    box.innerHTML = vis.length ? vis.map(function(a){ var p = IX[String(a.code)]||{};
+      return '<button data-ajout="'+esc(a.code)+'">'+esc(a.article)+'<br><span class="petit">'+(p.ok?eur(p.parBase)+' / '+(p.base==='kg'?'kg':p.base==='l'?'l':p.base==='piece'?'pièce':'colis'):'')+'</span></button>'; }).join('')
+      : '<div class="petit" style="padding:10px">Aucun article Makro.</div>';
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    var f = fiche();
+    if(b.dataset.ajout && f){
+      var a = IX[b.dataset.ajout]||{};
+      f.lignes.push({ code:b.dataset.ajout, qte:'', unite: unitesPour(a.base)[0][0], perte:0 });
+      document.getElementById('cherche').value=''; chercher(); sauver(); rendre();
+      var q = document.querySelector('[data-q="'+(f.lignes.length-1)+'"]'); if(q) q.focus();
+    } else if(b.dataset.suppr && f){ f.lignes.splice(+b.dataset.suppr,1); sauver(); rendre(); }
+    else if(b.id==='export'){ exporter(); }
+  });
+  /* Pas de redessin pendant la frappe : on recalcule seulement les chiffres. */
+  document.addEventListener('input', function(e){
+    var t = e.target, f = fiche(); if(!f) return;
+    if(t.dataset.q){ f.lignes[+t.dataset.q].qte = t.value; }
+    else if(t.dataset.p){ f.lignes[+t.dataset.p].perte = t.value; }
+    else if(t.id==='portions'){ f.portions = t.value; }
+    else if(t.id==='cherche'){ chercher(); return; }
+    else if(t.id==='cherchePlat'){ remplirPlats(); rendre(); return; }
+    else if(t.id==='repere'){ ecrit('phx_cout_repere', t.value); }
+    else return;
+    sauver(); majChiffres();
+  });
+  document.addEventListener('change', function(e){
+    var t = e.target, f = fiche();
+    if(t.id==='plat'){ rendre(); return; }
+    if(t.dataset.u && f){ f.lignes[+t.dataset.u].unite = t.value; sauver(); rendre(); }
+  });
+  function majChiffres(){
+    var f = fiche(), repere = repereLu(); if(!f) return;
+    var r = C.calculer(f, IX, CARTE);
+    document.getElementById('res').innerHTML = resHTML(r, repere);
+    r.lignes.forEach(function(L,i){ var d = document.querySelector('[data-c="'+i+'"]'); if(d) d.innerHTML = calcHTML(L); });
+    rendreFiches(repere);
+  }
+
+  function exporter(){
+    var ids = Object.keys(FICHES), lignes = C.versFichesStock(ids.map(function(k){ return FICHES[k]; }), IX, CARTE);
+    var csv = 'Plat (nom caisse Agora);Article;Quantite par portion;Note\n' + lignes.map(function(r){
+      return r.map(function(v){ v = String(v).replace('.', ','); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }).join(';'); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download = 'fiches-stock.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  ARTS = chargerMakro(); IX = C.indexer(ARTS);
+  try{ FICHES = JSON.parse(lit(CLE)||'null') || {}; }catch(_){ FICHES = {}; }
+  var rp = lit('phx_cout_repere'); if(rp) document.getElementById('repere').value = rp;
+  chargerCarte(function(carte){
+    CARTE = carte;
+    if(EXEMPLE){
+      document.getElementById('bandeau').innerHTML = '<div class="bandeau">Exemple : prix et grammages fictifs. Ouvre cette page depuis le QG relié pour tes vrais prix Makro.</div>';
+      if(!Object.keys(FICHES).some(function(k){ return CARTE.some(function(p){ return p.id===k; }); }))
+        window.EXEMPLE_COUT.fiches.forEach(function(f){ FICHES[f.plat] = JSON.parse(JSON.stringify(f)); });
+    }
+    remplirPlats(); rendre();
+  });
+})();
+</script>
+</body>
+</html>
