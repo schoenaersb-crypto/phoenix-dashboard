@@ -13,7 +13,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--cream);color:var(--ink);font-family:Jost,Arial,sans-serif;font-size:17px}
 header{background:#16364A;color:#F6F0E4;padding:14px 16px}
-.retour{display:inline-block;color:#e9dcc4;text-decoration:none;font-size:15px;padding:8px 0;min-height:44px}
+.retour{display:inline-block;color:#e9dcc4;text-decoration:none;font-size:15px;padding:12px 14px 12px 0;min-height:44px;min-width:64px}
 h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;margin:0}
 .sous{color:#e9dcc4;margin-top:4px;font-size:15px}
 main{padding:12px 16px 60px;max-width:560px;margin:0 auto}
@@ -31,12 +31,12 @@ input,select{width:100%;min-height:48px;border:1px solid var(--line);border-radi
 button{font:600 16px Jost,Arial,sans-serif;min-height:48px;border-radius:12px;border:0;padding:0 14px;cursor:pointer}
 .p{background:#2e7d4f;color:#fff;width:100%}
 .s{background:transparent;border:1px solid var(--copper);color:var(--ink)}
-.x{background:transparent;color:var(--bad);min-height:44px;padding:0 6px}
+.x{background:transparent;color:var(--bad);min-height:44px;min-width:48px;padding:0 6px;border:1px solid var(--line)}
 .resultat{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .kpi{background:var(--soft);border-radius:12px;padding:10px}
 .kpi b{display:block;font-size:22px}
 .kpi small{font-size:13px;color:var(--mut)}
-.kpi.ok b{color:var(--ok)}.kpi.surveiller b{color:var(--warn)}.kpi.haut b{color:var(--bad)}
+.kpi.ok b{color:var(--ok)}.kpi.confirmer b{color:var(--warn)}.kpi.surveiller b{color:var(--warn)}.kpi.haut b{color:var(--bad)}
 .liste .it{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-top:1px solid var(--line);align-items:center}
 .liste .it:first-child{border-top:0}
 .liste .it>span:first-child{min-width:0;overflow-wrap:anywhere}
@@ -60,6 +60,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     <label for="plat">Plat de la carte</label>
     <input id="cherchePlat" placeholder="Chercher un plat (ex. filet)" autocomplete="off">
     <select id="plat"></select>
+    <div id="zoneRef" hidden><label for="prixRef">Prix libre en caisse : prix de référence TTC (€)</label><input id="prixRef" type="text" inputmode="decimal" placeholder="ex. 32,50"></div>
     <div class="rang" style="grid-template-columns:1fr 1fr">
       <div><label for="portions">Recette pour (portions)</label><input id="portions" type="number" inputmode="decimal" min="1" value="1"></div>
       <div><label for="repere">Repère coût matière (%)</label><input id="repere" type="number" inputmode="decimal" min="1" max="90" value="30"></div>
@@ -77,6 +78,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     <div class="nom">Mes fiches</div>
     <div class="liste" id="fiches"></div>
     <div class="btns"><button class="s" id="export">Télécharger pour « Fiches stock »</button></div>
+    <div class="petit" id="exportInfo"></div>
   </div>
   <footer>Prix Makro hors TVA, prix de carte TTC (TVA de la caisse, 10 % par défaut). Rien n'est envoyé : les fiches restent sur ce téléphone.</footer>
 </main>
@@ -113,15 +115,17 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     }).catch(function(){ EXEMPLE = true; ARTS = window.EXEMPLE_COUT.makro.articles; IX = C.indexer(ARTS); fini(window.EXEMPLE_COUT.carte); });
   }
 
-  function sauver(){ ecrit(CLE, JSON.stringify(FICHES)); }
+  /* En exemple, rien n'est gardé : les fiches fictives ne doivent jamais se mêler aux vraies. */
+  function sauver(){ if(!EXEMPLE) ecrit(CLE, JSON.stringify(FICHES)); }
   function fiche(){ var id = document.getElementById('plat').value; if(!id) return null;
     if(!FICHES[id]) FICHES[id] = { plat:id, portions:1, lignes:[] }; return FICHES[id]; }
 
   function remplirPlats(){
     var q = norm(document.getElementById('cherchePlat').value), sel = document.getElementById('plat'), avant = sel.value;
     var vis = CARTE.filter(function(p){ return !CATS_BOISSON.test(p.cat) && (!q || norm(p.nom+' '+p.cat).indexOf(q)>=0); });
-    sel.innerHTML = vis.length ? vis.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.nom)+' — '+eur(p.prix||0)+'</option>'; }).join('') : '<option value="">Aucun plat</option>';
-    if(vis.some(function(p){ return p.id===avant; })) sel.value = avant;
+    sel.innerHTML = vis.length ? vis.map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.nom)+' — '+(C.num(p.prix)>0?eur(p.prix):'prix libre')+'</option>'; }).join('') : '<option value="">Aucun plat</option>';
+    var memo = avant || lit('phx_cout_plat');
+    if(vis.some(function(p){ return p.id===memo; })) sel.value = memo;
   }
 
   function unitesPour(base){
@@ -129,13 +133,15 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   }
 
   function resHTML(r, repere){
-    var niv = r.ok ? C.niveau(r.pct, repere) : 'inconnu';
-    var h = '<div class="nom">'+esc(r.nom)+'</div><div class="petit">Prix carte '+eur(r.prixTTC||0)+' TTC, soit '+eur(r.prixHT||0)+' HT</div><div class="resultat" style="margin-top:8px">';
+    var niv = r.fiable ? C.niveau(r.pct, repere) : r.ok ? 'confirmer' : 'inconnu';
+    var h = '<div class="nom">'+esc(r.nom)+'</div><div class="petit">'+(r.prixRef?'Prix de référence ':'Prix carte ')+eur(r.prixTTC||0)+' TTC, soit '+eur(r.prixHT||0)+' HT</div>';
+    if(REPERE_KO) h += '<div class="err">Repère illisible : 30 % utilisé</div>';
+    h += '<div class="resultat" style="margin-top:8px">';
     if(r.ok){
       h += '<div class="kpi"><b id="kCout">'+eur(r.cout)+'</b><small>coût d\'une portion</small></div>'
-        + '<div class="kpi '+niv+'"><b id="kPct">'+String(r.pct).replace('.',',')+' %</b><small>coût matière ('+(niv==='ok'?'sous':'au-dessus de')+' ton repère '+repere+' %)</small></div>'
+        + '<div class="kpi '+niv+'"><b id="kPct">'+String(r.pct).replace('.',',')+' %</b><small>'+(niv==='confirmer'?'coût matière à confirmer (article compté en colis)':'coût matière ('+(niv==='ok'?'sous':'au-dessus de')+' ton repère '+repere+' %)')+'</small></div>'
         + '<div class="kpi"><b>'+eur(r.marge)+'</b><small>marge brute HT</small></div>'
-        + '<div class="kpi"><b>'+(r.ecart>0?'+':'')+eur(r.ecart)+'</b><small>depuis tes premiers prix Makro</small></div>';
+        + '<div class="kpi"><b>'+(r.ecart==null?'—':(r.ecart>0?'+':'')+eur(r.ecart))+'</b><small>'+(r.ecart==null?'premier prix Makro inconnu':'depuis tes premiers prix Makro')+'</small></div>';
     } else {
       h += '<div class="kpi" style="grid-column:1/-1"><b id="kPct">Fiche incomplète</b><small>'+esc(r.erreurs.join(' · '))+'</small></div>';
     }
@@ -144,13 +150,18 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     return h;
   }
   function calcHTML(L){ return (L.cout!=null?'<div class="petit">= '+eur(L.cout)+' par portion</div>':'') + (L.erreur?'<div class="err">'+esc(L.erreur)+'</div>':''); }
-  function repereLu(){ var v = C.num(document.getElementById('repere').value); return v>0 ? v : 30; }
+  var REPERE_KO = false;
+  function repereLu(){ var v = C.num(document.getElementById('repere').value); REPERE_KO = !(v>0 && v<100); return REPERE_KO ? 30 : v; }
 
   function rendre(){
     var f = fiche(), repere = repereLu();
     var res = document.getElementById('res'), lg = document.getElementById('lignes');
     if(!f){ res.innerHTML = '<div class="petit">Choisis un plat.</div>'; lg.innerHTML=''; rendreFiches(repere); return; }
-    document.getElementById('portions').value = f.portions || 1;
+    document.getElementById('portions').value = f.portions == null ? 1 : f.portions;
+    var pr = CARTE.filter(function(p){ return p.id===f.plat; })[0];
+    var libre = !!pr && !(C.num(pr.prix) > 0);
+    document.getElementById('zoneRef').hidden = !libre;
+    document.getElementById('prixRef').value = f.prixRef == null ? '' : f.prixRef;
     var r = C.calculer(f, IX, CARTE);
     res.innerHTML = resHTML(r, repere);
     lg.innerHTML = f.lignes.length ? f.lignes.map(function(l,i){
@@ -170,10 +181,10 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   function rendreFiches(repere){
     var ids = Object.keys(FICHES).filter(function(k){ return FICHES[k].lignes.length; });
     var rs = ids.map(function(k){ return C.calculer(FICHES[k], IX, CARTE); });
-    rs.sort(function(a,b){ return (b.ok?b.pct:-1)-(a.ok?a.pct:-1); });
+    rs.sort(function(a,b){ return (b.fiable?b.pct:-1)-(a.fiable?a.pct:-1); });
     document.getElementById('fiches').innerHTML = rs.length ? rs.map(function(r){
-      var niv = r.ok ? C.niveau(r.pct, repere) : 'inconnu';
-      return '<div class="it"><span>'+esc(r.nom||r.plat)+'</span><span class="pct '+niv+'">'+(r.ok?String(r.pct).replace('.',',')+' %':'incomplète')+'</span></div>';
+      var niv = r.fiable ? C.niveau(r.pct, repere) : r.ok ? 'surveiller' : 'inconnu';
+      return '<div class="it"><span>'+esc(r.nom||('Plat retiré de la carte'))+'</span><span class="pct '+niv+'">'+(r.fiable?String(r.pct).replace('.',',')+' %':r.ok?'à confirmer':'incomplète')+'</span></div>';
     }).join('') : '<div class="petit">Aucune fiche pour l\'instant.</div>';
   }
 
@@ -204,6 +215,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     if(t.dataset.q){ f.lignes[+t.dataset.q].qte = t.value; }
     else if(t.dataset.p){ f.lignes[+t.dataset.p].perte = t.value; }
     else if(t.id==='portions'){ f.portions = t.value; }
+    else if(t.id==='prixRef'){ f.prixRef = t.value; }
     else if(t.id==='cherche'){ chercher(); return; }
     else if(t.id==='cherchePlat'){ remplirPlats(); rendre(); return; }
     else if(t.id==='repere'){ ecrit('phx_cout_repere', t.value); }
@@ -212,7 +224,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   });
   document.addEventListener('change', function(e){
     var t = e.target, f = fiche();
-    if(t.id==='plat'){ rendre(); return; }
+    if(t.id==='plat'){ if(!EXEMPLE) ecrit('phx_cout_plat', t.value); rendre(); return; }
     if(t.dataset.u && f){ f.lignes[+t.dataset.u].unite = t.value; sauver(); rendre(); }
   });
   function majChiffres(){
@@ -224,11 +236,17 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   }
 
   function exporter(){
-    var ids = Object.keys(FICHES), lignes = C.versFichesStock(ids.map(function(k){ return FICHES[k]; }), IX, CARTE);
-    var csv = 'Plat (nom caisse Agora);Article;Quantite par portion;Note\n' + lignes.map(function(r){
-      return r.map(function(v){ v = String(v).replace('.', ','); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }).join(';'); }).join('\n');
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'})); a.download = 'fiches-stock.csv';
+    var info = document.getElementById('exportInfo');
+    if(EXEMPLE){ info.innerHTML = '<span class="err">Exemple : rien à télécharger (prix fictifs).</span>'; return; }
+    var ids = Object.keys(FICHES), ex = C.versFichesStock(ids.map(function(k){ return FICHES[k]; }), IX, CARTE);
+    var msg = ex.refusees.length ? '<div class="doute">'+ex.refusees.length+' fiche(s) non téléchargée(s) : '+esc(ex.refusees.map(function(x){ return x.nom+' ('+x.raison+')'; }).join(' · '))+'</div>' : '';
+    if(!ex.lignes.length){ info.innerHTML = '<span class="err">Aucune fiche complète à télécharger.</span>'+msg; return; }
+    function cell(v, nombre){ v = nombre ? String(v).replace('.', ',') : String(v); return /[;"\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+    var csv = 'Plat (nom caisse Agora);Article;Quantite par portion;Note\n' + ex.lignes.map(function(r){
+      return [cell(r[0]), cell(r[1]), cell(r[2], true), cell(r[3])].join(';'); }).join('\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'})); a.download = 'fiches-stock.csv';
     document.body.appendChild(a); a.click(); a.remove();
+    info.innerHTML = ex.lignes.length+' ligne(s) téléchargée(s).'+msg;
   }
 
   ARTS = chargerMakro(); IX = C.indexer(ARTS);
@@ -237,9 +255,10 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   chargerCarte(function(carte){
     CARTE = carte;
     if(EXEMPLE){
-      document.getElementById('bandeau').innerHTML = '<div class="bandeau">Exemple : prix et grammages fictifs. Ouvre cette page depuis le QG relié pour tes vrais prix Makro.</div>';
-      if(!Object.keys(FICHES).some(function(k){ return CARTE.some(function(p){ return p.id===k; }); }))
-        window.EXEMPLE_COUT.fiches.forEach(function(f){ FICHES[f.plat] = JSON.parse(JSON.stringify(f)); });
+      document.getElementById('bandeau').innerHTML = '<div class="bandeau">Exemple : prix et grammages fictifs, rien n\'est gardé ni téléchargé. Ouvre cette page depuis le QG relié pour tes vrais prix Makro.</div>';
+      FICHES = {};
+      window.EXEMPLE_COUT.fiches.forEach(function(f){ FICHES[f.plat] = JSON.parse(JSON.stringify(f)); });
+      document.getElementById('export').disabled = true;
     }
     remplirPlats(); rendre();
   });

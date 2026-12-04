@@ -100,12 +100,37 @@ ok(dt.ok && dt.doutes.length === 1, 'colis douteux : calculé mais signalé « �
 ok(C.niveau(30, 30) === 'ok' && C.niveau(30.1, 30) === 'surveiller' && C.niveau(35, 30) === 'surveiller' && C.niveau(35.1, 30) === 'haut', 'niveaux autour du repère');
 ok(C.niveau(NaN, 30) === 'inconnu' && C.niveau(null, 30) === 'inconnu', 'pas de couleur sans chiffre');
 
-/* 7. Export au format de l'onglet « Fiches stock » */
-var ex = C.versFichesStock([{ plat: 'p', lignes: [{ code: '1', qte: 200, unite: 'g', perte: 20 }, { code: '999', qte: 1, unite: 'g' }] },
-  { plat: 'q', portions: 4, lignes: [{ code: '4', qte: 8, unite: 'piece' }] }], ix, carte);
-ok(ex.length === 2, 'export : lignes valides seulement (' + ex.length + ')');
-ok(ex[0][0] === 'Plat test' && ex[0][1] === 'TEST FILET' && ex[0][2] === 0.25 && /kg ; code Makro 1 ; perte 20 %/.test(ex[0][3]), 'export : plat, article, quantité brute par portion, note ' + JSON.stringify(ex[0]));
-ok(ex[1][2] === 2 && /piece/.test(ex[1][3]), 'export : 8 huîtres pour 4 = 2 par portion');
+/* 7. Export au format de l'onglet « Fiches stock » : fiches complètes et sans doute seulement */
+var ex = C.versFichesStock([{ plat: 'p', lignes: [{ code: '1', qte: 200, unite: 'g', perte: 20 }] },
+  { plat: 'q', portions: 4, lignes: [{ code: '4', qte: 8, unite: 'piece' }] },
+  { plat: 'p', lignes: [{ code: '1', qte: 200, unite: 'g' }, { code: '1', qte: '', unite: 'g' }] },
+  { plat: 'retire', lignes: [{ code: '1', qte: 100, unite: 'g' }] },
+  { plat: 'p', lignes: [{ code: '6', qte: 1, unite: 'unite' }] },
+  { plat: 'p', lignes: [] }], ix, carte);
+ok(ex.lignes.length === 2, 'export : 2 lignes de fiches complètes (' + ex.lignes.length + ')');
+ok(ex.lignes[0][0] === 'Plat test' && ex.lignes[0][1] === 'TEST FILET' && ex.lignes[0][2] === 0.25 && /kg brut par portion \(perte comprise\) ; code Makro 1 ; perte 20 %/.test(ex.lignes[0][3]), 'export : plat, article, quantité brute, note ' + JSON.stringify(ex.lignes[0]));
+ok(ex.lignes[1][2] === 2 && /piece/.test(ex.lignes[1][3]), 'export : 8 huîtres pour 4 = 2 par portion');
+ok(ex.refusees.length === 3, 'export : fiche à quantité vide, plat retiré, colis douteux refusés (' + JSON.stringify(ex.refusees) + ')');
+ok(ex.refusees.some(function (x) { return /plat retire/.test(x.nom) && /introuvable/.test(x.raison); }), 'plat retiré : nommé et expliqué, jamais de colonne Plat vide');
+ok(ex.refusees.some(function (x) { return /à vérifier/.test(x.raison); }), 'doute : refusé avec la raison');
+
+/* 7 bis. Retours du juge : rien de faux présenté comme sûr */
+var ix2 = C.indexer([{ code: 'z', article: 'ZERO 1KG', format: '1 BOLSA', prix: 0, premier: 0 },
+  { code: 'n', article: 'SANS PREMIER 1KG', format: '1 BOLSA', prix: 4 }, { code: 'z0', article: 'PREMIER ZERO 1KG', format: '1 BOLSA', prix: 4, premier: 0 }]);
+ok(!C.calculer({ plat: 'p', lignes: [{ code: 'z', qte: 200, unite: 'g' }] }, ix2, carte).ok, 'prix Makro 0 € refusé');
+var sp = C.calculer({ plat: 'p', lignes: [{ code: 'n', qte: 1, unite: 'kg' }] }, ix2, carte);
+ok(sp.ok && sp.ecart === null, 'premier prix absent : écart inconnu (null), pas +0,00 €');
+ok(C.calculer({ plat: 'p', lignes: [{ code: 'z0', qte: 1, unite: 'kg' }] }, ix2, carte).ecart === null, 'premier prix 0 : écart inconnu');
+['', '0', 'abc', -2].forEach(function (v) { ok(!C.calculer({ plat: 'p', portions: v, lignes: [{ code: '2', qte: 1, unite: 'l' }] }, ix, carte).ok, 'portions « ' + v + ' » : fiche incomplète'); });
+['abc', -50].forEach(function (v) { ok(!C.calculer({ plat: 'p', lignes: [{ code: '1', qte: 100, unite: 'g', perte: v }] }, ix, carte).ok, 'perte « ' + v + ' » : refusée'); });
+ok(C.calculer({ plat: 'p', lignes: [{ code: '1', qte: 100, unite: 'g', perte: '' }] }, ix, carte).ok, 'perte vide = 0 %');
+var dt2 = C.calculer({ plat: 'p', lignes: [{ code: '6', qte: 1, unite: 'unite' }] }, ix, carte);
+ok(dt2.ok && dt2.fiable === false, 'doute : chiffre calculé mais marqué non fiable');
+ok(C.calculer({ plat: 'p', lignes: [{ code: '1', qte: 100, unite: 'g' }] }, ix, carte).fiable === true, 'fiche propre : fiable');
+var lib = C.calculer({ plat: 'libre', prixRef: '33', lignes: [{ code: '1', qte: 100, unite: 'g' }] }, ix, carte);
+ok(lib.ok && lib.prixRef && Math.abs(lib.prixHT - 30) < 1e-9, 'prix libre + prix de référence 33 € TTC = 30 € HT');
+ok(!C.calculer({ plat: 'libre', prixRef: 'x', lignes: [{ code: '1', qte: 100, unite: 'g' }] }, ix, carte).ok, 'prix de référence illisible refusé');
+ok(/prix de référence/.test(C.calculer({ plat: 'libre', lignes: [{ code: '1', qte: 100, unite: 'g' }] }, ix, carte).erreurs.join()), 'prix libre sans référence : on dit quoi faire');
 
 /* 8. Volume : 176 plats × 8 lignes */
 var big = []; for (var i = 0; i < 400; i++) big.push({ code: 'b' + i, article: 'ART ' + i + ' 1KG', format: '1 BOLSA', prix: 1 + i % 7 });

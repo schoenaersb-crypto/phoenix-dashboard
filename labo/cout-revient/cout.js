@@ -74,10 +74,10 @@
   /* Prix par unité de base (HT), au dernier prix connu et au premier prix connu. */
   function prixArticle(article) {
     var c = contenu(article), p = num(article.prix), p0 = num(article.premier);
-    if (!(p >= 0) || !(c.qte > 0)) return { ok: false, raison: 'prix ou contenu illisible' };
+    if (!(p > 0) || !(c.qte > 0)) return { ok: false, raison: 'prix ou contenu illisible' };
     return {
       ok: true, code: String(article.code), article: String(article.article), base: c.base, contenu: c.qte,
-      parBase: p / c.qte, premierParBase: (p0 >= 0 ? p0 : p) / c.qte, doute: c.doute || '', format: String(article.format || ''),
+      parBase: p / c.qte, premierParBase: p0 > 0 ? p0 / c.qte : null, doute: c.doute || '', format: String(article.format || ''),
       depuis: article.derniere || ''
     };
   }
@@ -102,14 +102,17 @@
      la fiche passe « incomplète » et le pourcentage n'est pas affiché comme un vrai chiffre. */
   function calculer(fiche, ix, carte) {
     var produit = (carte || []).filter(function (p) { return p.id === fiche.plat; })[0];
-    var portions = num(fiche.portions); if (!(portions > 0)) portions = 1;
-    var r = { plat: fiche.plat, nom: produit ? produit.nom : '', ok: true, erreurs: [], doutes: [], lignes: [], cout: 0, cout0: 0 };
+    var portions = fiche.portions == null ? 1 : num(fiche.portions);
+    var r = { plat: fiche.plat, nom: produit ? produit.nom : '', ok: true, erreurs: [], doutes: [], lignes: [], cout: 0, cout0: 0, sansPremier: false };
     if (!produit) { r.ok = false; r.erreurs.push('plat introuvable dans la carte de la caisse'); }
+    if (!(portions > 0)) { r.ok = false; r.erreurs.push('nombre de portions illisible'); portions = 1; }
     (fiche.lignes || []).forEach(function (l, i) {
-      var a = ix[String(l.code)], q = num(l.qte), perte = num(l.perte); if (!(perte >= 0)) perte = 0;
+      var a = ix[String(l.code)], q = num(l.qte);
+      var perte = (l.perte == null || String(l.perte).trim() === '') ? 0 : num(l.perte);
       var L = { n: i + 1, code: String(l.code), qte: q, unite: l.unite, perte: perte };
-      if (!a || !a.ok) { L.erreur = 'article Makro introuvable (code ' + l.code + ')'; }
+      if (!a || !a.ok) { L.erreur = 'article Makro introuvable ou sans prix (code ' + l.code + ')'; }
       else if (!(q > 0)) { L.erreur = 'quantité vide'; }
+      else if (!(perte >= 0)) { L.erreur = 'perte illisible'; }
       else if (perte >= 95) { L.erreur = 'perte impossible (' + perte + ' %)'; }
       else {
         var qb = quantiteBase(q, l.unite, a.base);
@@ -117,9 +120,10 @@
         else {
           var brut = qb / (1 - perte / 100) / portions;
           L.article = a.article; L.base = a.base; L.qteBase = brut;
-          L.cout = brut * a.parBase; L.cout0 = brut * a.premierParBase;
+          L.cout = brut * a.parBase;
+          if (a.premierParBase == null) r.sansPremier = true; else L.cout0 = brut * a.premierParBase;
           if (a.doute) { L.doute = a.doute; r.doutes.push(a.article + ' : ' + a.doute); }
-          r.cout += L.cout; r.cout0 += L.cout0;
+          r.cout += L.cout; r.cout0 += (L.cout0 || 0);
         }
       }
       if (L.erreur) { r.ok = false; r.erreurs.push('ligne ' + (i + 1) + ' : ' + L.erreur); }
@@ -128,30 +132,37 @@
     if (!(fiche.lignes || []).length) { r.ok = false; r.erreurs.push('aucun ingrédient'); }
     if (produit) {
       var tva = num(produit.tva); if (!(tva >= 0)) tva = 10;
-      r.prixTTC = num(produit.prix); r.tva = tva; r.prixHT = r.prixTTC / (1 + tva / 100);
-      if (!(r.prixTTC > 0)) { r.ok = false; r.erreurs.push('prix de vente libre ou nul en caisse'); }
+      r.prixTTC = num(produit.prix); r.tva = tva;
+      if (!(r.prixTTC > 0) && fiche.prixRef != null && String(fiche.prixRef).trim() !== '') { r.prixTTC = num(fiche.prixRef); r.prixRef = true; }
+      r.prixHT = r.prixTTC / (1 + tva / 100);
+      if (!(r.prixTTC > 0)) { r.ok = false; r.erreurs.push(r.prixRef ? 'prix de référence illisible' : 'prix libre en caisse : saisis un prix de référence'); }
     }
     r.cout = arrondi(r.cout, 4); r.cout0 = arrondi(r.cout0, 4);
     if (r.ok) {
       r.pct = arrondi(100 * r.cout / r.prixHT, 1);
       r.marge = arrondi(r.prixHT - r.cout, 2);
-      r.ecart = arrondi(r.cout - r.cout0, 2);
+      r.ecart = r.sansPremier ? null : arrondi(r.cout - r.cout0, 2);
     }
+    /* Un doute (article compté en colis) rend le chiffre « à confirmer » : jamais présenté comme sûr. */
+    r.fiable = r.ok && !r.doutes.length;
     return r;
   }
   function nomBase(b) { return { kg: 'kilos', l: 'litres', piece: 'pièces', unite: 'colis' }[b] || b; }
 
-  /* Lignes au format de l'onglet « Fiches stock » : Plat (nom caisse) | Article | Quantite par portion | Note. */
+  /* Lignes au format de l'onglet « Fiches stock » : Plat (nom caisse) | Article | Quantite par portion | Note.
+     Seules les fiches complètes et sans doute partent : une fiche à moitié juste sous-déduirait le stock en silence. */
   function versFichesStock(fiches, ix, carte) {
-    var out = [];
+    var lignes = [], refusees = [];
     fiches.forEach(function (f) {
+      if (!f || !(f.lignes || []).length) return;
       var r = calculer(f, ix, carte);
+      if (!r.ok) { refusees.push({ nom: r.nom || ('plat ' + f.plat), raison: r.erreurs[0] }); return; }
+      if (r.doutes.length) { refusees.push({ nom: r.nom, raison: 'à vérifier : ' + r.doutes[0] }); return; }
       r.lignes.forEach(function (L) {
-        if (L.erreur) return;
-        out.push([r.nom, L.article, arrondi(L.qteBase, 4), (L.base === 'unite' ? 'colis' : L.base) + ' ; code Makro ' + L.code + (L.perte ? ' ; perte ' + L.perte + ' %' : '')]);
+        lignes.push([r.nom, L.article, arrondi(L.qteBase, 4), L.base + ' brut par portion (perte comprise) ; code Makro ' + L.code + (L.perte ? ' ; perte ' + String(L.perte).replace('.', ',') + ' %' : '')]);
       });
     });
-    return out;
+    return { lignes: lignes, refusees: refusees };
   }
 
   /* Couleur d'un pourcentage par rapport au repère choisi par Bastien (réglable). */

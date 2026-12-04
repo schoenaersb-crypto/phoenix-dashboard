@@ -19,6 +19,7 @@ TEST_ARTS = [
     {'code': '196943', 'article': 'PATATA LV MON/SOP MC 60/80 12K', 'format': '1 CAJA', 'prix': 12, 'premier': 12, 'derniere': '2026-11-17'},
     {'code': '167984', 'article': 'OSTRA JOLIE MAUGER CRIA N2 24PZ/CJ FR', 'format': '1 CAJA', 'prix': 24, 'premier': 24, 'derniere': '2026-11-11'},
     {'code': 'X1', 'article': '<img src=x onerror="window.PIRATE=1">PIEGE 1KG', 'format': '1 BOLSA', 'prix': 2, 'premier': 2, 'derniere': '2026-11-11'},
+    {'code': 'A15', 'article': 'AGUA MINERAL 1.5L', 'format': '6 PACK', 'prix': 3, 'premier': 3, 'derniere': '2026-11-11'},
 ]
 ARTS = json.load(open(os.environ['MAKRO'])) if os.environ.get('MAKRO') else TEST_ARTS
 
@@ -65,6 +66,9 @@ with sync_playwright() as pw:
     attendu = 0.2 / 0.9 * 20 + 0.05 * 8 + 0.25 / 0.85 * 1
     ok(p.inner_text('#kCout') == ('%.2f' % attendu).replace('.', ',') + ' €', 'coût exemple ' + p.inner_text('#kCout'))
     ok(p.inner_text('#kPct') == ('%.1f' % (100 * attendu / 20)).replace('.', ',') + ' %', 'pct exemple ' + p.inner_text('#kPct'))
+    ok(p.locator('#export').is_disabled(), 'exemple : téléchargement désactivé')
+    p.fill('[data-q="0"]', '300')
+    ok(p.evaluate("localStorage.getItem('phx_fiches_cout')") is None, 'exemple : rien écrit dans le stockage')
     ctx.close()
 
     # 2. QG relié : vraie carte de la caisse + catalogue Makro, iPhone 13
@@ -126,11 +130,38 @@ with sync_playwright() as pw:
     csv = open(dl.value.path(), encoding='utf-8-sig').read()
     ok(csv.splitlines()[0] == 'Plat (nom caisse Agora);Article;Quantite par portion;Note', 'entête Fiches stock')
     ok('Filet de bœuf Galicien;SOLOMILLO VACA' in csv and ';0,2778;' in csv and 'perte 10 %' in csv, 'ligne exportée : ' + csv.splitlines()[1])
+    ok('1 ligne(s)' in p.inner_text('#exportInfo') or 'ligne(s) téléchargée(s)' in p.inner_text('#exportInfo'), 'message après téléchargement')
+    if not os.environ.get('MAKRO'):
+        # nom avec un point gardé tel quel ; fiche incomplète refusée et nommée
+        p.fill('#cherchePlat', ''); p.select_option('#plat', 'carpaccio_de_crevettes')
+        p.fill('#cherche', 'agua'); p.locator('[data-ajout]').first.tap(); p.keyboard.type('5'); p.select_option('[data-u="0"]', 'cl')
+        p.select_option('#plat', 'filet_pur_de_porc_duroc')
+        p.fill('#cherche', 'ostra'); p.locator('[data-ajout]').first.tap()
+        with p.expect_download() as dl2:
+            p.tap('#export')
+        csv2 = open(dl2.value.path(), encoding='utf-8-sig').read()
+        ok(';AGUA MINERAL 1.5L;0,05;' in csv2, 'nom avec un point intact, quantité à virgule : ' + csv2)
+        ok('Filet pur de porc Duroc' not in csv2 and 'Filet pur de porc Duroc' in p.inner_text('#exportInfo'), 'fiche incomplète refusée et nommée')
+        b44 = p.locator('[data-suppr="0"]').bounding_box(); ok(b44['width'] >= 44 and b44['height'] >= 44, 'bouton ✕ %s' % b44)
+        p.locator('[data-suppr="0"]').tap()
+        p.select_option('#plat', 'filet_de_boeuf_galicien')
     # 3. rechargement : fiche gardée
     p.reload(); p.wait_for_function("document.querySelector('#plat option') !== null")
-    p.fill('#cherchePlat', 'galicien'); p.select_option('#plat', 'filet_de_boeuf_galicien')
+    ok(p.input_value('#plat') == 'filet_de_boeuf_galicien', 'plat choisi retenu après rechargement')
     ok(p.locator('.ligne').count() == 2 and p.input_value('[data-q="0"]') == '250', 'fiche gardée après rechargement')
     ok(p.input_value('#repere') == '10', 'repère gardé')
+    # 3 bis. plat à prix libre : prix de référence demandé
+    libres = [o for o in p.locator('#plat option').all_inner_texts() if 'prix libre' in o]
+    ok(len(libres) >= 1, 'plats à prix libre signalés dans la liste : %d' % len(libres))
+    val = p.evaluate("[...document.querySelectorAll('#plat option')].find(o=>o.textContent.includes('prix libre')).value")
+    p.select_option('#plat', val)
+    ok(p.locator('#zoneRef').is_visible(), 'champ prix de référence visible')
+    p.fill('#cherche', 'solomillo'); p.locator('[data-ajout]').first.tap(); p.keyboard.type('200')
+    ok('prix de référence' in p.inner_text('#res'), 'sans référence : message')
+    p.fill('#prixRef', '33')
+    ok('30,00 € HT' in p.inner_text('#res') and 'Fiche incomplète' not in p.inner_text('#res'), 'avec référence 33 € : calcul ' + p.inner_text('#res')[:120])
+    p.fill('#repere', ''); ok('Repère illisible' in p.inner_text('#res'), 'repère illisible signalé')
+    p.fill('#portions', ''); ok('portions illisible' in p.inner_text('#res'), 'portions vides signalées')
     ok(not err, 'erreurs JS ' + str(err))
     ctx.close()
 
