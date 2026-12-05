@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrôle de caisse</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#16364A;--copper:#B98D55;--cream:#F6F0E4;--ink:#16364A;--card:#fff;--line:#e4dccb;--rouge:#b3261e;--orange:#b86a00;--info:#2f6690;--ok:#2e7d4f;--doux:#555}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Jost,Arial,sans-serif;font-size:17px}
+header{background:var(--navy);color:var(--cream);padding:12px 16px 16px}
+.retour{display:inline-block;color:#e9dcc4;text-decoration:none;font-size:15px;padding:10px 0;min-height:44px}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;margin:0}
+.sous{color:#e9dcc4;margin-top:4px;font-size:15px;overflow-wrap:anywhere}
+main{padding:12px 16px 40px;max-width:560px;margin:0 auto}
+.langs,.sources{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.langs button,.sources button{flex:1 1 auto;min-height:44px;min-width:56px;border:1px solid var(--copper);background:var(--card);color:var(--ink);border-radius:10px;font:600 15px Jost,Arial,sans-serif;padding:0 10px}
+.langs button.on,.sources button.on{background:var(--copper);color:#fff}
+.bandeau{background:#fff3d6;border:1px solid #ecd08a;color:#7a4a00;border-radius:10px;padding:10px;font-size:15px;margin-bottom:10px}
+.resume{display:flex;gap:8px;margin-bottom:6px}
+.pastille{flex:1;border-radius:12px;padding:10px 6px;text-align:center;color:#fff;min-width:0}
+.pastille b{display:block;font-size:26px;line-height:1.1}
+.pastille span{font-size:13px;overflow-wrap:anywhere}
+.p-rouge{background:var(--rouge)}.p-orange{background:var(--orange)}.p-info{background:var(--info)}
+.chiffres{font-size:14px;color:var(--doux);margin:0 0 10px}
+.carte{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--info);border-radius:12px;padding:12px 14px;margin:10px 0}
+.carte.rouge{border-left-color:var(--rouge)}.carte.orange{border-left-color:var(--orange)}
+.titre{font-weight:600;font-size:18px;overflow-wrap:anywhere}
+.detail{margin-top:4px;font-size:15px;overflow-wrap:anywhere}
+details{margin-top:6px;font-size:14px;color:var(--doux)}
+summary{min-height:44px;line-height:44px;cursor:pointer;color:var(--ink);text-decoration:underline}
+details li{overflow-wrap:anywhere;margin:2px 0}
+.rien{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px 14px;text-align:center;color:var(--ok);font-weight:600;font-size:19px}
+footer{font-size:13px;color:var(--doux);text-align:center;padding:10px 16px 24px}
+@media (prefers-color-scheme: dark){
+ :root:not([data-theme="light"]){--cream:#10222e;--card:#173244;--ink:#F6F0E4;--line:#2a4a5e;--doux:#cbd5dc;--ok:#7fd3a0}
+ :root:not([data-theme="light"]) .bandeau{background:#3a2c10;color:#f3dca8;border-color:#6b5320}}
+</style>
+</head>
+<body>
+<header><a class="retour" id="retour" href="../../caisse.html">← Caisse</a><h1 id="h1">Contrôle de caisse</h1><div class="sous" id="sous"></div></header>
+<main>
+  <div class="langs" id="langs" role="group" aria-label="Langue"></div>
+  <div id="bandeau"></div>
+  <div class="sources" id="sources" role="group"></div>
+  <div class="resume" id="resume"></div>
+  <p class="chiffres" id="chiffres"></p>
+  <div id="liste"></div>
+</main>
+<footer id="pied"></footer>
+<script src="anomalies.js"></script>
+<script src="donnees-exemple.js"></script>
+<script>
+(function(){
+  var A = window.PHXAnomalies;
+  var UI = {
+    fr:{ h1:'Contrôle de caisse', retour:'← Caisse', rouge:'à vérifier', orange:'à regarder', info:'pour info',
+         tickets:'tickets', encours:'Journée en cours', z:'Z', du:'du', exemple:'Exemple : aucune journée de caisse sur cet appareil. Ouvrez cette page sur la tablette de la caisse.',
+         rien:'Rien d\'anormal ✓', voir:'Voir le détail', pied:'Lecture seule : rien n\'est modifié dans la caisse, rien n\'est envoyé.',
+         sous:'Ce qui mérite un coup d\'œil, sans lire tout le Z', erreur:'Données de caisse illisibles sur cet appareil.' },
+    es:{ h1:'Control de caja', retour:'← Caja', rouge:'a revisar', orange:'a mirar', info:'para info',
+         tickets:'tickets', encours:'Jornada en curso', z:'Z', du:'del', exemple:'Ejemplo: ninguna jornada de caja en este aparato. Abra esta página en la tableta de la caja.',
+         rien:'Nada anormal ✓', voir:'Ver el detalle', pied:'Solo lectura: no se cambia nada en la caja, no se envía nada.',
+         sous:'Lo que merece un vistazo, sin leer todo el Z', erreur:'Datos de caja ilegibles en este aparato.' },
+    en:{ h1:'Till check', retour:'← Till', rouge:'to check', orange:'to look at', info:'for info',
+         tickets:'tickets', encours:'Current day', z:'Z', du:'of', exemple:'Example: no till day on this device. Open this page on the till tablet.',
+         rien:'Nothing unusual ✓', voir:'See details', pied:'Read only: nothing is changed in the till, nothing is sent.',
+         sous:'What deserves a look, without reading the whole Z', erreur:'Till data unreadable on this device.' },
+    nl:{ h1:'Kassacontrole', retour:'← Kassa', rouge:'na te kijken', orange:'te bekijken', info:'ter info',
+         tickets:'tickets', encours:'Huidige dag', z:'Z', du:'van', exemple:'Voorbeeld: geen kassadag op dit toestel. Open deze pagina op de kassatablet.',
+         rien:'Niets abnormaals ✓', voir:'Details bekijken', pied:'Alleen lezen: er wordt niets in de kassa gewijzigd of verzonden.',
+         sous:'Wat een blik verdient, zonder de hele Z te lezen', erreur:'Kassagegevens onleesbaar op dit toestel.' }
+  };
+  function lit(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+  function ecrit(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function el(i){ return document.getElementById(i); }
+  function jjmm(j){ var x = String(j||'').split('-'); return esc(x.length===3 ? x[2]+'/'+x[1] : j); }
+
+  var q = new URLSearchParams(location.search);
+  var LG = q.get('lg') || lit('phx_anom_lg') || (navigator.language||'fr').slice(0,2);
+  if(!UI[LG]) LG = 'fr';
+
+  /* Sources : la journée en cours de la caisse (phx_caisse_v2) et les copies
+     des derniers Z (phx_z_<jour>_<no>) gardées sur CETTE tablette. */
+  var SOURCES = [], ERREUR = false;
+  if(q.get('exemple') !== '1'){
+    try{
+      var b = lit('phx_caisse_v2');
+      if(b){ var S = JSON.parse(b);
+        if(S && S.v === 2 && ((S.ventes||[]).length || (S.journal||[]).length))
+          SOURCES.push({ cle:'encours', jour:S.jour, ventes:S.ventes||[], journal:S.journal||[], ouvertA:S.ouvertA }); }
+    }catch(e){ ERREUR = true; }
+    try{
+      var zs = [];
+      for(var i = 0; i < localStorage.length; i++){
+        var k = localStorage.key(i), m = /^phx_z_(\d{4}-\d{2}-\d{2})_(\d+)$/.exec(k||'');
+        if(m) zs.push({ k:k, jour:m[1], no:+m[2] });
+      }
+      zs.sort(function(a, b){ return b.no - a.no; }).slice(0, 5).forEach(function(z){
+        try{ var o = JSON.parse(lit(z.k));
+          if(o){
+            /* Un Z est daté du jour de CLÔTURE (clé phx_z_<jour>_<no>) mais ses tickets gardent
+               le jour d'OUVERTURE : tous les jours de ce Z sont clos. */
+            var clos = [o.jour, z.jour, o.jourOuverture].concat((o.ventes||[]).map(function(v){ return v && v.jour; })).filter(Boolean);
+            SOURCES.push({ cle:'z'+z.no, z:z.no, jour:o.jour||z.jour, ventes:o.ventes||[], journal:o.journal||[], clos:true, joursClos:clos }); } }
+        catch(e){ ERREUR = true; }
+      });
+    }catch(e){}
+  }
+  var EXEMPLE = !SOURCES.length;
+  if(EXEMPLE){ var ex = window.PHXExempleAnomalies(Date.now()); SOURCES.push({ cle:'exemple', jour:ex.jour, ventes:ex.ventes, journal:ex.journal, ouvertA:ex.ouvertA }); }
+  var CHOIX = SOURCES[0].cle;
+
+  function rendu(){
+    var U = UI[LG];
+    document.documentElement.lang = LG;
+    el('h1').textContent = U.h1; el('retour').textContent = U.retour; el('pied').textContent = U.pied;
+    el('langs').innerHTML = ['fr','es','en','nl'].map(function(l){
+      return '<button data-lg="'+l+'" aria-pressed="'+(l===LG)+'"'+(l===LG?' class="on"':'')+'>'+l.toUpperCase()+'</button>'; }).join('');
+    el('bandeau').innerHTML = (EXEMPLE ? '<div class="bandeau">'+esc(U.exemple)+'</div>' : '') +
+                              (ERREUR ? '<div class="bandeau">'+esc(U.erreur)+'</div>' : '');
+    el('sources').innerHTML = SOURCES.length > 1 ? SOURCES.map(function(s){
+      var lib = s.clos ? U.z + s.z + ' ' + U.du + ' ' + jjmm(s.jour) : U.encours;
+      return '<button data-src="'+esc(s.cle)+'" aria-pressed="'+(s.cle===CHOIX)+'"'+(s.cle===CHOIX?' class="on"':'')+'>'+lib+'</button>'; }).join('') : '';
+    var src = SOURCES.filter(function(s){ return s.cle === CHOIX; })[0];
+    var r = A.analyse({ ventes:src.ventes, journal:src.journal, ouvertA:src.clos ? null : src.ouvertA,
+                        joursClos:src.clos ? src.joursClos : [], unite:'centimes', maintenant:Date.now() });
+    el('sous').textContent = U.sous;
+    el('resume').innerHTML = ['rouge','orange','info'].map(function(n){
+      return '<div class="pastille p-'+n+'"><b>'+r.resume[n]+'</b><span>'+esc(U[n])+'</span></div>'; }).join('');
+    el('chiffres').textContent = r.resume.tickets + ' ' + U.tickets + ' · ' + A.eur(r.resume.ca);
+    if(!r.alertes.length){ el('liste').innerHTML = '<div class="rien">'+esc(U.rien)+'</div>'; return; }
+    el('liste').innerHTML = r.alertes.map(function(a){
+      var t = A.texte(a, LG);
+      var pr = (a.preuves||[]).filter(Boolean);
+      return '<div class="carte '+a.niveau+'" data-code="'+esc(a.code)+'"><div class="titre">'+esc(t.titre)+'</div><div class="detail">'+esc(t.detail)+'</div>' +
+        (pr.length > 1 ? '<details><summary>'+esc(U.voir)+' ('+pr.length+')</summary><ul>'+pr.map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></details>' : '') +
+        '</div>';
+    }).join('');
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    if(b.dataset.lg){ LG = b.dataset.lg; ecrit('phx_anom_lg', LG); rendu(); }
+    if(b.dataset.src){ CHOIX = b.dataset.src; rendu(); }
+  });
+  rendu();
+})();
+</script>
+</body>
+</html>
