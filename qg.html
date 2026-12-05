@@ -279,7 +279,7 @@ var POLES = [
   todo:["Ajouter un bouton « Le QG » dans le Pilotage"], props:['sofa','plant','board','plant']},
  {id:'finance', nom:'Finance & Gestora', ico:'🧾', col:'#3FA796', r:[9,1,6,6], door:'S',
   desc:"Les factures fournisseurs entrent par une seule porte, sont lues par Gemini, rangées dans Drive puis transmises à Nati. Une facture impayée n'est jamais envoyée : elle part dans une liste pour Bastien.",
-  liens:[['Onglet Factures du Pilotage', BASE, 'impayés et suivi']], skill:'phoenix-factures-gestora',
+  liens:[['Onglet Factures du Pilotage', BASE, 'impayés et suivi'],['Contrôle de la caisse', BASE+'labo/anomalies-caisse/index.html?depuis=qg', 'vraies données sur la tablette de la caisse ; ici : exemple', true]], skill:'phoenix-factures-gestora',
   todo:["Surveillance des prix fournisseurs (alerte au-delà de 5 %)","Rattraper les factures anciennes pas encore transmises"], props:['cabinet','printer','plant','cabinet']},
  {id:'avis', nom:'Réputation', ico:'⭐', col:'#E07A5F', r:[16,1,6,6], door:'S',
   desc:"Réponses aux avis Google, Tripadvisor et TheFork, dans la langue du client, signées « L'équipe de la Brasserie Phoenix ». Les cas sensibles remontent à Bastien.",
@@ -291,17 +291,17 @@ var POLES = [
   todo:["Dossier musique en vivo + terrasse avec l'ingénieur","Accès au dashboard : verrouillage renforcé"], props:['server','server','cabinet','plant']},
  {id:'salle', nom:'Salle & Caisse', ico:'🍽️', col:'#B98D55', r:[1,9,7,6], door:'S',
   desc:"La caisse tactile, le plan de salle, les réservations et la fréquentation. Le chiffre de chaque service est saisi depuis le ticket Z d'Agora.",
-  liens:[['Caisse', BASE+'caisse.html','tickets, clôture Z, pointage'],['Salle', BASE+'salle.html','plan de salle'],['Fréquentation', BASE+'stats.html','visites et réservations'],['Réserver', BASE+'reserver.html','page publique'],['QR d\'avis Google', BASE+'labo/avis-qr/index.html','à montrer au client, 4 langues']], skill:'phoenix-saisie-service',
+  liens:[['Caisse', BASE+'caisse.html','tickets, clôture Z, pointage'],['Salle', BASE+'salle.html','plan de salle'],['Fréquentation', BASE+'stats.html','visites et réservations'],['Réserver', BASE+'reserver.html','page publique'],['QR d\'avis Google', BASE+'labo/avis-qr/index.html','à montrer au client, 4 langues'],['Contrôle de la caisse', BASE+'labo/anomalies-caisse/index.html?depuis=qg', 'vraies données sur la tablette de la caisse ; ici : exemple', true]], skill:'phoenix-saisie-service',
   todo:["Accès direct aux données Agora (aujourd'hui : saisie du ticket Z)"], props:['counter','plant','board','plant']},
  {id:'cuisine', nom:'Cuisine & Production', ico:'🔥', col:'#D9604C', r:[9,9,6,6], door:'S',
   desc:"Le dossier de production du lundi : lunch à 17,90 € des deux semaines suivantes, toujours nouveau, produits de la Vega Baja. Plus la carte bistronomique et le menu dégustation à 37,50 €.",
-  liens:[['La carte en ligne', BASE+'carte.html','FR · ES · EN · NL']],
+  liens:[['La carte en ligne', BASE+'carte.html','FR · ES · EN · NL'],['Coût de revient', BASE+'labo/cout-revient/index.html', 'coût d\'une portion et marge avec tes prix Makro', true]],
   todo:["Recettes en fiches techniques (captation audio pendant la mise en place)","Application mermas (pertes) à construire"], props:['stove','fridge','stove','plant']},
  {id:'cafe', nom:'Le Chiringuito', ico:'☕', col:'#C98B5B', r:[16,9,6,6], open:true,
   desc:"La pause des agents. Quand le restaurant est fermé, c'est ici qu'on les retrouve.", liens:[], todo:[]},
  {id:'achats', nom:'Achats & Stock', ico:'📦', col:'#6BAA4F', r:[23,9,8,6], door:'S',
   desc:"Commande de la semaine fournisseur par fournisseur (Makro, Transgourmet, GM Cash, Costa Blanca Drinks…), cave à vins et stock.",
-  liens:[['Commandes de l\'équipe', BASE+'equipe.html','demandes envoyées depuis les retours']],
+  liens:[['Commandes de l\'équipe', BASE+'equipe.html','demandes envoyées depuis les retours'],['Coût de revient', BASE+'labo/cout-revient/index.html', 'coût d\'une portion et marge avec tes prix Makro', true]],
   todo:["Onglet Stock dans Phoenix Data : ventes × fiches techniques, corrigé par comptage","Bons de livraison en photo → entrées de stock"], props:['shelf','fridge','shelf','plant']},
  {id:'studio', nom:'Studio contenu', ico:'🎬', col:'#8E6AD8', r:[1,17,7,6], door:'N',
   desc:"L'équipe contenu Instagram / Facebook : veille, scripts, montage, publication. Rien n'est publié sans le OK de Bastien.",
@@ -1154,7 +1154,7 @@ function fichePole(p){
     + '<p style="margin-top:10px">'+esc(p.desc)+'</p>';
   if(k.length) h += '<h4>En direct du classeur</h4><div class="kpis">'+k.map(function(x){ return '<div class="kpi"><b>'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></div>'; }).join('')+'</div>';
   else if(!p.open && !p.meeting && ['salle','avis','finance','accueil','achats','dir'].indexOf(p.id)>=0) h += '<h4>En direct du classeur</h4><p style="color:#7a8188;font-size:13px">Relie le QG avec ton code admin pour voir les chiffres. <a href="#" data-code style="color:#B98D55">Relier</a></p>';
-  if(p.liens && p.liens.length) h += '<h4>Outils en ligne</h4><div class="links">'+p.liens.map(function(l){ return '<a class="lnk" href="'+l[1]+'" target="_blank" rel="noopener"><span>'+esc(l[0])+'<small>'+esc(l[2]||'')+'</small></span><em>Ouvrir ↗</em></a>'; }).join('')+'</div>';
+  if(p.liens && p.liens.length) h += '<h4>Outils en ligne</h4><div class="links">'+p.liens.map(function(l){ return '<a class="lnk" href="'+l[1]+'"'+(l[3]?'':' target="_blank" rel="noopener"')+'><span>'+esc(l[0])+'<small>'+esc(l[2]||'')+'</small></span><em>'+(l[3]?'Ouvrir ›':'Ouvrir ↗')+'</em></a>'; }).join('')+'</div>';
   if(p.skill) h += '<h4>Skill Claude</h4><p><span class="chip">'+esc(p.skill)+'</span></p>';
   if(ags.length) h += '<h4>Agents ('+ags.length+')</h4>'+ags.map(function(a){ return '<div class="row" data-agent="'+a.d.id+'"><canvas width="28" height="42" data-av="'+a.d.id+'"></canvas><div>'+esc(a.d.n)+(a.d.chef?' ★':'')+'<small>'+esc(a.d.r)+'</small></div>'+stChip(a.d.st)+'</div>'; }).join('');
   if(p.id==='achats') h += '<div class="btns"><button class="btn p" data-mkopen>🛒 Prix et commandes Makro</button></div>';
@@ -1172,6 +1172,8 @@ var INVENTAIRE = [
   ['Fréquentation', BASE+'stats.html','salle','outil','visites de la carte, réservations'],
   ['Réserver', BASE+'reserver.html','salle','outil','page publique de réservation'],
   ['QR d\'avis Google', BASE+'labo/avis-qr/index.html','avis','outil','QR plein écran FR/ES/EN/NL et cartes de table'],
+  ['Contrôle de la caisse', BASE+'labo/anomalies-caisse/index.html?depuis=qg','finance','outil','points à vérifier dans la journée de caisse (lecture seule ; vraies données sur la tablette de la caisse)', true],
+  ['Coût de revient', BASE+'labo/cout-revient/index.html','cuisine','outil','coût d\'une portion, coût matière et marge avec les prix Makro', true],
   ['Retours journaliers', BASE+'equipe.html','rh','outil','retours, heures, commandes de l\'équipe'],
   ['Carte & Club Phoenix', BASE+'carte.html','accueil','outil','application client FR/ES/EN/NL'],
   ['Espace client', BASE+'espace.html','accueil','outil','fiche membre du Club'],
@@ -1232,7 +1234,7 @@ function ficheInventaire(){
     h+='<div class="grp"><h4>'+esc(gr[0])+' · '+gr[1].length+'</h4>';
     gr[1].forEach(function(it){
       var p=PM[it[2]];
-      h+='<div class="inv"><div>'+(it[1]?'<a href="'+it[1]+'" target="_blank" rel="noopener">'+esc(it[0])+' ↗</a>':esc(it[0]))+'<small>'+p.ico+' '+esc(p.nom)+' · '+esc(it[4])+'</small></div>'+stChip(it[3])+'</div>';
+      h+='<div class="inv"><div>'+(it[1]?'<a href="'+it[1]+'"'+(it[5]?'':' target="_blank" rel="noopener"')+'>'+esc(it[0])+(it[5]?' ›':' ↗')+'</a>':esc(it[0]))+'<small>'+p.ico+' '+esc(p.nom)+' · '+esc(it[4])+'</small></div>'+stChip(it[3])+'</div>';
     });
     h+='</div>';
   });

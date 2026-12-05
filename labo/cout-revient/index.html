@@ -219,7 +219,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     else if(t.id==='prixRef'){ f.prixRef = t.value; }
     else if(t.id==='cherche'){ chercher(); return; }
     else if(t.id==='cherchePlat'){ remplirPlats(); rendre(); return; }
-    else if(t.id==='repere'){ ecrit('phx_cout_repere', t.value); }
+    else if(t.id==='repere'){ if(!EXEMPLE) ecrit('phx_cout_repere', t.value); }
     else return;
     sauver(); majChiffres();
   });

@@ -42,6 +42,20 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - Limites : « Rappel envoyé » est gardé sur le téléphone (la colonne Rappel du classeur et les contacts en texte dépendent du moteur,
   chantier yvfojl682r) ; le formulaire public ne demande pas encore l'indicatif pays.
 
+## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
+
+- **Contrôle de la caisse** (pôles Finance et Salle & Caisse, inventaire) : 8 règles fixes (ticket encaissé deux fois, pas de Z,
+  suppressions « Test », gros offerts, tiroir sans vente…) sur la journée de la caisse (`phx_caisse_v2`, copies `phx_z_<jour>_<no>`).
+  Lecture seule (seule la langue choisie est gardée, `phx_anom_lg`). Ouverte depuis le QG avec `?depuis=qg` : le retour ramène au QG.
+  Limite : ces données n'existent que sur la tablette de la caisse ; sur le téléphone la page montre l'exemple (bandeau).
+  La caisse n'a pas encore de lien vers cette page (à ajouter hors service), et sur la tablette il faut l'ouvrir dans la même app que la caisse.
+- **Coût de revient** (pôles Cuisine & Production et Achats, inventaire) : prix Makro de la copie locale du QG (`phx_village.makro.articles`,
+  si `phx_admin`) et carte lue dans le texte de `caisse.html` (motif `var D = {...};` suivi d'un retour à la ligne : si la caisse change
+  de forme, la page repasse sur l'exemple — le test du kit `e2e-qg-labos.py` le vérifie). Garde sur le téléphone ses fiches et réglages
+  (`phx_fiches_cout`, `phx_cout_repere`, `phx_cout_plat`), jamais en mode exemple ; export manuel au format de l'onglet « Fiches stock ».
+  Aucun coût matière réel tant que les grammages ne sont pas saisis.
+- Les deux pages s'ouvrent dans la même fenêtre (4e élément `true` d'un lien de pôle, 6e d'un élément d'inventaire) pour que l'app installée garde sa mémoire.
+
 ## Le moteur : `village.gs` (backend, hors dépôt)
 
 Le backend Apps Script n'est pas dans ce dépôt public (retiré le 19/10/2026). Le module `village.gs`
