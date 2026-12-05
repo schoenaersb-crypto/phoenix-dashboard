@@ -42,6 +42,23 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - Limites : « Rappel envoyé » est gardé sur le téléphone (la colonne Rappel du classeur et les contacts en texte dépendent du moteur,
   chantier yvfojl682r) ; le formulaire public ne demande pas encore l'indicatif pays.
 
+## « J'ai besoin de toi » : questions bloquantes en tête de Journée (chantier 5zwgts1kdo)
+
+- **Journée ▸ J'ai besoin de toi** (tout en haut, si le QG est relié) : au plus 5 éléments de `VILLAGE` — d'abord les missions au statut
+  exactement « bloquée » (la plus ancienne d'abord ; la question = `resultat` sans le préfixe « Question pour Bastien : »), puis les tâches
+  pour Bastien de priorité « haute », sauf celles dont le titre commence par « Alerte de sécurité » (elles restent dans À faire).
+  « + N autres dans À faire » au-delà. « En attente depuis N jours » vient de la date de réception ; aucune date limite n'est déduite.
+- Tâche : Scanner / Voir Makro si besoin, « Fait », « Écarter » (`tache_maj`, comme dans À faire).
+- Mission : Bastien dicte (micro du clavier) ou écrit sa réponse, puis « Envoyer ma réponse » ouvre son appli mail avec un message prêt
+  vers brasseriephoenixrestaurant@gmail.com, objet `[QG] Réponse — mission <id>` (sans id : `mission du <reçue> (<agent>)`), corps
+  = mission, agent, demande, question, réponse. Rien ne part sans son appui sur Envoyer. « Réponse préparée le … » est gardé sur le
+  téléphone (`phx_besoin_envoye`) ; la saisie n'est jamais effacée par un rafraîchissement. Jamais de `mission_ajout`.
+- **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** : chercher dans la boîte du restaurant les mails dont l'objet commence par
+  `[QG] Réponse — mission` sans le libellé « QG/fait » ; pour chacun, retrouver la mission (Id, ou date de réception + agent) encore « bloquée »,
+  la passer « en cours » et la réaliser avec la réponse de Bastien comme une mission normale, puis poser « QG/fait » sur le mail.
+- Limites : le statut de la mission ne change dans le QG qu'au passage suivant de l'agent (13 h 17 ou 23 h 17) ; pas de date limite
+  structurée tant que le moteur n'en fournit pas.
+
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 
 - **Contrôle de la caisse** (pôles Finance et Salle & Caisse, inventaire) : 8 règles fixes (ticket encaissé deux fois, pas de Z,
@@ -76,7 +93,7 @@ Règles fixes : rien n'est écrit sans validation ; une facture impayée ne part
 
 1. Chaque nuit à 3 h, Phénix (Gemini) lit l'état du village et propose au plus une amélioration (3 en attente maximum).
 2. Bastien l'accepte dans « À faire » → un e-mail `[QG] Évolution acceptée — …` part vers sa boîte.
-3. Chaque dimanche soir, la tâche planifiée Claude « Évolution du QG » lit ces e-mails, construit le chantier
+3. Deux fois par jour (13 h 17 et 23 h 17), la tâche planifiée Claude « Évolution du QG » lit ces e-mails, construit le chantier
    et ouvre une proposition de modification sur ce dépôt. Le code backend éventuel est envoyé par e-mail, jamais publié ici.
 
 ## Faire évoluer à la main
