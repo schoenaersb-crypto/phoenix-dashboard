@@ -114,10 +114,14 @@ footer{font-size:13px;color:var(--doux);text-align:center;padding:10px 16px 24px
   if(EXEMPLE){ var ex = window.PHXExempleAnomalies(Date.now()); SOURCES.push({ cle:'exemple', jour:ex.jour, ventes:ex.ventes, journal:ex.journal, ouvertA:ex.ouvertA }); }
   var CHOIX = SOURCES[0].cle;
 
+  /* Ouverte depuis le QG (?depuis=qg) : le retour ramène au QG, jamais à la caisse (qui ouvrirait une journée sur le téléphone). */
+  var DEPUIS_QG = /[?&]depuis=qg(&|$)/.test(location.search);
+  if(DEPUIS_QG) el('retour').setAttribute('href', '../../qg.html');
+
   function rendu(){
     var U = UI[LG];
     document.documentElement.lang = LG;
-    el('h1').textContent = U.h1; el('retour').textContent = U.retour; el('pied').textContent = U.pied;
+    el('h1').textContent = U.h1; el('retour').textContent = DEPUIS_QG ? '‹ QG' : U.retour; el('pied').textContent = U.pied;
     el('langs').innerHTML = ['fr','es','en','nl'].map(function(l){
       return '<button data-lg="'+l+'" aria-pressed="'+(l===LG)+'"'+(l===LG?' class="on"':'')+'>'+l.toUpperCase()+'</button>'; }).join('');
     el('bandeau').innerHTML = (EXEMPLE ? '<div class="bandeau">'+esc(U.exemple)+'</div>' : '') +
