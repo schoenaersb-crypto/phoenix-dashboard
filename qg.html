@@ -112,6 +112,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .rsv b{font-size:15px}
 .rsv small{display:block;color:var(--ink2);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
 .rsv .btn{margin-top:8px;min-height:44px;line-height:18px}
+.besoin{background:#fff;border:1px solid #e2a04c;border-left:4px solid #e2574c;border-radius:12px;padding:10px 12px;margin:6px 0;font-size:13.5px;min-width:0}
+.besoin b{display:block;font-size:14.5px;overflow-wrap:anywhere}
+.besoin small{display:block;color:var(--ink2);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+.besoin textarea{display:block;width:100%;box-sizing:border-box;min-height:64px;margin-top:8px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:8px}
+.besoin .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.besoin .btn{min-height:44px;line-height:18px}
+.besoin .env{color:#2e7d4f}
 .rappel{background:#fff3d6;border:1px solid #ecd08f;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 16px Jost,sans-serif;text-align:center;letter-spacing:3px;margin-top:10px;-webkit-user-select:text;user-select:text}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translate(-50%,-10px);background:var(--navy);color:var(--cream);font-size:13px;padding:8px 14px;border-radius:12px;opacity:0;transition:all .25s;z-index:7;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -1868,11 +1875,73 @@ function blocRappels(){
   return h+'</div>';
 }
 
+/* « J'ai besoin de toi » (chantier 5zwgts1kdo) : en tête de Journée, au plus 5 questions qui bloquent un agent.
+   D'abord les missions au statut « bloquée » (mot pour mot, la plus ancienne d'abord), puis les tâches pour Bastien
+   de priorité « haute » (sauf « Alerte de sécurité… », qui restent dans À faire). Aucune date limite inventée :
+   la question est recopiée telle quelle. Réponse à une mission : dictée ou écrite, puis un mail prêt vers la boîte
+   du restaurant (objet « [QG] Réponse — mission <id> »), que l'agent Évolution du QG lit à son passage suivant.
+   Rien ne part sans l'appui de Bastien sur Envoyer dans son appli mail. */
+var BESOIN_MAX = 5, BESOIN_BOITE = 'brasseriephoenixrestaurant@gmail.com', BESOIN_REP = {}, BESOIN_LISTE = [];
+var BESOIN_PREFIXE = /^\s*Question pour Bastien\s*:\s*/;
+function besoinEnvoyes(){ try{ return JSON.parse(localStorage.getItem('phx_besoin_envoye')||'{}') || {}; }catch(_){ return {}; } }
+function besoinNoteEnvoi(k){ try{ var o=besoinEnvoyes(); o[k]=new Date().toISOString(); localStorage.setItem('phx_besoin_envoye', JSON.stringify(o)); }catch(_){} }
+function besoinElements(){
+  if(!ADMIN || !VILLAGE) return {liste:[], total:0};
+  var ms=(VILLAGE.missions||[]).filter(function(x){ return x && x.statut==='bloquée'; }).map(function(x){
+    var d=new Date(x.recue), q=String(x.resultat||'');
+    var question = BESOIN_PREFIXE.test(q) ? q.replace(BESOIN_PREFIXE,'') : (q || String(x.texte||''));
+    return {type:'mission', k:'m:'+(x.id||x.recue||x.texte), id:x.id?String(x.id):'', t:isNaN(d)?null:d, agent:String(x.agent||''), demande:String(x.texte||''), question:question, recue:x.recue};
+  }).sort(function(a,b){ return (a.t?a.t.getTime():Infinity)-(b.t?b.t.getTime():Infinity); });
+  var ts=(VILLAGE.taches||[]).filter(function(t){ return t && t.pour==='Bastien' && t.priorite==='haute' && !/^\s*Alerte de sécurité/i.test(String(t.titre||'')); }).map(function(t){
+    var d=new Date(t.creee); return {type:'tache', k:'t:'+t.id, id:String(t.id), t:isNaN(d)?null:d, agent:String(t.agent||''), question:String(t.titre||''), detail:String(t.detail||''), action:String(t.action||'')};
+  }).sort(function(a,b){ return (b.t?b.t.getTime():0)-(a.t?a.t.getTime():0); });
+  var tout=ms.concat(ts);
+  return {liste:tout.slice(0,BESOIN_MAX), total:tout.length};
+}
+function besoinDepuis(d){
+  if(!d) return '';
+  var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var j=joursEntre(iso, aujourdhui());
+  return j<=0 ? 'depuis aujourd\'hui' : 'en attente depuis '+j+' jour'+(j>1?'s':'');
+}
+function blocBesoin(){
+  var B=besoinElements(); BESOIN_LISTE=B.liste;
+  if(!B.liste.length) return '';
+  var env=besoinEnvoyes();
+  var h='<h4>J\'ai besoin de toi · '+B.total+'</h4>'+B.liste.map(function(e,i){
+    var qui=esc(e.agent)+(e.agent?' · ':'')+esc(besoinDepuis(e.t));
+    if(e.type==='tache'){
+      var go = e.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : e.action==='makro' ? '<button class="btn p mini" data-act="makro">Voir Makro</button>' : '';
+      return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b>'+(e.detail?'<small>'+esc(e.detail)+'</small>':'')+'<small>Tâche · '+qui+'</small>'
+        +'<div class="btns">'+go+'<button class="btn s mini" data-t="'+esc(e.id)+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+esc(e.id)+'" data-st="ignorée">Écarter</button></div></div>';
+    }
+    var e2=env[e.k];
+    return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b><small>Mission'+(e.demande&&e.demande!==e.question?' « '+esc(e.demande.length>110?e.demande.slice(0,108)+'…':e.demande)+' »':'')+' · '+qui+'</small>'
+      +'<textarea data-brep="'+i+'" placeholder="Ta réponse — appuie sur le micro du clavier pour dicter">'+esc(BESOIN_REP[e.k]||'')+'</textarea>'
+      +'<div class="btns"><button class="btn p mini" data-benv="'+i+'">✉️ Envoyer ma réponse</button></div>'
+      +(e2?'<small class="env">Réponse préparée le '+(function(d){ return isNaN(d) ? '' : d.getDate()+'/'+(d.getMonth()+1); })(new Date(e2))+' — si tu l\'as envoyée, l\'agent la reprend à son passage suivant (13 h 17 ou 23 h 17).</small>':'')+'</div>';
+  }).join('');
+  if(B.total>B.liste.length) h+='<p class="note">+ '+(B.total-B.liste.length)+' autre'+(B.total-B.liste.length>1?'s':'')+' dans À faire. <button class="btn s mini" data-go="todo">Voir</button></p>';
+  return h;
+}
+function besoinMail(i){
+  var e=BESOIN_LISTE[i]; if(!e) return '';
+  var rep=String(BESOIN_REP[e.k]||'').trim(); if(!rep) return '';
+  var coupe=function(s,n){ s=String(s||''); return s.length>n ? s.slice(0,n-1)+'…' : s; };
+  var obj='[QG] Réponse — mission '+(e.id || ('du '+coupe(e.recue,24)+' ('+e.agent+')'));
+  var corps='Réponse de Bastien depuis le QG (J\'ai besoin de toi).\n\nMission : '+(e.id||'(sans id)')+'\nReçue : '+coupe(e.recue,40)+'\nAgent : '+e.agent
+    +'\nDemande : '+coupe(e.demande,400)+'\nQuestion : '+coupe(e.question,600)+'\n\nMa réponse :\n'+rep+'\n';
+  return 'mailto:'+BESOIN_BOITE+'?subject='+encodeURIComponent(obj)+'&body='+encodeURIComponent(corps);
+}
+document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null){ var x=BESOIN_LISTE[+t.dataset.brep]; if(x) BESOIN_REP[x.k]=t.value; } });
+function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.dataset && a.dataset.brep!=null && a.closest && a.closest('#p-journee')); }
+
 /* ─── journée ─── */
 function rendJournee(){
+  if(besoinEnSaisie()) return; /* ne jamais redessiner une réponse en cours de saisie */
   var el=document.getElementById('p-journee'), d=new Date();
   var J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat();
+  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocBesoin();
   if(VILLAGE && VILLAGE.niveau){
     var n=VILLAGE.niveau, pct = n.prochain ? Math.round((n.points-n.depuis)/(n.prochain-n.depuis)*100) : 100;
     h+='<div class="niv"><div class="niv-l"><b>Village niveau '+n.niveau+'</b><small>'+n.points+' points'+(n.prochain?' · niveau '+(n.niveau+1)+' à '+n.prochain:'')+'</small></div><div class="bar"><i style="width:'+pct+'%"></i></div>'
@@ -1898,6 +1967,13 @@ function rendJournee(){
 }
 document.getElementById('p-journee').addEventListener('click', function(e){
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go==='taches'?'todo':g.dataset.go);
+  var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
+  var be=e.target.closest('[data-benv]'); if(be){
+    var u=besoinMail(+be.dataset.benv); /* lien calculé au moment de l'appui, avec la réponse tapée */
+    if(!u){ toast('Dicte ou écris ta réponse d\'abord'); var z=document.querySelector('#p-journee textarea[data-brep="'+be.dataset.benv+'"]'); if(z) z.focus(); return; }
+    var x=BESOIN_LISTE[+be.dataset.benv]; if(x) besoinNoteEnvoi(x.k);
+    window.BESOIN_DERNIER_MAIL=u; location.href=u; rendJournee(); return;
+  }
   var a=e.target.closest('[data-act]'); if(!a) return;
   ({makro:ouvreMakro, inv:ficheInventaire, jr:ficheJournal, reu:function(){ onglet('village'); reunion(); }, code:ficheCode, guide:ficheGuide, recharger:chargeVillage}[a.dataset.act]||function(){})();
 });
