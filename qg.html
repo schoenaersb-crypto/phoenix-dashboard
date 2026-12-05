@@ -1934,6 +1934,8 @@ function besoinMail(i){
   return 'mailto:'+BESOIN_BOITE+'?subject='+encodeURIComponent(obj)+'&body='+encodeURIComponent(corps);
 }
 document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null){ var x=BESOIN_LISTE[+t.dataset.brep]; if(x) BESOIN_REP[x.k]=t.value; } });
+/* quand la zone de réponse perd la main, Journée se redessine (ce qui a été sauté pendant la saisie) */
+document.addEventListener('focusout', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null) setTimeout(function(){ if(ONGLET==='journee') rendJournee(); }, 80); });
 function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.dataset && a.dataset.brep!=null && a.closest && a.closest('#p-journee')); }
 
 /* ─── journée ─── */
@@ -1972,7 +1974,7 @@ document.getElementById('p-journee').addEventListener('click', function(e){
     var u=besoinMail(+be.dataset.benv); /* lien calculé au moment de l'appui, avec la réponse tapée */
     if(!u){ toast('Dicte ou écris ta réponse d\'abord'); var z=document.querySelector('#p-journee textarea[data-brep="'+be.dataset.benv+'"]'); if(z) z.focus(); return; }
     var x=BESOIN_LISTE[+be.dataset.benv]; if(x) besoinNoteEnvoi(x.k);
-    window.BESOIN_DERNIER_MAIL=u; location.href=u; rendJournee(); return;
+    window.BESOIN_DERNIER_MAIL=u; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); location.href=u; rendJournee(); return;
   }
   var a=e.target.closest('[data-act]'); if(!a) return;
   ({makro:ouvreMakro, inv:ficheInventaire, jr:ficheJournal, reu:function(){ onglet('village'); reunion(); }, code:ficheCode, guide:ficheGuide, recharger:chargeVillage}[a.dataset.act]||function(){})();
