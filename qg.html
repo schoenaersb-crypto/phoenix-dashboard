@@ -1934,13 +1934,19 @@ function besoinMail(i){
   return 'mailto:'+BESOIN_BOITE+'?subject='+encodeURIComponent(obj)+'&body='+encodeURIComponent(corps);
 }
 document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null){ var x=BESOIN_LISTE[+t.dataset.brep]; if(x) BESOIN_REP[x.k]=t.value; } });
-/* quand la zone de réponse perd la main, Journée se redessine (ce qui a été sauté pendant la saisie) */
-document.addEventListener('focusout', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null) setTimeout(function(){ if(ONGLET==='journee') rendJournee(); }, 80); });
+/* quand la zone de réponse perd la main, Journée se redessine (ce qui a été sauté pendant la saisie).
+   Seulement si un redessin a vraiment été sauté, et jamais pendant qu'un doigt ou la souris appuie (le bouton visé serait remplacé). */
+var BESOIN_SAUTE = false, BESOIN_APPUI = false;
+function besoinRattrape(){ if(BESOIN_SAUTE && !BESOIN_APPUI && !besoinEnSaisie() && ONGLET==='journee'){ BESOIN_SAUTE=false; rendJournee(); } }
+document.addEventListener('pointerdown', function(){ BESOIN_APPUI = true; }, true);
+['pointerup','pointercancel'].forEach(function(ev){ document.addEventListener(ev, function(){ setTimeout(function(){ BESOIN_APPUI = false; besoinRattrape(); }, 0); }, true); });
+document.addEventListener('focusout', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null) setTimeout(besoinRattrape, 80); });
 function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.dataset && a.dataset.brep!=null && a.closest && a.closest('#p-journee')); }
 
 /* ─── journée ─── */
 function rendJournee(){
-  if(besoinEnSaisie()) return; /* ne jamais redessiner une réponse en cours de saisie */
+  if(besoinEnSaisie()){ BESOIN_SAUTE = true; return; } /* ne jamais redessiner une réponse en cours de saisie */
+  BESOIN_SAUTE = false;
   var el=document.getElementById('p-journee'), d=new Date();
   var J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
   var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocBesoin();
