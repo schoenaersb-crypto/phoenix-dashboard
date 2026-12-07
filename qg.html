@@ -1916,6 +1916,7 @@ var BESOIN_RE_DATE = new RegExp('(?:^|[^\\p{L}\\d])'+BESOIN_MOT_DATE+'\\s+(\\d{1
 function besoinDateTexte(txt){ /* première date citée après un mot de date, ou '' — jamais de repli sur une autre date */
   var t=String(txt||''), m=t.match(BESOIN_RE_DATE); if(!m) return null;
   var j=+m[1], mo=+m[2], auj=aujourdhui(), a=+auj.slice(0,4);
+  if(/^\s*(?:personnes?|pers\.?|couverts?|pax|convives|adultes|enfants)(?![\p{L}])/iu.test(t.slice(m.index+m[0].length))) return ''; /* « pour 10/12 personnes » : un nombre, pas une date */
   if(!m[3] && /^(1\/2|1\/3|1\/4|2\/3|3\/4)$/.test(j+'/'+mo)){ /* « du 1/2 homard », « le 3/4 des couverts » : une fraction, pas une date */
     var suite=t.slice(m.index+m[0].length).match(/^\s+([\p{L}'’]+)/u);
     if(suite && ['à','a','au','pour','avec','midi','soir','et','ou','dès','vers','ce','cette'].indexOf(suite[1].toLowerCase())<0) return '';
