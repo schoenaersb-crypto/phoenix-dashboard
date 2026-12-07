@@ -71,6 +71,8 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - Limites : la réponse n'est pas écrite dans la ligne Missions (il faut une action du moteur, chantier saodw6d80n « proposé », et le moteur
   en place v62 n'est pas dans le kit) : le statut ne change qu'au passage suivant de l'agent (13 h 17 ou 23 h 17). Aucune tâche ni mission n'a
   encore de champ `echeance` côté moteur : l'échéance vient du texte.
+  Non reconnus : les dates en toutes lettres (« le 31 décembre »), et une échéance déjà dépassée n'est pas montrée (l'élément reprend sa
+  place par ancienneté). Fractions (« du 1/2 homard », « le 3/4 des couverts ») écartées ; un champ `echeance` en jj/mm/aaaa est refusé.
 
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 

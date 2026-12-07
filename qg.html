@@ -1908,13 +1908,18 @@ function besoinEcheanceChamp(v){
   if(v==null || v==='') return '';
   var s=String(v).trim(), m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if(m) return besoinDateValide(+m[1],+m[2],+m[3]);
+  if(!/^\d{4}-\d{2}-\d{2}T/.test(s)) return ''; /* jj/mm/aaaa ou texte : jamais lu par new Date (mois et jour inversés) */
   var d=new Date(s); return isNaN(d) ? '' : besoinIsoLocal(d); /* date avec heure (Apps Script, UTC) : jour local, jamais slice */
 }
 var BESOIN_MOT_DATE = "(?:du|le|au|pour|avant|dès|jusqu['’]au|lun\\.?|mar\\.?|mer\\.?|jeu\\.?|ven\\.?|sam\\.?|dim\\.?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)";
 var BESOIN_RE_DATE = new RegExp('(?:^|[^\\p{L}\\d])'+BESOIN_MOT_DATE+'\\s+(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?(?![\\d\\/])', 'iu');
 function besoinDateTexte(txt){ /* première date citée après un mot de date, ou '' — jamais de repli sur une autre date */
-  var m=String(txt||'').match(BESOIN_RE_DATE); if(!m) return null;
+  var t=String(txt||''), m=t.match(BESOIN_RE_DATE); if(!m) return null;
   var j=+m[1], mo=+m[2], auj=aujourdhui(), a=+auj.slice(0,4);
+  if(!m[3] && /^(1\/2|1\/3|1\/4|2\/3|3\/4)$/.test(j+'/'+mo)){ /* « du 1/2 homard », « le 3/4 des couverts » : une fraction, pas une date */
+    var suite=t.slice(m.index+m[0].length).match(/^\s+([\p{L}'’]+)/u);
+    if(suite && ['à','a','au','pour','avec','midi','soir','et','ou','dès','vers','ce','cette'].indexOf(suite[1].toLowerCase())<0) return '';
+  }
   if(m[3]) return besoinDateValide(m[3].length===2?2000+(+m[3]):+m[3], mo, j);
   var c=besoinDateValide(a, mo, j); if(!c) return '';
   if(joursEntre(auj, c) < 0){ var c2=besoinDateValide(a+1, mo, j); if(c2 && joursEntre(auj, c2) <= BESOIN_FENETRE) return c2; } /* passage d'année, JJ/MM seulement */
@@ -1956,10 +1961,11 @@ function besoinChoix(question){
   if(nOu===1){
     var parts=corps.split(/,?\s+ou\s+/i);
     if(parts.length!==2) return [];
+    if(/(?:^|[^\p{L}])oui\s*$/iu.test(parts[0]) || /^\s*(?:non|pas)(?![\p{L}])/iu.test(parts[1])) return []; /* « répondre oui ou non au client » : à dicter */
     var A=besoinNettoieTete(parts[0]), B=besoinNettoieTete(parts[1]);
     if(!A || !B || A.length>80 || B.length>80) return [];
     if(/\d\s*$/.test(parts[0]) || /^\s*\d/.test(parts[1])) return []; /* « 2 ou 3 fûts » : à dicter */
-    if(besoinMots(A).length<2 && besoinMots(B).length<2) return [];
+    if(besoinMots(A).length<2 || besoinMots(B).length<2) return []; /* « … sur Facebook ou Instagram ? » : libellé tronqué, à dicter */
     return [A, B];
   }
   if(nOu>1) return [];
