@@ -119,6 +119,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .besoin .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .besoin .btn{min-height:44px;line-height:18px}
 .besoin .env{color:#2e7d4f}
+.besoin .ech{color:#b4441f;font-weight:600}
+.besoin .choix .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
 .rappel{background:#fff3d6;border:1px solid #ecd08f;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 16px Jost,sans-serif;text-align:center;letter-spacing:3px;margin-top:10px;-webkit-user-select:text;user-select:text}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translate(-50%,-10px);background:var(--navy);color:var(--cream);font-size:13px;padding:8px 14px;border-radius:12px;opacity:0;transition:all .25s;z-index:7;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -1875,34 +1877,122 @@ function blocRappels(){
   return h+'</div>';
 }
 
-/* « J'ai besoin de toi » (chantier 5zwgts1kdo) : en tête de Journée, au plus 5 questions qui bloquent un agent.
-   D'abord les missions au statut « bloquée » (mot pour mot, la plus ancienne d'abord), puis les tâches pour Bastien
-   de priorité « haute » (sauf « Alerte de sécurité… », qui restent dans À faire). Aucune date limite inventée :
-   la question est recopiée telle quelle. Réponse à une mission : dictée ou écrite, puis un mail prêt vers la boîte
-   du restaurant (objet « [QG] Réponse — mission <id> »), que l'agent Évolution du QG lit à son passage suivant.
-   Rien ne part sans l'appui de Bastien sur Envoyer dans son appli mail. */
-var BESOIN_MAX = 5, BESOIN_BOITE = 'brasseriephoenixrestaurant@gmail.com', BESOIN_REP = {}, BESOIN_LISTE = [];
+/* « J'ai besoin de toi » (chantier 5zwgts1kdo, corrigé le 7/12 après le contrôle du matin) : en tête de Journée, au plus 5 questions
+   qui bloquent un agent ou un client. Ordre : d'abord ce qui a une échéance (la plus proche d'abord), puis les missions au statut
+   « bloquée » (mot pour mot, la plus ancienne d'abord), puis les tâches pour Bastien de priorité « haute » (sauf « Alerte de sécurité… »,
+   qui restent dans À faire, la plus récente d'abord). Échéance = champ « echeance » du moteur s'il existe un jour, sinon la PREMIÈRE
+   date citée après un mot de date (« table du 31/12 », « pour le 4/12 ») dans le titre/la question, puis le détail/la demande ;
+   gardée seulement si elle tombe entre aujourd'hui et +60 jours (jamais de repli sur une autre date du texte).
+   Réponse à une mission : un appui sur un choix (Oui/Non, ou « A ou B » écrit dans la question) ou dictée/écrite, puis un mail prêt
+   vers la boîte du restaurant (objet « [QG] Réponse — mission <id> »), que l'agent Évolution du QG doit lire à son passage suivant.
+   Rien ne part sans l'appui de Bastien sur Envoyer dans son appli mail ; ensuite la carte demande si le mail est vraiment parti. */
+var BESOIN_MAX = 5, BESOIN_BOITE = 'brasseriephoenixrestaurant@gmail.com', BESOIN_REP = {}, BESOIN_LISTE = [], BESOIN_FENETRE = 60;
 var BESOIN_PREFIXE = /^\s*Question pour Bastien\s*:\s*/;
-function besoinEnvoyes(){ try{ return JSON.parse(localStorage.getItem('phx_besoin_envoye')||'{}') || {}; }catch(_){ return {}; } }
-function besoinNoteEnvoi(k){ try{ var o=besoinEnvoyes(); o[k]=new Date().toISOString(); localStorage.setItem('phx_besoin_envoye', JSON.stringify(o)); }catch(_){} }
+var BESOIN_JS = ['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'];
+function besoinHash(s){ s=String(s||''); var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))|0; } return (h>>>0).toString(36); }
+function besoinIsoLocal(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function besoinDateValide(a,m,j){ var d=new Date(a,m-1,j); return (d.getFullYear()===a && d.getMonth()===m-1 && d.getDate()===j) ? besoinIsoLocal(d) : ''; }
+function besoinJourTxt(iso){ var p=iso.split('-'), d=new Date(+p[0],+p[1]-1,+p[2]); return BESOIN_JS[d.getDay()]+' '+(+p[2])+'/'+(+p[1])+(d.getDay()===3?' (restaurant fermé)':''); }
+/* état « mail préparé / envoyé » gardé sur ce téléphone : {k: {t:'AAAA-MM-JJ', etat:'prep'|'envoye', q:hash de la question}} */
+function besoinEnvoyes(){
+  var o; try{ o=JSON.parse(localStorage.getItem('phx_besoin_envoye')||'{}'); }catch(_){ return {}; }
+  if(!o || typeof o!=='object' || Array.isArray(o)) return {};
+  Object.keys(o).forEach(function(k){ var v=o[k];
+    if(typeof v==='string'){ var d=new Date(v); if(isNaN(d)) delete o[k]; else o[k]={t:besoinIsoLocal(d), etat:'prep', q:''}; } /* ancienne forme (ISO) */
+    else if(!v || typeof v!=='object' || !/^\d{4}-\d{2}-\d{2}$/.test(String(v.t||''))) delete o[k]; });
+  return o;
+}
+function besoinNote(k, etat, q){ try{ var o=besoinEnvoyes(); if(etat) o[k]={t:aujourdhui(), etat:etat, q:q||''}; else delete o[k]; localStorage.setItem('phx_besoin_envoye', JSON.stringify(o)); }catch(_){} }
+/* échéance d'un élément (AAAA-MM-JJ) ou '' */
+function besoinEcheanceChamp(v){
+  if(v==null || v==='') return '';
+  var s=String(v).trim(), m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if(m) return besoinDateValide(+m[1],+m[2],+m[3]);
+  var d=new Date(s); return isNaN(d) ? '' : besoinIsoLocal(d); /* date avec heure (Apps Script, UTC) : jour local, jamais slice */
+}
+var BESOIN_MOT_DATE = "(?:du|le|au|pour|avant|dès|jusqu['’]au|lun\\.?|mar\\.?|mer\\.?|jeu\\.?|ven\\.?|sam\\.?|dim\\.?|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)";
+var BESOIN_RE_DATE = new RegExp('(?:^|[^\\p{L}\\d])'+BESOIN_MOT_DATE+'\\s+(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{4}|\\d{2}))?(?![\\d\\/])', 'iu');
+function besoinDateTexte(txt){ /* première date citée après un mot de date, ou '' — jamais de repli sur une autre date */
+  var m=String(txt||'').match(BESOIN_RE_DATE); if(!m) return null;
+  var j=+m[1], mo=+m[2], auj=aujourdhui(), a=+auj.slice(0,4);
+  if(m[3]) return besoinDateValide(m[3].length===2?2000+(+m[3]):+m[3], mo, j);
+  var c=besoinDateValide(a, mo, j); if(!c) return '';
+  if(joursEntre(auj, c) < 0){ var c2=besoinDateValide(a+1, mo, j); if(c2 && joursEntre(auj, c2) <= BESOIN_FENETRE) return c2; } /* passage d'année, JJ/MM seulement */
+  return c;
+}
+function besoinEcheance(champ, textes){
+  var iso=besoinEcheanceChamp(champ);
+  if(!iso){ for(var i=0;i<textes.length;i++){ var r=besoinDateTexte(textes[i]); if(r!==null){ iso=r; break; } } }
+  if(!iso) return '';
+  var n=joursEntre(aujourdhui(), iso);
+  return (n>=0 && n<=BESOIN_FENETRE) ? iso : '';
+}
+/* choix proposés pour une question : [] (dictée seule), ['Oui','Non'], ou [A, B] écrits dans la question */
+var BESOIN_OUVERTS = ['quel','quelle','quels','quelles','combien','où','quand','comment','pourquoi','qui','lequel','laquelle','lesquels','lesquelles','quoi'];
+var BESOIN_INFOS = ['transmettre','transmets','transmettez','transmettrais','envoyer','envoie','envoies','envoyez','donner','donne','donnes','donnez','indiquer','indique','indiques','indiquez','préciser','précise','précises','précisez','dire','dis','dites','fournir','fournis','fournissez','photo','photos','prix','montant','liste','nom','noms','numéro','adresse'];
+function besoinMots(s){ return String(s||'').toLowerCase().split(/[^\p{L}\d]+/u).filter(Boolean); }
+function besoinNettoieTete(s){
+  s=s.replace(/^\s*bastien\s*,\s*/i,'');
+  s=s.replace(/^\s*(?:est-ce\s+qu(?:e\s+|['’])(?:(?:je|tu|on|nous|vous|il|elle)\s+)?|faut-il\s+|tu\s+préfères\s+|[\p{L}]+-(?:t-)?(?:tu|vous|il|elle|on|je)\s+)/iu,'');
+  s=s.replace(/^[\s,;:]+|[\s,;:?!.]+$/g,'');
+  return s ? s.charAt(0).toUpperCase()+s.slice(1) : '';
+}
+function besoinChoix(question){
+  var q=String(question||'').trim(); if(!q) return [];
+  var ph=q.split(/(?<=[?!.])\s+/).filter(function(p){ return p.indexOf('?')>=0; });
+  if(ph.length!==1) return []; /* aucune ou plusieurs questions : dictée seule */
+  var p=ph[0].replace(/^[^?]*?:\s+(?=[\p{L}])/u, function(x){ return /-(tu|vous)\b|est-ce/i.test(x) ? x : ''; }).trim(); /* « Caisse : … ? » */
+  p=p.slice(0, p.lastIndexOf('?')+1);
+  var mots=besoinMots(p);
+  if(mots.some(function(w){ return BESOIN_OUVERTS.indexOf(w)>=0; })) return [];
+  if(/qu['’]est-ce|^\s*(?:bastien\s*,\s*)?(?:que|qu['’])/i.test(p)) return [];
+  if(mots.some(function(w){ return BESOIN_INFOS.indexOf(w)>=0; })) return [];
+  var conf=mots.indexOf('confirmer')>=0 || mots.indexOf('confirmes')>=0 || mots.indexOf('confirmez')>=0 || mots.indexOf('confirme')>=0;
+  if(conf && !/confirm\p{L}*(?:-(?:t-)?(?:tu|vous|il|elle|on))?\s+(?:que|qu['’])/iu.test(p)) return []; /* « confirmer les dates » = information, « confirmes-tu que… » = oui/non */
+  var corps=p.replace(/\s*\?\s*$/,'');
+  var ouiNon = /^\s*(?:bastien\s*,\s*)?(?:est-ce\s+qu|faut-il\b|[\p{L}]+-(?:t-)?(?:tu|vous|il|elle|on|je)\b)/iu.test(corps);
+  if(/[\s,]ou\s+(?:non|pas)\s*$/i.test(corps)) return ['Oui','Non'];
+  var nOu=mots.filter(function(w){ return w==='ou'; }).length;
+  if(nOu===1){
+    var parts=corps.split(/,?\s+ou\s+/i);
+    if(parts.length!==2) return [];
+    var A=besoinNettoieTete(parts[0]), B=besoinNettoieTete(parts[1]);
+    if(!A || !B || A.length>80 || B.length>80) return [];
+    if(/\d\s*$/.test(parts[0]) || /^\s*\d/.test(parts[1])) return []; /* « 2 ou 3 fûts » : à dicter */
+    if(besoinMots(A).length<2 && besoinMots(B).length<2) return [];
+    return [A, B];
+  }
+  if(nOu>1) return [];
+  return ouiNon ? ['Oui','Non'] : [];
+}
 function besoinElements(){
   if(!ADMIN || !VILLAGE) return {liste:[], total:0};
   var ms=(VILLAGE.missions||[]).filter(function(x){ return x && x.statut==='bloquée'; }).map(function(x){
     var d=new Date(x.recue), q=String(x.resultat||'');
     var question = BESOIN_PREFIXE.test(q) ? q.replace(BESOIN_PREFIXE,'') : (q || String(x.texte||''));
-    return {type:'mission', k:'m:'+(x.id||x.recue||x.texte), id:x.id?String(x.id):'', t:isNaN(d)?null:d, agent:String(x.agent||''), demande:String(x.texte||''), question:question, recue:x.recue};
-  }).sort(function(a,b){ return (a.t?a.t.getTime():Infinity)-(b.t?b.t.getTime():Infinity); });
+    return {type:'mission', k:'m:'+(x.id||x.recue||x.texte), id:x.id?String(x.id):'', t:isNaN(d)?null:d, agent:String(x.agent||''), demande:String(x.texte||''), question:question, recue:x.recue,
+      ech:besoinEcheance(x.echeance, [question, String(x.texte||'')]), choix:besoinChoix(question)};
+  });
   var ts=(VILLAGE.taches||[]).filter(function(t){ return t && t.pour==='Bastien' && t.priorite==='haute' && !/^\s*Alerte de sécurité/i.test(String(t.titre||'')); }).map(function(t){
-    var d=new Date(t.creee); return {type:'tache', k:'t:'+t.id, id:String(t.id), t:isNaN(d)?null:d, agent:String(t.agent||''), question:String(t.titre||''), detail:String(t.detail||''), action:String(t.action||'')};
-  }).sort(function(a,b){ return (b.t?b.t.getTime():0)-(a.t?a.t.getTime():0); });
-  var tout=ms.concat(ts);
+    var d=new Date(t.creee); return {type:'tache', k:'t:'+t.id, id:String(t.id), t:isNaN(d)?null:d, agent:String(t.agent||''), question:String(t.titre||''), detail:String(t.detail||''), action:String(t.action||''),
+      ech:besoinEcheance(t.echeance, [String(t.titre||''), String(t.detail||'')])};
+  });
+  var tm=function(e,vide){ return e.t ? e.t.getTime() : vide; };
+  var avec=ms.concat(ts).filter(function(e){ return e.ech; }).sort(function(a,b){
+    return a.ech<b.ech ? -1 : a.ech>b.ech ? 1 : (a.type!==b.type ? (a.type==='mission'?-1:1) : tm(a,Infinity)-tm(b,Infinity)); });
+  var msSans=ms.filter(function(e){ return !e.ech; }).sort(function(a,b){ return tm(a,Infinity)-tm(b,Infinity); });
+  var tsSans=ts.filter(function(e){ return !e.ech; }).sort(function(a,b){ return tm(b,0)-tm(a,0); });
+  var tout=avec.concat(msSans, tsSans);
   return {liste:tout.slice(0,BESOIN_MAX), total:tout.length};
 }
 function besoinDepuis(d){
   if(!d) return '';
-  var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  var j=joursEntre(iso, aujourdhui());
+  var j=joursEntre(besoinIsoLocal(d), aujourdhui());
   return j<=0 ? 'depuis aujourd\'hui' : 'en attente depuis '+j+' jour'+(j>1?'s':'');
+}
+function besoinEcheanceTxt(iso){
+  var n=joursEntre(aujourdhui(), iso);
+  return '⏰ Échéance : '+besoinJourTxt(iso)+' — '+(n===0?'aujourd\'hui':n===1?'demain':'dans '+n+' jours');
 }
 function blocBesoin(){
   var B=besoinElements(); BESOIN_LISTE=B.liste;
@@ -1910,23 +2000,30 @@ function blocBesoin(){
   var env=besoinEnvoyes();
   var h='<h4>J\'ai besoin de toi · '+B.total+'</h4>'+B.liste.map(function(e,i){
     var qui=esc(e.agent)+(e.agent?' · ':'')+esc(besoinDepuis(e.t));
+    var ech=e.ech?'<small class="ech">'+esc(besoinEcheanceTxt(e.ech))+'</small>':'';
     if(e.type==='tache'){
       var go = e.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : e.action==='makro' ? '<button class="btn p mini" data-act="makro">Voir Makro</button>' : '';
-      return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b>'+(e.detail?'<small>'+esc(e.detail)+'</small>':'')+'<small>Tâche · '+qui+'</small>'
+      return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b>'+ech+(e.detail?'<small>'+esc(e.detail)+'</small>':'')+'<small>Tâche · '+qui+'</small>'
         +'<div class="btns">'+go+'<button class="btn s mini" data-t="'+esc(e.id)+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+esc(e.id)+'" data-st="ignorée">Écarter</button></div></div>';
     }
-    var e2=env[e.k];
-    return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b><small>Mission'+(e.demande&&e.demande!==e.question?' « '+esc(e.demande.length>110?e.demande.slice(0,108)+'…':e.demande)+' »':'')+' · '+qui+'</small>'
-      +'<textarea data-brep="'+i+'" placeholder="Ta réponse — appuie sur le micro du clavier pour dicter">'+esc(BESOIN_REP[e.k]||'')+'</textarea>'
-      +'<div class="btns"><button class="btn p mini" data-benv="'+i+'">✉️ Envoyer ma réponse</button></div>'
-      +(e2?'<small class="env">Réponse préparée le '+(function(d){ return isNaN(d) ? '' : d.getDate()+'/'+(d.getMonth()+1); })(new Date(e2))+' — si tu l\'as envoyée, l\'agent la reprend à son passage suivant (13 h 17 ou 23 h 17).</small>':'')+'</div>';
+    var e2=env[e.k]; if(e2 && e2.q && e2.q!==besoinHash(e.question)) e2=null; /* nouvelle question sur la même mission : ancien état ignoré */
+    var etat='';
+    if(e2 && e2.etat==='envoye') etat='<small class="env">Réponse envoyée le '+esc(besoinJourTxt(e2.t))+' — l\'agent Évolution du QG doit la reprendre à son passage suivant (13 h 17 ou 23 h 17).</small>';
+    else if(e2) etat='<small class="env">Mail préparé le '+esc(besoinJourTxt(e2.t))+' — est-il bien parti ?</small><div class="btns"><button class="btn s mini" data-bok="'+i+'">Oui, envoyé</button><button class="btn s mini" data-bko="'+i+'">Non, pas envoyé</button></div>';
+    var ch=(e.choix||[]).length ? '<div class="btns choix">'+e.choix.map(function(c,j){ return '<button class="btn p mini" data-bch="'+i+':'+j+'">'+esc(c)+'</button>'; }).join('')+'</div>' : '';
+    return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b>'+ech+'<small>Mission'+(e.demande&&e.demande!==e.question?' « '+esc(e.demande.length>110?e.demande.slice(0,108)+'…':e.demande)+' »':'')+' · '+qui+'</small>'
+      +ch
+      +'<textarea data-brep="'+i+'" placeholder="'+(ch?'Ou réponds avec tes mots — micro du clavier pour dicter':'Ta réponse — appuie sur le micro du clavier pour dicter')+'">'+esc(BESOIN_REP[e.k]||'')+'</textarea>'
+      +'<div class="btns"><button class="btn '+(ch?'s':'p')+' mini" data-benv="'+i+'">✉️ Envoyer ma réponse</button></div>'
+      +etat+'</div>';
   }).join('');
   if(B.total>B.liste.length) h+='<p class="note">+ '+(B.total-B.liste.length)+' autre'+(B.total-B.liste.length>1?'s':'')+' dans À faire. <button class="btn s mini" data-go="todo">Voir</button></p>';
   return h;
 }
-function besoinMail(i){
+function besoinMail(i, choix){
   var e=BESOIN_LISTE[i]; if(!e) return '';
-  var rep=String(BESOIN_REP[e.k]||'').trim(); if(!rep) return '';
+  var tape=String(BESOIN_REP[e.k]||'').trim();
+  var rep=choix ? (choix+(tape?' — '+tape:'')) : tape; if(!rep) return '';
   var coupe=function(s,n){ s=String(s||''); return s.length>n ? s.slice(0,n-1)+'…' : s; };
   var obj='[QG] Réponse — mission '+(e.id || ('du '+coupe(e.recue,24)+' ('+e.agent+')'));
   var corps='Réponse de Bastien depuis le QG (J\'ai besoin de toi).\n\nMission : '+(e.id||'(sans id)')+'\nReçue : '+coupe(e.recue,40)+'\nAgent : '+e.agent
@@ -1945,7 +2042,7 @@ function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.datase
 
 /* ─── journée ─── */
 function rendJournee(){
-  if(besoinEnSaisie()){ BESOIN_SAUTE = true; return; } /* ne jamais redessiner une réponse en cours de saisie */
+  if(besoinEnSaisie() || BESOIN_APPUI){ BESOIN_SAUTE = true; return; } /* ne jamais redessiner une réponse en cours de saisie, ni sous un doigt qui appuie (rattrapé au relâcher) */
   BESOIN_SAUTE = false;
   var el=document.getElementById('p-journee'), d=new Date();
   var J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
@@ -1976,11 +2073,20 @@ function rendJournee(){
 document.getElementById('p-journee').addEventListener('click', function(e){
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go==='taches'?'todo':g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
-  var be=e.target.closest('[data-benv]'); if(be){
-    var u=besoinMail(+be.dataset.benv); /* lien calculé au moment de l'appui, avec la réponse tapée */
-    if(!u){ toast('Dicte ou écris ta réponse d\'abord'); var z=document.querySelector('#p-journee textarea[data-brep="'+be.dataset.benv+'"]'); if(z) z.focus(); return; }
-    var x=BESOIN_LISTE[+be.dataset.benv]; if(x) besoinNoteEnvoi(x.k);
+  var bc=e.target.closest('[data-bch]'), be=e.target.closest('[data-benv]');
+  if(bc || be){
+    var i, choix='';
+    if(bc){ var pq=bc.dataset.bch.split(':'); i=+pq[0]; var xe=BESOIN_LISTE[i]; choix=xe && xe.choix ? (xe.choix[+pq[1]]||'') : ''; if(!choix) return; }
+    else i=+be.dataset.benv;
+    var u=besoinMail(i, choix); /* lien calculé au moment de l'appui, avec le choix et/ou la réponse tapée */
+    if(!u){ toast('Dicte ou écris ta réponse d\'abord'); var z=document.querySelector('#p-journee textarea[data-brep="'+i+'"]'); if(z) z.focus(); return; }
+    var x=BESOIN_LISTE[i]; if(x) besoinNote(x.k, 'prep', besoinHash(x.question));
     window.BESOIN_DERNIER_MAIL=u; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); location.href=u; rendJournee(); return;
+  }
+  var bo=e.target.closest('[data-bok],[data-bko]'); if(bo){
+    var y=BESOIN_LISTE[+(bo.dataset.bok!=null?bo.dataset.bok:bo.dataset.bko)];
+    if(y) besoinNote(y.k, bo.dataset.bok!=null ? 'envoye' : '', besoinHash(y.question));
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee(); return;
   }
   var a=e.target.closest('[data-act]'); if(!a) return;
   ({makro:ouvreMakro, inv:ficheInventaire, jr:ficheJournal, reu:function(){ onglet('village'); reunion(); }, code:ficheCode, guide:ficheGuide, recharger:chargeVillage}[a.dataset.act]||function(){})();

@@ -42,22 +42,35 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - Limites : « Rappel envoyé » est gardé sur le téléphone (la colonne Rappel du classeur et les contacts en texte dépendent du moteur,
   chantier yvfojl682r) ; le formulaire public ne demande pas encore l'indicatif pays.
 
-## « J'ai besoin de toi » : questions bloquantes en tête de Journée (chantier 5zwgts1kdo)
+## « J'ai besoin de toi » : questions bloquantes en tête de Journée (chantier 5zwgts1kdo, corrigé le 7/12)
 
-- **Journée ▸ J'ai besoin de toi** (tout en haut, si le QG est relié) : au plus 5 éléments de `VILLAGE` — d'abord les missions au statut
-  exactement « bloquée » (la plus ancienne d'abord ; la question = `resultat` sans le préfixe « Question pour Bastien : »), puis les tâches
-  pour Bastien de priorité « haute », sauf celles dont le titre commence par « Alerte de sécurité » (elles restent dans À faire).
-  « + N autres dans À faire » au-delà. « En attente depuis N jours » vient de la date de réception ; aucune date limite n'est déduite.
+- **Journée ▸ J'ai besoin de toi** (tout en haut, si le QG est relié) : au plus 5 éléments de `VILLAGE` — missions au statut exactement
+  « bloquée » (la question = `resultat` sans le préfixe « Question pour Bastien : ») et tâches pour Bastien de priorité « haute », sauf
+  celles dont le titre commence par « Alerte de sécurité » (elles restent dans À faire). « + N autres dans À faire » au-delà.
+- **Échéance** : champ `echeance` du moteur s'il existe un jour (AAAA-MM-JJ, ou date avec heure lue en jour local), sinon la PREMIÈRE date
+  citée après un mot de date (« du », « le », « au », « pour », « avant », « dès », « jusqu'au », un jour de la semaine) dans le titre / la
+  question, puis le détail / la demande. JJ/MM sans année : année de `aujourdhui()` (coupure 5 h), ou la suivante au passage d'année.
+  Gardée seulement entre aujourd'hui et +60 jours, sans repli sur une autre date du texte (« 1/2 bouteille », « Z du 15/11 » : rien).
+  Affichée « ⏰ Échéance : jeu. 31/12 — dans 24 jours » (« restaurant fermé » un mercredi). Ordre : d'abord les éléments avec échéance
+  (la plus proche d'abord, mission avant tâche à date égale), puis les missions sans échéance (la plus ancienne d'abord), puis les tâches
+  hautes sans échéance (la plus récente d'abord). L'ancienneté (« en attente depuis N jours ») reste affichée.
 - Tâche : Scanner / Voir Makro si besoin, « Fait », « Écarter » (`tache_maj`, comme dans À faire).
-- Mission : Bastien dicte (micro du clavier) ou écrit sa réponse, puis « Envoyer ma réponse » ouvre son appli mail avec un message prêt
-  vers brasseriephoenixrestaurant@gmail.com, objet `[QG] Réponse — mission <id>` (sans id : `mission du <reçue> (<agent>)`), corps
-  = mission, agent, demande, question, réponse. Rien ne part sans son appui sur Envoyer. « Réponse préparée le … » est gardé sur le
-  téléphone (`phx_besoin_envoye`) ; la saisie n'est jamais effacée par un rafraîchissement. Jamais de `mission_ajout`.
+- Mission : **réponse d'un appui** quand la question s'y prête — Oui / Non pour une question fermée (« Autorises-tu… ? », « Est-ce que… ? »,
+  « … ou pas ? »), ou les deux options d'un « A ou B ? » ; jamais de boutons si la question contient un mot interrogatif (quel, où, qui…),
+  une demande d'information (transmettre, envoyer, préciser, prix, photo…, « confirmer les … ») ou plusieurs « ? ». Sinon (et toujours en
+  secours) Bastien dicte (micro du clavier) ou écrit. Le choix ou « Envoyer ma réponse » ouvre son appli mail avec un message prêt vers
+  brasseriephoenixrestaurant@gmail.com, objet `[QG] Réponse — mission <id>` (sans id : `mission du <reçue> (<agent>)`), corps = mission,
+  agent, demande, question, réponse (« Oui — texte tapé » si les deux). Rien ne part sans son appui sur Envoyer.
+- Ensuite la carte demande « Mail préparé le … — est-il bien parti ? » : « Oui, envoyé » → « Réponse envoyée le … » ; « Non, pas envoyé » →
+  la note disparaît. Gardé sur le téléphone (`phx_besoin_envoye` : `{k: {t: AAAA-MM-JJ, etat: 'prep'|'envoye', q: empreinte de la question}}`,
+  l'ancienne forme texte est relue ; un état ne s'affiche plus si la question de la mission a changé). La saisie n'est jamais effacée par un
+  rafraîchissement, et Journée ne se redessine jamais pendant un appui (rattrapé au relâcher). Jamais de `mission_ajout` ni d'écriture de mission.
 - **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** : chercher dans la boîte du restaurant les mails dont l'objet commence par
   `[QG] Réponse — mission` sans le libellé « QG/fait » ; pour chacun, retrouver la mission (Id, ou date de réception + agent) encore « bloquée »,
   la passer « en cours » et la réaliser avec la réponse de Bastien comme une mission normale, puis poser « QG/fait » sur le mail.
-- Limites : le statut de la mission ne change dans le QG qu'au passage suivant de l'agent (13 h 17 ou 23 h 17) ; pas de date limite
-  structurée tant que le moteur n'en fournit pas.
+- Limites : la réponse n'est pas écrite dans la ligne Missions (il faut une action du moteur, chantier saodw6d80n « proposé », et le moteur
+  en place v62 n'est pas dans le kit) : le statut ne change qu'au passage suivant de l'agent (13 h 17 ou 23 h 17). Aucune tâche ni mission n'a
+  encore de champ `echeance` côté moteur : l'échéance vient du texte.
 
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 
