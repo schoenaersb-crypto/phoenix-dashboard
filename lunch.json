@@ -1,16 +1,16 @@
 {
   "_commentaire": "Lunch de la semaine lu par la caisse. Mis à jour chaque semaine à partir du Dossier production validé par Bastien. Prix fixes : lunch 17,90 €, formules entrée+plat et plat+dessert 15 €.",
-  "semaine": "du 26 novembre au 1er décembre 2026",
-  "entree": "Betterave en trois façons (rôtie en croûte de sel, carpaccio cru, chips), crème de chèvre frais, noix torréfiées, vinaigrette orange-fleur d'oranger",
+  "semaine": "du 10 au 15 décembre 2026",
+  "entree": "Poireau confit et brûlé, copeaux de mojama de Santa Pola, vinaigrette tiède au xérès et à la ciboulette, paille de poireau, yaourt frais à l'aneth",
   "plats": [
     {
       "type": "Poisson",
-      "nom": "Bar snacké sur peau, courge butternut en trois textures et châtaignes, vierge tiède aux câpres et citron confit"
+      "nom": "Filets de rouget de Santa Pola snackés, céleri-rave en trois textures et pomme verte, jus de roche à la tomate séchée et à l'huile d'olive"
     },
     {
       "type": "Viande",
-      "nom": "Bavette de bœuf snackée, courge butternut en trois textures et châtaignes, jus au vin de Jumilla et échalotes confites"
+      "nom": "Filet d'agneau rôti rosé, céleri-rave en trois textures et pomme verte, jus d'agneau aux olives noires"
     }
   ],
-  "dessert": "Riz au lait de Calasparra à la vanille, coing poché au vin blanc et à la cannelle, croquant caramélisé au spéculoos"
+  "dessert": "Mousse légère au fromage frais et à la vanille, orange de la Vega Baja en sorbet et en marmelade amère tiède, sablé à l'huile d'olive"
 }
