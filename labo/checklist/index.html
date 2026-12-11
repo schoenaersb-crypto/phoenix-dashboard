@@ -216,7 +216,7 @@ footer{font-size:13px;color:var(--muted);text-align:center;padding:10px}
       document.getElementById('compte').textContent = '';
     } else {
       var lignes = C.aFaire(liste, j, moment, coches), t = C.taux(lignes);
-      document.getElementById('barre').style.width = t.pct + '%';
+      document.getElementById('barre').style.width = (t.pct || 0) + '%';
       document.getElementById('compte').textContent = t.total ? fmt(T('faits'), {a:t.faits, b:t.total}) : '';
       el.innerHTML = lignes.length ? lignes.map(ligneHTML).join('') : '<div class="vide">'+esc(T('vide'))+'</div>';
     }
@@ -279,6 +279,8 @@ footer{font-size:13px;color:var(--muted);text-align:center;padding:10px}
   }
 
   document.addEventListener('click', function(ev){
+    var lien = ev.target.closest('#wa, #mail');
+    if (lien && jour() !== jourAffiche) { ev.preventDefault(); majJour(); return; } /* jamais le récap de la veille */
     var b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.lg) { lg = b.dataset.lg; ecrit('phx_checklist_lg', lg); dessine(); return; }
     if (b.dataset.mom) { moment = b.dataset.mom; momentChoisi = true; dessine(); return; }
