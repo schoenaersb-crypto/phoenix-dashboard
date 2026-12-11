@@ -70,7 +70,9 @@ with sync_playwright() as p:
     t(f'ouverture complète en {taps} gestes (≤ 9)', taps <= 9)
     # récap
     wa = urllib.parse.unquote(pg.locator('#wa').get_attribute('href'))
-    t('récap WhatsApp : alerte frigo', '⚠ Frigo cuisine : 6 °C — Porte refermée, je recontrôle dans 1 h' in wa)
+    t('récap WhatsApp : alerte frigo', re.search(r'⚠ Frigo cuisine : 6 °C \(\d\d:\d\d\) — Porte refermée, je recontrôle dans 1 h', wa) is not None)
+    t('récap daté jj/mm/aaaa', '11/12/2026' in wa)
+    t('case de température non décochable', pg.locator('.ligne', has_text='Frigo cuisine').locator('button.case').count() == 0)
     t('récap : ouverture 4/4', 'Ouverture : 4/4 (100 %)' in wa)
     t('récap : fermeture listée', 'Fermeture : 0/' in wa and '✗ Sols lavés' in wa)
     t('récap sans numéro destinataire', pg.locator('#wa').get_attribute('href').startswith('https://wa.me/?text='))
@@ -110,10 +112,49 @@ with sync_playwright() as p:
     with pg.expect_download() as dl:
         pg.click('#csv')
     contenu = open(dl.value.path(), encoding='utf-8-sig').read()
-    t('CSV : registre avec frigo 6 alerte', 'Frigo cuisine;6;4;alerte;Porte refermée' in contenu and 'Congélateur;-19;-18;ok' in contenu)
+    t('CSV : registre avec frigo 6 hors limite', 'Frigo cuisine;6;4;hors limite;Porte refermée' in contenu and 'Congélateur;-19;-18;conforme' in contenu)
+    t('CSV : en-tête FR', contenu.startswith('Jour;Heure;Appareil;Température °C'))
     t('CSV nommé', dl.value.suggested_filename == 'registre-temperatures-2026-12-11.csv')
+    # congélateur en panne : 6 °C confirmé → alerte consignée
+    pg.goto(BASE + '?date=2026-12-12&moment=ouverture')
+    cg = pg.locator('.ligne', has_text='Congélateur'); cg.locator('input').fill('6'); cg.locator('button[data-act=temp]').click()
+    cg = pg.locator('.ligne', has_text='Congélateur')
+    t('6 °C congélateur : question du signe', 'signe moins' in cg.inner_text())
+    cg.locator('button[data-act=confirme]').click()
+    cg = pg.locator('.ligne', has_text='Congélateur')
+    t('confirmé : alerte avec actions', 'Trop chaud : 6 °C (maximum -18 °C)' in cg.inner_text() and cg.locator('button[data-a=a3]').count() == 1)
+    cg.locator('button[data-a=a3]').click()
+    cg = pg.locator('.ligne', has_text='Congélateur')
+    t('panne congélateur consignée', 'fait' in cg.get_attribute('class') and 'Je préviens Bastien' in cg.inner_text())
+    # recontrôle : le relevé en alerte est gardé
+    fr = pg.locator('.ligne', has_text='Frigo cuisine'); fr.locator('input').fill('9'); fr.locator('button[data-act=temp]').click()
+    pg.locator('.ligne', has_text='Frigo cuisine').locator('button[data-a=a1]').click()
+    pg.locator('.ligne', has_text='Frigo cuisine').locator('button[data-act=recontrole]').click()
+    fr = pg.locator('.ligne', has_text='Frigo cuisine')
+    t('recontrôle : ancien relevé affiché', 'Relevé précédent : 9 °C' in fr.inner_text() and fr.locator('input').count() == 1)
+    fr.locator('input').fill('3,5'); fr.locator('button[data-act=temp]').click()
+    fr = pg.locator('.ligne', has_text='Frigo cuisine')
+    t('recontrôle validé 3,5', 'fait' in fr.get_attribute('class') and '3,5 °C' in fr.inner_text() and 'Relevé précédent : 9 °C' in fr.inner_text())
+    wa = urllib.parse.unquote(pg.locator('#wa').get_attribute('href'))
+    t('récap garde l\'alerte du matin après recontrôle', '⚠ Frigo cuisine : 9 °C' in wa and '⚠ Congélateur : 6 °C' in wa)
+    # frigo très froid
+    fb = pg.locator('.ligne', has_text='Frigo bar'); fb.locator('input').fill('-30'); fb.locator('button[data-act=temp]').click()
+    t('frigo -30 : à relire', 'trop froid ou erreur' in pg.locator('.ligne', has_text='Frigo bar').inner_text())
+    # saisie gardée si on change de langue
+    pg.locator('.ligne', has_text='Frigo bar').locator('input').fill('2')
+    pg.click('button[data-lg=es]'); pg.click('button[data-lg=fr]')
+    t('température tapée gardée au redessin', pg.locator('.ligne', has_text='Frigo bar').locator('input').input_value() in ('2', '-30'))
+    # retrait d'un appareil : son registre reste
+    pg.click('#sgerer') if not pg.locator('#gerer').evaluate('e => e.open') else None
+    pg.once('dialog', lambda d: d.accept())
+    pg.locator('.gl', has_text='Frigo cuisine').locator('[data-suppr]').click()
+    t('frigo cuisine retiré de la liste', pg.locator('.ligne', has_text='Frigo cuisine').count() == 0 and pg.locator('.gl', has_text='Frigo cuisine').count() == 0)
+    with pg.expect_download() as dl:
+        pg.click('#csv')
+    c2 = open(dl.value.path(), encoding='utf-8-sig').read()
+    t('registre garde l\'appareil retiré (9 et 3,5)', 'Frigo cuisine;9;4;hors limite' in c2 and 'Frigo cuisine;3,5;4;conforme' in c2 and 'Frigo cuisine;6;4' in c2)
     # langues
-    for l, titre, mot in [('es', 'Apertura y cierre', 'Nevera cocina'), ('en', 'Opening and closing', 'Kitchen fridge'), ('nl', 'Openen en sluiten', 'Koelkast keuken')]:
+    for l, titre, mot in [('es', 'Apertura y cierre', 'Congelador'), ('en', 'Opening and closing', 'Freezer'), ('nl', 'Openen en sluiten', 'Diepvries')]:
         pg.click(f'button[data-lg={l}]')
         txt = pg.locator('body').inner_text()
         t(f'{l} : titre', pg.locator('h1').inner_text() == titre)
@@ -128,6 +169,30 @@ with sync_playwright() as p:
     t('retour ?depuis=qg', pg.locator('#retour').get_attribute('href') == '../../qg.html#journee')
     d = debordement(pg); t(f'iPhone 13 sans débordement {d}', not d['scroll'] and not d['bad'])
     t(f'aucune erreur JS {erreurs}', not erreurs)
+    ctx.close()
+
+    # page laissée ouverte : vendredi 23 h → samedi 8 h
+    ctx = nav.new_context(**iphone, locale='fr-FR', timezone_id='Europe/Madrid')
+    pg = ctx.new_page()
+    pg.clock.install(time='2026-12-11T22:00:00Z')
+    pg.goto(BASE)
+    t('vendredi 23 h : onglet Fermeture', 'on' in pg.locator('button[data-mom=fermeture]').get_attribute('class') and 'vendredi 11/12' in pg.locator('#sous').inner_text())
+    pg.fill('#qui', 'Client D')
+    pg.clock.fast_forward('09:00:00')
+    pg.wait_for_timeout(200)
+    t('samedi 8 h : nouveau jour, onglet Ouverture', 'samedi 12/12' in pg.locator('#sous').inner_text() and 'on' in pg.locator('button[data-mom=ouverture]').get_attribute('class'))
+    ctx.close()
+    # en ligne : ?date= ignoré
+    ctx = nav.new_context(**iphone, locale='fr-FR', timezone_id='Europe/Madrid')
+    pg = ctx.new_page()
+    def sert(route):
+        chemin = urllib.parse.urlparse(route.request.url).path.lstrip('/')
+        f = os.path.join(RACINE, chemin)
+        route.fulfill(path=f) if os.path.isfile(f) else route.fulfill(status=404)
+    pg.route('https://exemple.test/**', sert)
+    pg.clock.install(time='2026-12-11T10:00:00Z')
+    pg.goto('https://exemple.test/labo/checklist/index.html?date=2026-11-02')
+    t('en ligne : ?date= ignoré (pas de saisie antidatée)', 'vendredi 11/12' in pg.locator('#sous').inner_text())
     ctx.close()
 
     # 320 px sombre, alerte ouverte

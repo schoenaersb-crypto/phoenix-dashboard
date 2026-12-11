@@ -91,15 +91,18 @@
     return Number(s);
   }
 
-  /* Verdict d'un relevé : ok / alerte (hors seuil) / douteux (signe oublié, valeur impossible) / vide. */
-  function verdictTemp(type, txt) {
+  /* Verdict d'un relevé : ok / alerte (hors seuil) / douteux (signe oublié, frigo très froid, valeur impossible) / vide.
+     confirme = la personne a relu et confirme la valeur : un « douteux » devient alors alerte (congélateur au-dessus de 0)
+     ou ok (frigo très froid) ; une valeur impossible reste refusée. */
+  function verdictTemp(type, txt, confirme) {
     if (txt == null || String(txt).trim() === '') return { etat: 'vide' };
     var v = lireNombre(txt);
     if (v === null) return { etat: 'illisible' };
     var s = SEUILS[type];
     if (!s) return { etat: 'illisible' };
     if (v < -40 || v > 40) return { etat: 'douteux', valeur: v, raison: 'impossible' };
-    if (type === 'congelateur' && v > 0) return { etat: 'douteux', valeur: v, raison: 'signe' };
+    if (!confirme && type === 'congelateur' && v > 0) return { etat: 'douteux', valeur: v, raison: 'signe' };
+    if (!confirme && type === 'frigo' && v < -5) return { etat: 'douteux', valeur: v, raison: 'froid' };
     if (v > s.max) return { etat: 'alerte', valeur: v, max: s.max };
     return { etat: 'ok', valeur: v, max: s.max };
   }
@@ -107,47 +110,61 @@
   /* Taux de réalisation d'un moment (éléments à faire ce jour-là). */
   function taux(lignes) {
     var tot = lignes.length, ok = lignes.filter(function (l) { return l.fait; }).length;
-    return { faits: ok, total: tot, pct: tot ? Math.round(ok * 100 / tot) : 100 };
+    return { faits: ok, total: tot, pct: tot ? Math.round(ok * 100 / tot) : null };
   }
 
-  /* Récapitulatif texte du jour (pour WhatsApp / e-mail au gérant), dans la langue choisie. */
+  function jjmmaaaa(j) { return j.slice(8) + '/' + j.slice(5, 7) + '/' + j.slice(0, 4); }
+
+  /* Récapitulatif texte du jour (pour WhatsApp / e-mail au gérant), dans la langue choisie.
+     Un relevé confirmé garde ses relevés précédents (precedents) : le récap montre le dernier et signale l'alerte du jour. */
   function recap(liste, j, coches, T, nomItem) {
     T = T || function (k) { return k; };
     nomItem = nomItem || function (it) { return it.nom; };
-    if (estMercredi(j)) return T('recap_ferme').replace('{j}', j);
-    var out = [T('recap_titre').replace('{j}', j)];
+    if (estMercredi(j)) return T('recap_ferme').replace('{j}', jjmmaaaa(j));
+    var out = [T('recap_titre').replace('{j}', jjmmaaaa(j))];
     var alertes = [];
     MOMENTS.forEach(function (m) {
       var l = aFaire(liste, j, m, coches), t = taux(l);
+      if (!t.total) return;
       out.push(T('m_' + m) + ' : ' + t.faits + '/' + t.total + ' (' + t.pct + ' %)');
       l.forEach(function (x) {
-        if (x.item.type === 'temp' && x.fait) {
-          var v = verdictTemp(x.item.temp, x.valeur);
-          if (v.etat !== 'ok') alertes.push('⚠ ' + nomItem(x.item) + ' : ' + x.valeur + ' °C' + (coches[x.cle] && coches[x.cle].action ? ' — ' + coches[x.cle].action : ''));
+        var c = coches[x.cle];
+        if (x.item.type === 'temp' && c) {
+          (c.precedents || []).concat(x.fait ? [c] : []).forEach(function (r) {
+            var v = verdictTemp(x.item.temp, r.valeur, true);
+            if (v.etat === 'alerte') alertes.push('⚠ ' + nomItem(x.item) + ' : ' + String(r.valeur).replace('.', ',') + ' °C' + (r.heure ? ' (' + r.heure + ')' : '') + (r.action ? ' — ' + T(r.action) : ''));
+          });
         }
         if (!x.fait) out.push('  ✗ ' + nomItem(x.item) + (x.enRetard ? ' (' + T('retard') + ')' : ''));
       });
     });
+    if (out.length === 1) out.push(T('vide'));
     if (alertes.length) { out.push(T('recap_alertes')); out = out.concat(alertes); }
     else out.push(T('recap_temp_ok'));
     return out.join('\n');
   }
 
-  /* Registre CSV (APPCC) de toutes les températures enregistrées, séparateur « ; » (Excel espagnol). */
-  function csvTemperatures(liste, coches, nomItem) {
+  /* Registre CSV (APPCC) de toutes les températures enregistrées, relevés précédents compris, y compris des appareils
+     retirés de la liste (actif:false). Séparateur « ; » et virgule décimale (Excel espagnol). */
+  function csvTemperatures(liste, coches, nomItem, T) {
     nomItem = nomItem || function (it) { return typeof it.nom === 'string' ? it.nom : (it.nom && it.nom.fr) || it.id; };
+    T = T || function (k) { return k; };
     var parId = {}; (liste || []).forEach(function (it) { parId[it.id] = it; });
-    var lignes = [['Jour', 'Heure', 'Appareil', 'Temperature_C', 'Seuil_max_C', 'Verdict', 'Action', 'Par']];
+    var lignes = [['csv_jour', 'csv_heure', 'csv_appareil', 'csv_temp', 'csv_seuil', 'csv_verdict', 'csv_action', 'csv_par'].map(T)];
+    var dec = function (n) { return n == null ? '' : String(n).replace('.', ','); };
     Object.keys(coches || {}).sort().forEach(function (k) {
       var c = coches[k], id = k.split('@')[0], it = parId[id];
-      if (!it || it.type !== 'temp' || !c || !c.fait) return;
-      var v = verdictTemp(it.temp, c.valeur);
-      lignes.push([c.jour || k.split('@')[1], c.heure || '', nomItem(it), v.valeur == null ? c.valeur : v.valeur, SEUILS[it.temp].max, v.etat, c.action || '', c.par || '']);
+      if (!it || it.type !== 'temp' || !c) return;
+      (c.precedents || []).concat(c.fait ? [c] : []).forEach(function (r) {
+        var v = verdictTemp(it.temp, r.valeur, true);
+        lignes.push([r.jour || c.jour || k.split('@')[1], r.heure || '', nomItem(it), dec(v.valeur == null ? r.valeur : v.valeur),
+          dec(SEUILS[it.temp].max), T('v_' + v.etat), r.action ? T(r.action) : '', r.par || '']);
+      });
     });
     return lignes.map(function (l) {
       return l.map(function (x) {
         var s = String(x == null ? '' : x);
-        if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; /* pas de formule dans le tableur */
+        if (/^[=+\-@]/.test(s) && !/^-?\d+(,\d+)?$/.test(s)) s = "'" + s; /* pas de formule dans le tableur */
         return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
       }).join(';');
     }).join('\r\n');
@@ -162,6 +179,6 @@
 
   var api = { SEUILS: SEUILS, MOMENTS: MOMENTS, jourService: jourService, jourValide: jourValide, estMercredi: estMercredi,
     ajoute: ajoute, echeancePeriode: echeancePeriode, finPeriode: finPeriode, cle: cle, aFaire: aFaire, lireNombre: lireNombre,
-    verdictTemp: verdictTemp, taux: taux, recap: recap, csvTemperatures: csvTemperatures, purge: purge };
+    verdictTemp: verdictTemp, jjmmaaaa: jjmmaaaa, taux: taux, recap: recap, csvTemperatures: csvTemperatures, purge: purge };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.Checklist = api;
 })(this);
