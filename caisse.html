@@ -227,6 +227,12 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 9
 .tk{border:1px solid var(--hair);border-radius:14px;padding:13px;margin-bottom:11px;background:var(--card2)}
 .tk.marche{border-color:var(--gold);background:rgba(212,168,67,.12)}
 .tk.rappel{border-color:var(--alert)}
+/* Bon « À suivre » : la cuisine voit les plats annoncés, sans les lancer. */
+.tk.annonce{border-style:dashed;background:transparent;opacity:.82}
+.tk .ord{font-family:var(--mono);font-size:11px;letter-spacing:.04em;color:var(--ink2,#B9C3CC);margin:0 0 9px;line-height:1.5}
+.tk .ord .cur{color:var(--gold);font-weight:700}
+.tk .ord .ok{opacity:.55}
+.tk .sv{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin:8px 0 4px}
 .tk .h{display:flex;align-items:baseline;gap:9px;margin-bottom:9px;padding-bottom:9px;
  border-bottom:1px dashed var(--hair)}
 .tk .h b{font-family:var(--serif);font-size:27px;color:var(--gold);line-height:1}
@@ -403,7 +409,7 @@ var T = {
   allergie_ph:'facultatif — ex. fruits à coque', ouvrir_table:'Ouvrir la table',
   annuler:'Annuler', fermer:'Fermer', valider:'Valider', retour:'Retour',
   quantite:'Quantité', prix_jour:'Prix du jour', retirer:'Retirer un ingrédient',
-  precision:'Précision pour la cuisine', facultatif:'facultatif',
+  servir_en:'Servir en', sv_entree:'Entrée', sv_plat:'Plat', precision:'Précision pour la cuisine', facultatif:'facultatif',
   ajouter_table:'Ajouter à la table', choisir_cuisson:'Choisis la cuisson',
   obligatoire:'— obligatoire', verres:'verres', sans:'sans',
   rien_commande:'Rien de commandé pour l’instant.', aucun_ticket:'Aucun ticket en attente.',
@@ -450,7 +456,7 @@ var T = {
   allergie_ph:'opcional — ej. frutos secos', ouvrir_table:'Abrir la mesa',
   annuler:'Cancelar', fermer:'Cerrar', valider:'Aceptar', retour:'Volver',
   quantite:'Cantidad', prix_jour:'Precio del día', retirer:'Quitar un ingrediente',
-  precision:'Nota para cocina', facultatif:'opcional',
+  servir_en:'Servir como', sv_entree:'Entrante', sv_plat:'Principal', precision:'Nota para cocina', facultatif:'opcional',
   ajouter_table:'Añadir a la mesa', choisir_cuisson:'Elige el punto',
   obligatoire:'— obligatorio', verres:'copas', sans:'sin',
   rien_commande:'Nada pedido todavía.', aucun_ticket:'No hay comandas pendientes.',
@@ -497,7 +503,7 @@ var T = {
   allergie_ph:'opcional — ex. frutos secos', ouvrir_table:'Abrir a mesa',
   annuler:'Cancelar', fermer:'Fechar', valider:'Confirmar', retour:'Voltar',
   quantite:'Quantidade', prix_jour:'Preço do dia', retirer:'Retirar um ingrediente',
-  precision:'Nota para a cozinha', facultatif:'opcional',
+  servir_en:'Servir como', sv_entree:'Entrada', sv_plat:'Prato principal', precision:'Nota para a cozinha', facultatif:'opcional',
   ajouter_table:'Juntar à mesa', choisir_cuisson:'Escolhe o ponto',
   obligatoire:'— obrigatório', verres:'copos', sans:'sem',
   rien_commande:'Ainda nada pedido.', aucun_ticket:'Sem pedidos pendentes.',
@@ -542,7 +548,7 @@ var T = {
   allergie_ph:'اختياري — مثل المكسّرات', ouvrir_table:'افتح الطاولة',
   annuler:'إلغاء', fermer:'إغلاق', valider:'تأكيد', retour:'رجوع',
   quantite:'الكمية', prix_jour:'سعر اليوم', retirer:'إزالة مكوّن',
-  precision:'ملاحظة للمطبخ', facultatif:'اختياري',
+  servir_en:'يُقدَّم كـ', sv_entree:'مقبلات', sv_plat:'طبق رئيسي', precision:'ملاحظة للمطبخ', facultatif:'اختياري',
   ajouter_table:'أضف إلى الطاولة', choisir_cuisson:'اختر درجة الطهي',
   obligatoire:'— إلزامي', verres:'كؤوس', sans:'بدون',
   rien_commande:'لا يوجد طلب بعد.', aucun_ticket:'لا توجد طلبات معلّقة.',
@@ -670,7 +676,7 @@ function syncPousse(){
   if(S.journal.length > o.nJ) D().journal = S.journal.slice(o.nJ);
   if(JSON.stringify(S.rupture||{}) !== o.rupture) D().rupture = { map:S.rupture, ts:Date.now() };
   if(!d) return Promise.resolve();
-  SYNC_OMBRE = ombreDe();
+  var ombreEnvoi = SYNC_OMBRE = ombreDe();
   return fetch(SYNC_URL + '/sync/maj', { method:'POST', cache:'no-store',
       headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(d) })
     .then(function(x){ return x.json(); })
@@ -682,8 +688,18 @@ function syncPousse(){
          chose : il a refusé (table déjà soldée ailleurs, Z passé…).
          On rapatrie son état pour se remettre d'accord. */
       if(j.v === avant){ SYNCV = -1; return syncTire(); }
+      /* Le relais avance d'un cran par envoi accepté. S'il a fait plus
+         d'un pas, une autre tablette a travaillé entre-temps (souvent
+         pendant une coupure de wifi) : on rapatrie, sinon ses ventes
+         n'arriveraient jamais ici et manqueraient au Z. */
+      if(avant < 0 || j.v !== avant + 1){ SYNCV = -1; return syncTire(); }
     })
-    .catch(function(){ SYNC_OMBRE = null; }); /* échec : tout repartira au prochain contact */
+    .catch(function(){
+      /* Échec : on revient à l'ombre d'avant l'envoi, seules les vraies
+         différences repartiront. (Tout renvoyer comme neuf faisait
+         revenir une table soldée entre-temps sur une autre tablette.) */
+      if(SYNC_OMBRE === ombreEnvoi) SYNC_OMBRE = o;
+    });
 }
 function syncApplique(E){
   SYNCV = E.v;
@@ -1723,6 +1739,12 @@ function dessinerFeuille(){
   var manque = false;
   (p.mods||[]).forEach(function(mk){ var m=D.mods[mk];
     if(m && m.type==='unique' && m.obl && !E.mods[mk]) manque = true; });
+  if(choixSvc(p)){
+    var svC = EN_COURS.sv || svDefaut(p);
+    h += '<div class="lab">'+t('servir_en')+'</div><div class="opts">'
+       + '<button class="opt'+(svC==='entree'?' on':'')+'" data-svch="entree">'+t('sv_entree')+'</button>'
+       + '<button class="opt'+(svC==='plat'?' on':'')+'" data-svch="plat">'+t('sv_plat')+'</button></div>';
+  }
   h += '<button class="go sec" id="attProd" style="'+(E.att?'background:var(--copper,#B98D55);color:#16364A':'')+'">'+(E.att?'⏸ En attente — ne part pas en cuisine avant « Faire marcher »':'⏸ Mettre en attente')+'</button>';
   h += '<button class="go" id="okProd"'+(manque?' disabled':'')+'>'
      + (manque ? t('choisir_cuisson') : t('ajouter_table')) + '</button>'
@@ -1736,6 +1758,16 @@ function feuilleRupture(p){
     + '<button class="go" data-rupt-off="'+esc(p.id)+'">'+t('remettre')+'</button>'
     + '<button class="go sec" id="annProd">'+t('fermer')+'</button>';
   el('sheet').classList.add('on');
+}
+/* Une salade (ou une entrée, des pâtes) peut sortir en entrée ou en
+   plat : le serveur choisit, la cuisine la voit au bon moment. Les
+   salades partent en plat par défaut. */
+var SVC_DEFAUT_CAT = { 'Salades':'plat' };
+function svDefaut(p){ return p.sv || SVC_DEFAUT_CAT[p.cat] || D.serv[p.cat]; }
+function choixSvc(p){
+  if(!p || p.dest!=='cuisine' || p.deg || p.libre) return false;
+  if((p.mods||[]).indexOf('lunch_plat')>=0) return false;
+  return p.cat==='Salades' || p.cat==='Pâtes Maison' || D.serv[p.cat]==='entree';
 }
 function validerProduit(){
   var E = EN_COURS, p = E.p, tb = S.tables[TREF];
@@ -1756,7 +1788,7 @@ function validerProduit(){
     id:'L'+APPAREIL+id(), prod:p.id, nom:(nomL||p.nom), cat:p.cat, pu:pu, qte:E.qte,
     mods:JSON.parse(JSON.stringify(E.mods)), retraits:E.retraits.slice(),
     note:(el('noteLibre')||{}).value||'', verres:E.verres||0,
-    service:(p.sv||D.serv[p.cat]||'boisson'), dest:p.dest, duo:p.duo?1:0, etat:'saisie',
+    service:((choixSvc(p) && E.sv) || svDefaut(p) || 'boisson'), dest:p.dest, duo:p.duo?1:0, etat:'saisie',
     ts:Date.now(), par:MOI?MOI.nom:'', annule:false, offert:false, tva:(p.tva||10), attForce:E.att?1:0
   });
   var p2 = p2Valide(E);
@@ -1993,6 +2025,7 @@ function envoyer(){
     if(titreAjout){ var autres = lance.filter(function(l){ return ajout.indexOf(l)<0; }); if(autres.length) emettreTickets(tb, autres, null); emettreTickets(tb, ajout, titreAjout); }
     else emettreTickets(tb, lance, null);
   }
+  annonceEcran(tb);
   sauve(); renderTable(); renderPlan(); majBadge();
   PHXtoast(lance.length + ' ' + t('envoye_n') + (attend.length? ', '+attend.length+' '+t('et_attente') : ''));
 }
@@ -2017,6 +2050,7 @@ function marquerDebar(sv){
   if(aLancer.length){
     aLancer.forEach(function(l){ l.etat='lance'; l.tsLance=Date.now(); });
     emettreTickets(tb, aLancer, t('debar_ticket') + ' ' + (NOM_SVC[sv]||sv).toUpperCase() + ' - MARCHE ' + (NOM_SVC[suite]||suite).toUpperCase());
+    annonceEcran(tb);
     majBadge();
     var accEnCours = tb.lignes.filter(function(x){ return x.acc && !x.annule && x.acc.verre < x.acc.vins.length; })[0];
     if(accEnCours && aLancer.some(function(x){ return x.sous; })) setTimeout(function(){ PHXtoast('🍷 Pense au verre suivant de l\'accord'); }, 1800);
@@ -2039,10 +2073,41 @@ function faireMarcher(sv){
   if(!lst.length) return;
   lst.forEach(function(l){ l.etat='lance'; l.tsLance=Date.now(); });
   emettreTickets(tb, lst, 'FAIRE MARCHER');
+  annonceEcran(tb);
   sauve(); renderTable(); renderPlan(); majBadge();
   PHXtoast(t('faire_marcher') + ' : ' + NOM_SVC[sv].toLowerCase());
 }
-function emettreTickets(tb, lignes, titre){
+/* L'écran cuisine voit toute la table dès l'envoi : ce qui attend le
+   faire marcher (plats, desserts…) s'affiche sur un bon « À SUIVRE »,
+   à l'écran seulement. Le bon est refait à chaque changement : l'ancien
+   est clos (le « fait » se synchronise entre tablettes), un nouveau
+   reprend ce qui attend encore. */
+function annonceEcran(tb){
+  if(!tb) return;
+  S.tickets.forEach(function(k){ if(k.annonce && !k.fait && k.table===tb.ref) k.fait = true; });
+  var att = tb.lignes.filter(function(l){ return !l.annule && l.etat==='attente' && l.service!=='menu'; });
+  att.sort(function(a, b){ return ORDRE_SVC.indexOf(a.service) - ORDRE_SVC.indexOf(b.service); });
+  if(att.length) emettreTickets(tb, att, 'A SUIVRE - NE PAS LANCER', true);
+}
+/* L'ordre de sortie de la table, d'après ses lignes : ✓ débarrassé ou
+   servi, ▶ en cours, ⏸ attend le faire marcher. */
+var SVC_MANGE = ['entree','entree2','entree3','plat','dessert'];
+function ordreSortie(ref, svCour){
+  var tb = S.tables[ref]; if(!tb) return '';
+  var etapes = SVC_MANGE.filter(function(sv){
+    return tb.lignes.some(function(l){ return !l.annule && l.service===sv && l.dest!=='bar'; });
+  });
+  if(etapes.length < 2) return '';
+  return '<div class="ord">Ordre : ' + etapes.map(function(sv){
+    var vives = tb.lignes.filter(function(l){ return !l.annule && l.service===sv; });
+    var fini = (tb.debar||{})[sv] || vives.every(function(l){ return l.tsServi; });
+    var att = vives.some(function(l){ return l.etat==='attente' || l.etat==='saisie'; });
+    var ic = fini ? '✓' : (att ? '⏸' : '▶');
+    var n = vives.reduce(function(s, l){ return s + (l.dest==='bar' ? 0 : l.qte); }, 0);
+    return '<span class="' + (sv===svCour ? 'cur' : (fini ? 'ok' : '')) + '">' + ic + ' ' + esc(NOM_SVC[sv]) + ' (' + n + ')</span>';
+  }).join(' › ') + '</div>';
+}
+function emettreTickets(tb, lignes, titre, ecranSeul){
   ['cuisine','bar'].forEach(function(dest){
     /* Un gourmand (duo) part des deux côtés : la pâtisserie en cuisine,
        le café ou le digestif au bar — chacun voit le choix du client. */
@@ -2061,6 +2126,9 @@ function emettreTickets(tb, lignes, titre){
         allergie: tb.allergie || '',
         info: lst.map(function(l){ return l.accordTxt; }).filter(Boolean)[0] || ''
       };
+      /* Bon « À suivre » : à l'écran seulement, jamais imprimé (pas de
+         papier gâché) ; il s'efface au faire marcher. */
+      if(ecranSeul){ if(ci===0){ k.annonce = 1; S.tickets.unshift(k); } return; }
       if(ci===0) S.tickets.unshift(k);
       imprimeTicketCuisine(k);
     });
@@ -2068,6 +2136,8 @@ function emettreTickets(tb, lignes, titre){
 }
 function renderEcran(){
   var lst = S.tickets.filter(function(k){ return k.dest===ECRAN && !k.fait; });
+  /* Les bons « À suivre » passent après les bons à préparer. */
+  lst = lst.filter(function(k){ return !k.annonce; }).concat(lst.filter(function(k){ return k.annonce; }));
   var maintenant = Date.now();
   el('tickets').innerHTML = lst.length ? lst.map(function(k){
     /* L'âge du bon, et l'orange qui clignote au-delà du délai du
@@ -2075,14 +2145,21 @@ function renderEcran(){
     var mn = Math.floor((maintenant - k.ts)/60000);
     var seuil = 99;
     k.lignes.forEach(function(l){ if(!l.att && l.svc && SEUIL_SVC[l.svc] < seuil) seuil = SEUIL_SVC[l.svc]; });
-    var retard = mn > seuil;
-    var h = '<div class="tk'+(k.titre?' marche':'')+(k.rappel?' rappel':'')+(retard?' retard':'')+'"><div class="h"><b>'+esc(k.table)+'</b>'
+    var retard = mn > seuil && !k.annonce;
+    var h = '<div class="tk'+(k.annonce?' annonce':(k.titre?' marche':''))+(k.rappel?' rappel':'')+(retard?' retard':'')+'"><div class="h"><b>'+esc(k.table)+'</b>'
       + '<span class="m">'+hhmm(k.ts)+' · <b class="'+(retard?'ret-mn':'')+'">'+mn+' min</b> · '+k.couverts+' cv'+(k.serveur?' · '+esc(k.serveur):'')+'</span>'
       + '<span class="cp">'+esc(k.copie)+'</span></div>';
+    if(k.dest==='cuisine'){
+      var svK = (k.lignes.filter(function(l){ return !l.att; })[0] || k.lignes[0] || {}).svc;
+      h += ordreSortie(k.table, k.annonce ? '' : svK);
+    }
     if(k.allergie) h += '<div class="alg">ALLERGIE : '+esc(k.allergie)+'</div>';
     if(k.info) h += '<div class="alg" style="background:rgba(185,141,85,.18);border-color:rgba(185,141,85,.5);color:#E8CD8E">🍷 '+esc(k.info)+'</div>';
-    if(k.titre) h += '<div class="alg"'+(k.rappel?'':' style="background:rgba(212,168,67,.18);border-color:rgba(212,168,67,.5);color:#E8CD8E"')+'>'+esc(k.titre)+'</div>';
+    if(k.annonce) h += '<div class="alg" style="background:rgba(196,99,63,.12);border-color:rgba(196,99,63,.5);color:#E08A6D">⏸ À SUIVRE — NE PAS LANCER · attendre le « Faire marcher »</div>';
+    else if(k.titre) h += '<div class="alg"'+(k.rappel?'':' style="background:rgba(212,168,67,.18);border-color:rgba(212,168,67,.5);color:#E8CD8E"')+'>'+esc(k.titre)+'</div>';
+    var svPrec = null;
     k.lignes.forEach(function(l){
+      if(k.annonce && l.svc !== svPrec){ svPrec = l.svc; h += '<div class="sv">'+esc(NOM_SVC[l.svc]||l.svc||'')+'</div>'; }
       /* la couleur, toujours avec le mot à côté : rouge = attendre,
          vert = envoyer. Le bon parti disparaît (neutre). */
       var chip = (l.att !== undefined)
@@ -2102,6 +2179,7 @@ function renderEcran(){
       (l.opt.lst||[]).forEach(function(v){ h += '<em>'+esc(v)+'</em>'; });
       h += '</span></div>';
     });
+    if(k.annonce){ h += '<div class="vide" style="padding:6px 0 0;font-size:12px">S\'efface tout seul au « Faire marcher »</div></div>'; return h; }
     h += '<div style="display:flex;gap:7px">'
        + '<button class="fait" data-fait="'+k.id+'" style="flex:1">✓ '+t('servi')+'</button>'
        + '<button class="fait" data-impk="'+k.id+'" style="flex:none;width:52px;color:var(--copper)">⎙</button>'
@@ -2110,7 +2188,7 @@ function renderEcran(){
   }).join('') : '<div class="vide">'+t('aucun_ticket')+'</div>';
 }
 function majBadge(){
-  var n = S.tickets.filter(function(k){ return !k.fait; }).length;
+  var n = S.tickets.filter(function(k){ return !k.fait && !k.annonce; }).length;
   var b = el('bdg'); b.style.display = n ? '' : 'none'; b.textContent = n;
 }
 
@@ -2274,7 +2352,8 @@ function dessineEspeces(mt){
     h += '<button class="go" data-okesp="'+mt+'"'+(okR?'':' disabled')+'>'+t('valider')+(recu>mt ? ' · '+t('rendu')+' '+eur(rendu) : '')+'</button>';
     if(recu>mt) h += '<button class="go" data-okpb="'+mt+'">'+t('pourboire')+' '+eur(rendu)+' · rien à rendre</button>';
   }
-     + '<button class="go sec" id="annProd">'+t('annuler')+'</button>';
+  /* Le bouton Annuler n'était jamais ajouté (ligne orpheline après le if/else). */
+  h += '<button class="go sec" id="annProd">'+t('annuler')+'</button>';
   el('pan').innerHTML = h;
 }
 function feuilleCarte(mt){
@@ -3104,7 +3183,7 @@ function aller(v){
                    el('soustitre').textContent=t('table')+' '+TREF; renderCarte(); }
   if(v==='add') renderAdd();
   if(v==='ecran'){ el('titre').textContent=t('ecrans'); el('soustitre').textContent='Cuisine & bar';
-                   el('kpi1').textContent=S.tickets.filter(function(k){return !k.fait;}).length;
+                   el('kpi1').textContent=S.tickets.filter(function(k){return !k.fait && !k.annonce;}).length;
                    el('kpi1l').textContent=t('tickets'); renderEcran(); }
   if(v==='jour') renderJour();
   if(v!==vueAvant) document.querySelector('main').scrollTop = 0;
@@ -3193,6 +3272,7 @@ document.addEventListener('click', function(ev){
           feuilleOuverture(ref, tb?tb.places:2); }
     return;
   }
+  if(b.dataset.svch && EN_COURS){ EN_COURS.sv = b.dataset.svch; EN_COURS.note = (el('noteLibre')||{}).value||''; dessinerFeuille(); return; }
   if(b.id==='attProd' && EN_COURS){ EN_COURS.att = !EN_COURS.att; EN_COURS.note = (el('noteLibre')||{}).value||''; dessinerFeuille(); return; }
   if(b.dataset.tann){ annuleTicket(b.dataset.tann); return; }
   if(b.dataset.tlg){ el('pan').dataset.lg = b.dataset.tlg; el('lgTable').querySelectorAll('button').forEach(function(x){ x.classList.toggle('on', x===b); }); return; }
