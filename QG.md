@@ -89,11 +89,29 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   1. Lire le dernier mail « Dossier production Phoenix — … » (envoyé le lundi vers 7 h). Semaine à afficher = celle du **jeudi qui suit la date du
      dossier**, jamais la deuxième (elle peut encore changer). Si ses dates **ou ses plats** diffèrent de `lunch-propose.json`, mettre le fichier à
      jour mot pour mot (`maj` = date du dossier) par une PR ; fusion possible à tout moment.
-  2. Rattrapage : si Bastien (son adresse personnelle, ou la boîte du restaurant avec « Validation de Bastien depuis le QG ») a validé la semaine
+  2. Rattrapage : si Bastien (son adresse personnelle, ou la boîte du restaurant avec « Validation de Bastien depuis le QG » ou
+     « … depuis le mail ») a validé la semaine
      en cours, **quelle que soit l'heure du mail**, et que `lunch.json` ne la porte pas après le passage du mercredi 10 h 23, mettre `lunch.json` à
      jour avec ces plats et ses changements (structure inchangée) ; fusion seulement entre 23 h et 11 h ou le mercredi.
-- Limites : rien ne relance Bastien le mardi soir (tâche planifiée à créer, chantier mwp625lhho) ; le bandeau du site n'est mis à jour que par
-  l'agent du mercredi ; le QG ne sait pas si le mail est parti, il le demande.
+  3. **Dossier du lundi et relance du mardi par mail** (chantiers 21f63n7rup et mwp625lhho), après le point 1, à chaque passage du lundi et du mardi :
+     - Chercher dans Gmail : une validation de la semaine affichée (mêmes règles qu'au point 2) → `--valide` ; un mail déjà envoyé à Bastien pour
+       cette semaine, objet « Lunch à valider — <semaine> » → `--deja-dossier`, objet « À valider avant mercredi 10 h 23 — lunch <semaine> » → `--deja-relance`.
+     - `--valide` seulement si l'accord est **postérieur au dernier dossier** et porte sur sa première semaine, avec les mêmes plats : un « je valide »
+       donné pour la semaine d'avant, ou avant un menu modifié, ne compte pas. Une demande de changement de Bastien vaut accord avec ce changement.
+       Un « je valide » nu venu de la boîte du restaurant (sans mention) ne compte pas : la relance part, et le compte rendu le signale.
+       Si les plats ont changé depuis notre mail, ne pas mettre `--deja-…` : le nouveau menu doit lui être soumis.
+     - Passage commencé avant minuit et fini après : ajouter `--maintenant=<AAAA-MM-JJTHH:MM du début du passage>`.
+     - Pas de dossier reçu le lundi : aucun mail, le dire dans le compte rendu.
+     - Lancer `node outils/relance-lunch.js` avec ces options : il dit s'il faut écrire (`envoyer`) et donne l'objet et le HTML, à envoyer tels quels
+       depuis la boîte du restaurant à l'adresse personnelle de Bastien **seulement** (jamais un autre destinataire ; l'adresse ne s'écrit pas dans
+       ce dépôt). Type `dossier` (lundi) : joindre le PDF du dernier dossier. Type `relance` (mardi) : pas de pièce jointe.
+     - Un seul mail de chaque type par semaine ; rien si le lunch est validé ou déjà en caisse. « À mettre à jour d'abord » → refaire le point 1, relancer.
+     - Un mail envoyé par nous n'est **jamais** une validation, même s'il contient les mots « je valide » : seule compte une réponse de Bastien.
+     - Test : `node outils/relance-lunch.test.js` (aucun envoi).
+- Limites : la relance part au passage de 13 h 17 le mardi (et non à 18 h), ou à celui de 23 h 17 si le premier n'a pas eu lieu ; le jeudi, c'est le
+  rattrapage du point 2 qui remplace un second passage de l'agent du mercredi (caisse seulement) : le bandeau du site n'est mis à jour que par
+  l'agent du mercredi ; une validation reçue le jeudi n'est en caisse que vers 23 h 17, donc pour le vendredi ; la consigne de l'agent du mercredi
+  ne dit pas que nos mails ne valent pas accord (c'est écrit dans le mail lui-même) ; le QG ne sait pas si le mail est parti, il le demande.
 
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 
