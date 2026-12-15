@@ -1,0 +1,20 @@
+{
+  "_commentaire": "Lunch PROPOSÉ par le dernier dossier de production (semaine du jeudi qui suit), affiché dans QG > Journée pour validation. Textes recopiés mot pour mot du dossier. N'est pas lu par la caisse : le lunch en vente est dans lunch.json.",
+  "maj": "2026-12-14",
+  "dossier": "Dossier production Phoenix — lunchs du 17 au 22 décembre et du 24 au 29 décembre",
+  "du": "2026-12-17",
+  "au": "2026-12-22",
+  "semaine": "du 17 au 22 décembre 2026",
+  "entree": "raviole ouverte de pâte fraîche au persil, champignons des bois poêlés, duxelles et champignons crus au citron, copeaux de fromage de Murcie au vin, bouillon de champignons versé à table",
+  "plats": [
+    {
+      "type": "Poisson",
+      "nom": "médaillons de lotte de Santa Pola rôtis, patate douce en trois textures et grenade Mollar d'Elche, jus corsé de galeras de Santa Pola"
+    },
+    {
+      "type": "Viande",
+      "nom": "caille désossée rôtie, patate douce en trois textures et grenade Mollar d'Elche, jus de caille au Fondillón d'Alicante"
+    }
+  ],
+  "dessert": "ganache montée au chocolat noir, glace à l'huile d'olive et au sel de Torrevieja, pamplemousse rose de la Vega Baja en gel et en zestes confits, meringue croustillante au cacao"
+}
