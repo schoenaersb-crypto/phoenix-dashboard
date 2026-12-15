@@ -121,6 +121,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .besoin .env{color:#2e7d4f}
 .besoin .ech{color:#b4441f;font-weight:600}
 .besoin .choix .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.lunchv{border-color:#cfae5a;border-left-color:#1f7a4d}
+.lunchv ul{margin:6px 0 0;padding:0 0 0 16px}
+.lunchv li{margin:3px 0;overflow-wrap:anywhere}
 .rappel{background:#fff3d6;border:1px solid #ecd08f;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 16px Jost,sans-serif;text-align:center;letter-spacing:3px;margin-top:10px;-webkit-user-select:text;user-select:text}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translate(-50%,-10px);background:var(--navy);color:var(--cream);font-size:13px;padding:8px 14px;border-radius:12px;opacity:0;transition:all .25s;z-index:7;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -1812,6 +1815,9 @@ function chargeJson_(nom, quand){
 function chargeVeille(){
   chargeJson_('echeances.json', function(j){ if(Array.isArray(j.echeances)){ ECHEANCES=j.echeances; ECH_MAJ=j.maj||''; } });
   chargeJson_('concurrents.json', function(j){ if(Array.isArray(j.concurrents)) CONCURRENTS=j; });
+  var apres=function(){ if(ONGLET==='todo' && VILLAGE && !BESOIN_APPUI) rendTodo(); };  /* bouton « Voir et valider » de la tâche */
+  chargeJson_('lunch-propose.json', function(j){ LUNCH_PROP=j; apres(); });
+  chargeJson_('lunch.json', function(j){ LUNCH_CAISSE=j; apres(); });  /* lecture seule : le lunch déjà en caisse */
 }
 var RE_JOUR = /^\d{4}-\d{2}-\d{2}$/;
 function dateOk(x){ if(!RE_JOUR.test(x||'')) return false; var p=x.split('-'), d=new Date(+p[0], +p[1]-1, +p[2]); return d.getMonth()===+p[1]-1 && d.getDate()===+p[2]; }
@@ -2044,8 +2050,60 @@ var BESOIN_SAUTE = false, BESOIN_APPUI = false;
 function besoinRattrape(){ if(BESOIN_SAUTE && !BESOIN_APPUI && !besoinEnSaisie() && ONGLET==='journee'){ BESOIN_SAUTE=false; rendJournee(); } }
 document.addEventListener('pointerdown', function(){ BESOIN_APPUI = true; }, true);
 ['pointerup','pointercancel'].forEach(function(ev){ document.addEventListener(ev, function(){ setTimeout(function(){ BESOIN_APPUI = false; besoinRattrape(); }, 0); }, true); });
-document.addEventListener('focusout', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null) setTimeout(besoinRattrape, 80); });
-function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.dataset && a.dataset.brep!=null && a.closest && a.closest('#p-journee')); }
+document.addEventListener('focusout', function(e){ var t=e.target; if(t && t.dataset && (t.dataset.brep!=null || t.dataset.lrep!=null)) setTimeout(besoinRattrape, 80); });
+function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.dataset && (a.dataset.brep!=null || a.dataset.lrep!=null) && a.closest && a.closest('#p-journee')); }
+
+/* ─── lunch à valider d'un appui (chantier uawrbkkpx3) ───
+   lunch-propose.json (public, jamais lu par la caisse) : les 4 plats du dernier dossier de production, recopiés mot pour mot, pour la
+   semaine du jeudi qui suit le dossier. Carte en tête de Journée (si relié) tant que lunch.json, le lunch en caisse, ne va pas jusqu'à
+   cette semaine. « Je valide ce lunch » prépare un mail vers la boîte du restaurant, où l'agent « Site web + caisse » cherche l'accord de
+   Bastien le mercredi à 10 h 23. Rien ne part sans son appui sur Envoyer. Le mail et l'empreinte viennent toujours du menu AFFICHÉ (LUNCH_VU). */
+var LUNCH_PROP = null, LUNCH_CAISSE = null, LUNCH_VU = null, LUNCH_REP = {};
+try{ var lr0=JSON.parse(localStorage.getItem('phx_lunch_rep')||'{}'); if(lr0 && typeof lr0==='object' && !Array.isArray(lr0)) LUNCH_REP=lr0; }catch(_){}  /* changement dicté : survit à un rechargement au retour de l'appli mail */
+var LUNCH_MOIS = ['janvier','fevrier','mars','avril','mai','juin','juillet','aout','septembre','octobre','novembre','decembre'];
+/* fin de la semaine en caisse (mêmes règles que lunchFin de caisse.html) ; illisible : '' */
+function lunchFinCaisse(L){
+  if(!L) return '';
+  if(dateOk(L.fin)) return L.fin;
+  var t=String(L.semaine||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(), m=t.match(/\sau\s+(?!.*\sau\s)(.*)$/);
+  var d=m && m[1].match(/(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})/), mo=d ? LUNCH_MOIS.indexOf(d[2]) : -1;
+  var iso=mo<0 ? '' : d[3]+'-'+p2z(mo+1)+'-'+p2z(+d[1]);
+  return dateOk(iso) ? iso : '';
+}
+function lunchAValider(){
+  var L=LUNCH_PROP, auj=aujourdhui(), txt=function(x){ return typeof x==='string' && !!x.trim(); };
+  if(!ADMIN || !LUNCH_CAISSE || !L || !dateOk(L.maj) || !dateOk(L.du) || !dateOk(L.au) || L.du>L.au) return null;  /* lunch en caisse pas encore lu : on attend */
+  if(!txt(L.semaine) || !txt(L.entree) || !txt(L.dessert) || !Array.isArray(L.plats) || L.plats.length!==2 || !L.plats.every(function(x){ return x && txt(x.type) && txt(x.nom); })) return null;
+  if(auj<L.maj || auj>=jourPlus(L.au,-1)) return null;  /* dès le lundi de fin, le dossier suivant prend la place */
+  if(lunchFinCaisse(LUNCH_CAISSE)>=L.au) return null;
+  var plats=[['Entrée',L.entree],[L.plats[0].type,L.plats[0].nom],[L.plats[1].type,L.plats[1].nom],['Dessert',L.dessert]];
+  var q=besoinHash(L.semaine+'|'+plats.join('|'));
+  return {du:L.du, semaine:L.semaine, dossier:String(L.dossier||''), plats:plats, q:q, k:'lunch:'+L.du, brouillon:L.du+':'+q};
+}
+function lunchLimite(du){ var p=jourPlus(du,-1).split('-'); return new Date(+p[0],+p[1]-1,+p[2],10,23); }
+function blocLunch(){
+  var L=LUNCH_VU=lunchAValider(); if(!L) return '';
+  var avant=new Date()<lunchLimite(L.du), veille=dateCourte(jourPlus(L.du,-1)), e=besoinEnvoyes()[L.k];
+  if(e && e.q!==L.q) e=null;  /* le menu a changé depuis : à revalider */
+  var suite = avant ? 'Site et caisse se mettent à jour '+veille+' à 10 h 23.' : 'L\'agent Évolution du QG met la caisse à jour à son prochain passage hors service (23 h 17, ou 13 h 17 le mercredi) ; le site, lui, ne suit pas.';
+  var etat='';
+  if(e && e.etat==='envoye') etat='<small class="env">Validation envoyée le '+esc(besoinJourTxt(e.t))+'. '+esc(suite)+' Un nouveau changement ? Dicte-le, puis valide à nouveau.</small>';
+  else if(e) etat='<small class="env">Mail préparé le '+esc(besoinJourTxt(e.t))+' — est-il bien parti ?</small><div class="btns"><button class="btn s mini" data-lok>Oui, envoyé</button><button class="btn s mini" data-lko>Non, pas envoyé</button></div>';
+  return '<h4>Lunch à valider</h4><div class="besoin lunchv" id="lunchv"><b>Lunch '+esc(L.semaine)+' · 17,90 €</b>'
+    +(e && e.etat==='envoye' ? '' : '<small class="ech">'+(avant ? '⏰ À valider avant '+esc(veille)+' à 10 h 23' : '⏰ Passage du '+esc(veille)+' à 10 h 23 dépassé. '+esc(suite))+'</small>')
+    +'<ul>'+L.plats.map(function(x){ return '<li><i>'+esc(x[0])+'</i> : '+esc(x[1])+'</li>'; }).join('')+'</ul>'
+    +'<textarea data-lrep placeholder="Un changement ? Dicte-le ici avec le micro du clavier, sinon laisse vide">'+esc(LUNCH_REP[L.brouillon]||'')+'</textarea>'
+    +'<div class="btns"><button class="btn '+(e?'s':'p')+' mini" data-lval>✓ '+(e?'Valider à nouveau':'Je valide ce lunch')+'</button></div>'
+    +(e ? '' : '<small>Ton appli mail s\'ouvre avec le message prêt : appuie sur Envoyer.</small>')+etat+'</div>';
+}
+function lunchMail(){
+  var L=LUNCH_VU; if(!L) return '';
+  var ch=String(LUNCH_REP[L.brouillon]||'').trim();
+  var corps='Je valide le lunch '+L.semaine+(ch?', avec ces changements :\n'+ch+'\n\nMenu proposé :':' :')+'\n\n'
+    +L.plats.map(function(x){ return x[0]+' : '+x[1]; }).join('\n')+'\n\nValidation de Bastien depuis le QG'+(L.dossier?' (dossier : « '+L.dossier+' »)':'')+'.\n';
+  return 'mailto:'+BESOIN_BOITE+'?subject='+encodeURIComponent('Je valide le lunch '+L.semaine+(ch?' avec changements':'')+' — Dossier production Phoenix')+'&body='+encodeURIComponent(corps);
+}
+document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.lrep!=null && LUNCH_VU) { LUNCH_REP={}; LUNCH_REP[LUNCH_VU.brouillon]=t.value; try{ localStorage.setItem('phx_lunch_rep', JSON.stringify(LUNCH_REP)); }catch(_){} } });
 
 /* ─── journée ─── */
 function rendJournee(){
@@ -2053,7 +2111,7 @@ function rendJournee(){
   BESOIN_SAUTE = false;
   var el=document.getElementById('p-journee'), d=new Date();
   var J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocBesoin();
+  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocLunch()+blocBesoin();
   if(VILLAGE && VILLAGE.niveau){
     var n=VILLAGE.niveau, pct = n.prochain ? Math.round((n.points-n.depuis)/(n.prochain-n.depuis)*100) : 100;
     h+='<div class="niv"><div class="niv-l"><b>Village niveau '+n.niveau+'</b><small>'+n.points+' points'+(n.prochain?' · niveau '+(n.niveau+1)+' à '+n.prochain:'')+'</small></div><div class="bar"><i style="width:'+pct+'%"></i></div>'
@@ -2080,6 +2138,14 @@ function rendJournee(){
 document.getElementById('p-journee').addEventListener('click', function(e){
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go==='taches'?'todo':g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
+  var lv=e.target.closest('[data-lval]'), lo=e.target.closest('[data-lok],[data-lko]');
+  if((lv || lo) && LUNCH_VU){
+    var lu=lv ? lunchMail() : '';
+    besoinNote(LUNCH_VU.k, lv ? 'prep' : lo.dataset.lok!=null ? 'envoye' : '', LUNCH_VU.q);
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    if(lu){ window.BESOIN_DERNIER_MAIL=lu; location.href=lu; }
+    rendJournee(); return;
+  }
   var bc=e.target.closest('[data-bch]'), be=e.target.closest('[data-benv]');
   if(bc || be){
     var i, choix='';
@@ -2129,13 +2195,14 @@ function rendTodo(){
 }
 function carteTache(t){
   var a=AGN[norm(t.agent)], p=PM[t.pole]||PM.dir;
-  var go = t.action==='makro' ? '<button class="btn p mini" data-mkgo>Voir Makro</button>' : t.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : t.action==='gestora' ? '<button class="btn p mini" data-act="gestora">Envoyer</button>' : '';
+  var go = t.action==='makro' ? '<button class="btn p mini" data-mkgo>Voir Makro</button>' : t.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : t.action==='gestora' ? '<button class="btn p mini" data-act="gestora">Envoyer</button>' : (/^\s*valider le lunch/i.test(String(t.titre||'')) && lunchAValider()) ? '<button class="btn p mini" data-lgo>Voir et valider</button>' : '';
   return '<div class="tache'+(t.priorite==='haute'?' haute':'')+'"><div class="t-hd">'+(a?'<canvas width="28" height="42" data-av="'+a.d.id+'"></canvas>':'')+'<div><b>'+esc(t.titre)+'</b><small>'+esc((a?a.d.n:t.agent)+' · '+p.nom)+'</small></div></div>'
     +(t.detail?'<p class="note">'+esc(t.detail)+'</p>':'')
     +'<div class="btns">'+go+'<button class="btn s mini" data-t="'+t.id+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+t.id+'" data-st="ignorée">Écarter</button></div></div>';
 }
 document.getElementById('p-todo').addEventListener('click', function(e){
   if(e.target.closest('[data-mkgo]')) return ouvreMakro();
+  if(e.target.closest('[data-lgo]')){ onglet('journee'); var lc=document.getElementById('lunchv'); if(lc) lc.scrollIntoView({block:'center'}); return; }
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
   var ev=e.target.closest('[data-evo]'); if(ev){ ev.disabled=true; api({action:'evolution_maj', id:ev.dataset.evo, statut:ev.dataset.st}).then(function(j){ toast(ev.dataset.st==='acceptée'?'Chantier lancé 🏗️':'Idée écartée'); chargeVillage(); }); return; }

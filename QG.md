@@ -74,6 +74,27 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   Non reconnus : les dates en toutes lettres (« le 31 décembre »), et une échéance déjà dépassée n'est pas montrée (l'élément reprend sa
   place par ancienneté). Fractions (« du 1/2 homard », « le 3/4 des couverts ») écartées ; un champ `echeance` en jj/mm/aaaa est refusé.
 
+## Lunch à valider d'un appui : `lunch-propose.json` (chantier uawrbkkpx3)
+
+- **Journée ▸ Lunch à valider** (tout en haut, si le QG est relié) : les 4 plats du dernier « Dossier production Phoenix » pour la semaine
+  du jeudi qui suit, la limite (mercredi 10 h 23), une zone « un changement ? » et **Je valide ce lunch** → mail prêt vers
+  brasseriephoenixrestaurant@gmail.com, objet `Je valide le lunch <semaine>[ avec changements] — Dossier production Phoenix`. L'agent
+  « Site web + caisse » du mercredi accepte déjà « un email de lui approuvant ce menu ». Rien ne part sans l'appui de Bastien sur Envoyer.
+  Même bouton (« Voir et valider ») sur la tâche « Valider le lunch… » d'À faire.
+- `lunch-propose.json` (public, **jamais lu par la caisse**) : `{_commentaire, maj, dossier, du, au, semaine, entree, plats:[{type, nom} ×2], dessert}`.
+  La carte disparaît quand `lunch.json` va jusqu'à `au`, et dès le lundi de fin de semaine ; elle attend d'avoir lu `lunch.json`.
+- État « mail préparé / envoyé » sur le téléphone (`phx_besoin_envoye`, clé `lunch:<du>`, empreinte du menu : un menu modifié redemande l'accord).
+  Le changement dicté est gardé aussi (`phx_lunch_rep`, seulement pour le menu affiché) : il survit à un rechargement de l'appli.
+- **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** :
+  1. Lire le dernier mail « Dossier production Phoenix — … » (envoyé le lundi vers 7 h). Semaine à afficher = celle du **jeudi qui suit la date du
+     dossier**, jamais la deuxième (elle peut encore changer). Si ses dates **ou ses plats** diffèrent de `lunch-propose.json`, mettre le fichier à
+     jour mot pour mot (`maj` = date du dossier) par une PR ; fusion possible à tout moment.
+  2. Rattrapage : si Bastien (son adresse personnelle, ou la boîte du restaurant avec « Validation de Bastien depuis le QG ») a validé la semaine
+     en cours, **quelle que soit l'heure du mail**, et que `lunch.json` ne la porte pas après le passage du mercredi 10 h 23, mettre `lunch.json` à
+     jour avec ces plats et ses changements (structure inchangée) ; fusion seulement entre 23 h et 11 h ou le mercredi.
+- Limites : rien ne relance Bastien le mardi soir (tâche planifiée à créer, chantier mwp625lhho) ; le bandeau du site n'est mis à jour que par
+  l'agent du mercredi ; le QG ne sait pas si le mail est parti, il le demande.
+
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 
 - **Contrôle de la caisse** (pôles Finance et Salle & Caisse, inventaire) : 8 règles fixes (ticket encaissé deux fois, pas de Z,
