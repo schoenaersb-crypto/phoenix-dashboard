@@ -90,15 +90,14 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
      dossier**, jamais la deuxième (elle peut encore changer). Si ses dates **ou ses plats** diffèrent de `lunch-propose.json`, mettre le fichier à
      jour mot pour mot (`maj` = date du dossier) par une PR ; fusion possible à tout moment.
   2. Rattrapage : si Bastien (son adresse personnelle, ou la boîte du restaurant avec « Validation de Bastien depuis le QG » ou
-     « … depuis le mail ») a validé la semaine
-     en cours, **quelle que soit l'heure du mail**, et que `lunch.json` ne la porte pas après le passage du mercredi 10 h 23, mettre `lunch.json` à
+     « … depuis le mail », ou une réponse « je valide » dans le fil du dossier ou de notre mail) a validé la semaine
+     affichée (celle du jeudi qui suit le dossier), **quelle que soit l'heure du mail**, et que `lunch.json` ne la porte pas après le passage du mercredi 10 h 23, mettre `lunch.json` à
      jour avec ces plats et ses changements (structure inchangée) ; fusion seulement entre 23 h et 11 h ou le mercredi.
   3. **Dossier du lundi et relance du mardi par mail** (chantiers 21f63n7rup et mwp625lhho), après le point 1, à chaque passage du lundi et du mardi :
      - Chercher dans Gmail : une validation de la semaine affichée (mêmes règles qu'au point 2) → `--valide` ; un mail déjà envoyé à Bastien pour
        cette semaine, objet « Lunch à valider — <semaine> » → `--deja-dossier`, objet « À valider avant mercredi 10 h 23 — lunch <semaine> » → `--deja-relance`.
      - `--valide` seulement si l'accord est **postérieur au dernier dossier** et porte sur sa première semaine, avec les mêmes plats : un « je valide »
        donné pour la semaine d'avant, ou avant un menu modifié, ne compte pas. Une demande de changement de Bastien vaut accord avec ce changement.
-       Un « je valide » nu venu de la boîte du restaurant (sans mention) ne compte pas : la relance part, et le compte rendu le signale.
        Si les plats ont changé depuis notre mail, ne pas mettre `--deja-…` : le nouveau menu doit lui être soumis.
      - Passage commencé avant minuit et fini après : ajouter `--maintenant=<AAAA-MM-JJTHH:MM du début du passage>`.
      - Pas de dossier reçu le lundi : aucun mail, le dire dans le compte rendu.
