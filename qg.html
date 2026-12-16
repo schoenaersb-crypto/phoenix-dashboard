@@ -127,6 +127,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .tourn{border-color:#b9c6da;border-left-color:#3d4f6b}
 .tourn ol{margin:6px 0 0;padding:0 0 0 20px}
 .tourn li{margin:4px 0;overflow-wrap:anywhere}
+.note .btn[data-tvoir]{display:inline-block;min-height:44px;margin-left:4px}
+.tourn{scroll-margin-top:12px}
 .tourn a.btn{display:inline-flex;align-items:center;box-sizing:border-box}
 .rappel{background:#fff3d6;border:1px solid #ecd08f;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 16px Jost,sans-serif;text-align:center;letter-spacing:3px;margin-top:10px;-webkit-user-select:text;user-select:text}
@@ -2115,7 +2117,7 @@ document.addEventListener('input', function(e){ var t=e.target; if(t && t.datase
    de la mise à jour du fichier à la fin de sa semaine, rien le mercredi (fermé). Un reel qui montre un plat du lunch attend que ce plat soit
    dans lunch.json. L'agent Évolution du QG remplit « recu » quand une vidéo arrive dans le dossier Drive du reel : la carte disparaît.
    « C'est filmé » est une note gardée sur ce téléphone (phx_tournage). Rien n'est publié d'ici. */
-var TOURNAGE = [];
+var TOURNAGE = [], TOURN_CHOIX = '';  /* TOURN_CHOIX : reel ouvert par « Voir les plans » */
 function tournageListe(j){
   var txt=function(x){ return typeof x==='string' && !!x.trim(); }, vus={};
   if(!j || !dateOk(j.maj) || !Array.isArray(j.reels)) return [];
@@ -2139,30 +2141,41 @@ function tournageAttente(r, auj){
   if(!L) return 'lunch en caisse pas encore lu';
   var mots=norm([L.entree, L.dessert].concat((Array.isArray(L.plats)?L.plats:[]).map(function(x){ return x && x.nom; })).join(' ').replace(/œ/gi,'oe')).split(/[^a-z0-9]+/);
   var la=lunchFinCaisse(L)===r.lunch.au && r.lunch.mots.some(function(m){ m=norm(m.trim().replace(/œ/gi,'oe')); return mots.indexOf(m)>=0 || mots.indexOf(m+'s')>=0; });
-  return la ? '' : plat+' n\'est pas dans le lunch en caisse'+(lunchAValider() ? ' : à trancher dans « Lunch à valider », plus haut' : '');
+  return la ? '' : plat+' n\'est pas dans le lunch en caisse'+tournageLunch();
+}
+function tournageLunch(){
+  var A=lunchAValider(); if(!A) return '';
+  var e=besoinEnvoyes()[A.k];
+  return e && e.q===A.q && e.etat==='envoye' ? ' : ton accord est envoyé, mise en caisse attendue' : ' : à trancher dans « Lunch à valider », plus haut';
 }
 function tournageLien(r, classe, texte){
   return /^https:\/\/drive\.google\.com\/[\w\/?=&.-]+$/.test(r.dossier||'') ? '<a class="btn '+classe+' mini" href="'+esc(r.dossier)+'" target="_blank" rel="noopener">'+texte+'</a>' : '';
 }
-function tournageQuand(r, auj){ return (r.jour<auj ? 'publication prévue le ' : 'publication prévue ')+dateCourte(r.jour)+(r.heure?' à '+r.heure:''); }
+function tournagePasse(r, auj){
+  if(r.jour!==auj) return r.jour<auj;
+  var d=new Date(), m=String(r.heure||'').match(/^(\d{1,2})\s*h\s*(\d{2})?$/);
+  return d.getHours()<5 || (!!m && d.getHours()*60+d.getMinutes()>=+m[1]*60+(+m[2]||0));  /* avant 5 h : la journée de service est finie */
+}
+function tournageQuand(r, auj){ return 'publication '+(tournagePasse(r, auj)?'qui était ':'')+'prévue '+dateCourte(r.jour)+(r.heure?' à '+r.heure:''); }
 function blocTournage(){
   var auj=aujourdhui(); if(!ADMIN || !TOURNAGE.length || estMercredi(auj)) return '';
-  var L=TOURNAGE.filter(function(r){ return auj<=r.fin; }); if(!L.length) return '';
-  var F=tournageFilmes(), filmes=L.filter(function(r){ return dateOk(F[r.id]); }), reste=L.filter(function(r){ return !dateOk(F[r.id]); });
+  var F=tournageFilmes();
+  var L=TOURNAGE.filter(function(r){ return auj<=(dateOk(F[r.id]) ? jourPlus(r.fin,14) : r.fin); }); if(!L.length) return '';  /* filmé mais pas déposé : rappelé 14 jours de plus */
+  var filmes=L.filter(function(r){ return dateOk(F[r.id]); }), reste=L.filter(function(r){ return !dateOk(F[r.id]); });
   var prets=reste.filter(function(r){ return !tournageAttente(r, auj); });
-  var un=prets.filter(function(r){ return r.jour>=auj; })[0] || prets[0] || null;
+  var un=prets.filter(function(r){ return r.id===TOURN_CHOIX; })[0] || prets.filter(function(r){ return r.jour>=auj; })[0] || prets[0] || null;
   var h='<h4>Reel à filmer</h4>';
-  if(un) h+='<div class="besoin tourn" id="tourn"><b>🎬 '+esc(un.titre)+'</b><small>'+esc(tournageQuand(un, auj))+(un.jour<auj?' — pas encore filmé, encore possible jusqu\'au '+esc(dateCourte(un.fin)):'')+' · rien n\'est publié sans ton accord</small>'
+  if(un) h+='<div class="besoin tourn" id="tourn"><b>🎬 '+esc(un.titre)+'</b><small>'+esc(tournageQuand(un, auj))+(tournagePasse(un, auj)?' — pas encore filmé, encore possible jusqu\'au '+esc(dateCourte(un.fin)):'')+' · rien n\'est publié sans ton accord</small>'
     +'<ol>'+un.plans.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join('')+'</ol>'
     +(typeof un.note==='string' && un.note.trim() ? '<small>⚠️ '+esc(un.note)+'</small>' : '')
     +'<div class="btns">'+tournageLien(un,'p','📤 Déposer la vidéo')+'<button class="btn s mini" data-tfilme="'+esc(un.id)+'">✓ C\'est filmé</button></div>'
-    +'<small>Le bouton ouvre le dossier du reel dans Drive (avec ton compte Google personnel) : +, puis Importer. La carte se ferme au passage suivant de l\'agent, 13 h 17 ou 23 h 17.</small></div>';
+    +'<small>Le bouton ouvre le dossier du reel dans Drive (avec ton compte Google personnel) : +, puis Importer. Dépose tous les plans d\'un coup : dès qu\'une vidéo y est, l\'agent ferme la carte à son passage (13 h 17 ou 23 h 17).</small></div>';
   filmes.forEach(function(r){
     h+='<div class="besoin tourn"><b>✓ Filmé le '+esc(dateCourte(F[r.id]))+' : '+esc(r.titre)+'</b><small>Vidéo pas encore vue dans Drive. Déjà déposée ? L\'agent vérifie à 13 h 17 et 23 h 17.</small>'
       +'<div class="btns">'+tournageLien(r,'p','📤 Déposer la vidéo')+'<button class="btn s mini" data-tannule="'+esc(r.id)+'">Pas filmé</button></div></div>';
   });
   reste.forEach(function(r){ if(r===un) return; var a=tournageAttente(r, auj);
-    h+='<p class="note">'+(a?'En attente':'Ensuite')+' : « '+esc(r.titre)+' », '+esc(tournageQuand(r, auj))+(a?' — '+esc(a):'')+'.</p>'; });
+    h+='<p class="note">'+(a?'En attente':'Ensuite')+' : « '+esc(r.titre)+' », '+esc(tournageQuand(r, auj))+(a?' — '+esc(a)+'.':'. <button class="btn s mini" data-tvoir="'+esc(r.id)+'">Voir les plans</button>')+'</p>'; });
   return h;
 }
 
@@ -2202,6 +2215,10 @@ document.getElementById('p-journee').addEventListener('click', function(e){
   var tf=e.target.closest('[data-tfilme],[data-tannule]'); if(tf){
     var oui=tf.dataset.tfilme!=null; tournageNote(oui ? tf.dataset.tfilme : tf.dataset.tannule, oui);
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee(); return;
+  }
+  var tv=e.target.closest('[data-tvoir]'); if(tv){
+    TOURN_CHOIX=tv.dataset.tvoir; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee();
+    var tc=document.getElementById('tourn'); if(tc) tc.scrollIntoView({block:'start'}); return;
   }
   var lv=e.target.closest('[data-lval]'), lo=e.target.closest('[data-lok],[data-lko]');
   if((lv || lo) && LUNCH_VU){

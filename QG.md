@@ -129,7 +129,7 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 
 - **Journée ▸ Reel à filmer** (après « J'ai besoin de toi », si le QG est relié ; rien le mercredi) : un reel en entier (plans mot pour mot),
   les autres en une ligne. Montré : le premier non filmé, non reçu, dont la **publication prévue** (`jour`) n'est pas passée ; sinon le plus ancien
-  en retard, jusqu'à `fin`. Boutons : **Déposer la vidéo** (dossier Drive du reel) et **C'est filmé** (note sur le téléphone, `phx_tournage`, annulable).
+  en retard, jusqu'à `fin` ; **Voir les plans** ouvre un autre reel. Un reel filmé mais pas déposé est rappelé jusqu'à `fin` + 14 jours. Boutons : **Déposer la vidéo** (dossier Drive du reel) et **C'est filmé** (note sur le téléphone, `phx_tournage`, annulable).
 - Reel qui montre un plat du lunch (`lunch:{au, mots, plat}`) : « En attente » tant que `lunch.json` ne finit pas à `au` ou ne contient aucun des
   `mots` (mot entier, singulier accepté au pluriel), et le dimanche (pas de lunch).
 - `tournage.json` (public, **jamais lu par la caisse**, fusion à toute heure) : `{_commentaire, maj, reels:[{id, pack, titre, jour, heure, fin, note?, lunch?, plans:[…],
@@ -139,10 +139,10 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
      posée à la racine de « Phoenix Studio – Rushes » : la rattacher seulement si son nom le dit, sinon ne rien cocher et le signaler dans le compte rendu.
   2. Lundi (ou dès qu'un nouveau mail « Phoenix Studio — Pack reels semaine du … » est arrivé) : créer dans « Phoenix Studio – Rushes » un sous-dossier
      par reel (« Reel JJ-MM - titre »), **ajouter** les reels du pack (titre, plans et consignes mot pour mot), garder ceux du pack en cours
-     jusqu'à leur `fin`, retirer ceux dont `fin` est passée ou qui ont `recu` depuis plus de 7 jours. `maj` = date du jour.
+     sans `recu` jusqu'à `fin` + 14 jours (filmés, peut-être pas déposés), retirer ensuite, et ceux qui ont `recu` depuis plus de 7 jours. `maj` = date du jour.
   3. Vérifier que le dossier Rushes n'est partagé avec personne : les liens sont publics, pas le contenu. S'il est partagé par lien, le signaler à Bastien.
   4. Tout passe par une PR ; pas de PR si rien ne change.
-- Limites : la fermeture suit les passages de l'agent (jusqu'à 14 h d'attente) ; seul le compte Google de Bastien ouvre les dossiers ; le premier clip
+- Limites : la fermeture suit les passages de l'agent et la fusion de sa PR (jusqu'à 14 h d'attente) ; seul le compte Google de Bastien ouvre les dossiers ; le premier clip
   suffit à compter le reel comme reçu ; le dépôt depuis l'app installée n'a pas été essayé sur le téléphone de Bastien.
 
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
