@@ -125,6 +125,26 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   l'agent du mercredi ; une validation reçue le jeudi n'est en caisse que vers 23 h 17, donc pour le vendredi ; la consigne de l'agent du mercredi
   ne dit pas que nos mails ne valent pas accord (c'est écrit dans le mail lui-même) ; le QG ne sait pas si le mail est parti, il le demande.
 
+## Reel à filmer : `tournage.json` (chantier hp1f0u69hw)
+
+- **Journée ▸ Reel à filmer** (après « J'ai besoin de toi », si le QG est relié ; rien le mercredi) : un reel en entier (plans mot pour mot),
+  les autres en une ligne. Montré : le premier non filmé, non reçu, dont la **publication prévue** (`jour`) n'est pas passée ; sinon le plus ancien
+  en retard, jusqu'à `fin`. Boutons : **Déposer la vidéo** (dossier Drive du reel) et **C'est filmé** (note sur le téléphone, `phx_tournage`, annulable).
+- Reel qui montre un plat du lunch (`lunch:{au, mots, plat}`) : « En attente » tant que `lunch.json` ne finit pas à `au` ou ne contient aucun des
+  `mots` (mot entier, singulier accepté au pluriel), et le dimanche (pas de lunch).
+- `tournage.json` (public, **jamais lu par la caisse**, fusion à toute heure) : `{_commentaire, maj, reels:[{id, pack, titre, jour, heure, fin, note?, lunch?, plans:[…],
+  dossier, recu}]}`. `id` = `<jour>-<n>`, **jamais réutilisé**. Ni légendes, ni chiffres Instagram, ni prix d'achat, ni nom d'une personne.
+- **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** :
+  1. Pour chaque reel sans `recu`, lire son dossier Drive (`dossier`) : au moins une vidéo dedans → `recu` = date du dépôt (heure de Madrid). Une vidéo
+     posée à la racine de « Phoenix Studio – Rushes » : la rattacher seulement si son nom le dit, sinon ne rien cocher et le signaler dans le compte rendu.
+  2. Lundi (ou dès qu'un nouveau mail « Phoenix Studio — Pack reels semaine du … » est arrivé) : créer dans « Phoenix Studio – Rushes » un sous-dossier
+     par reel (« Reel JJ-MM - titre »), **ajouter** les reels du pack (titre, plans et consignes mot pour mot), garder ceux du pack en cours
+     jusqu'à leur `fin`, retirer ceux dont `fin` est passée ou qui ont `recu` depuis plus de 7 jours. `maj` = date du jour.
+  3. Vérifier que le dossier Rushes n'est partagé avec personne : les liens sont publics, pas le contenu. S'il est partagé par lien, le signaler à Bastien.
+  4. Tout passe par une PR ; pas de PR si rien ne change.
+- Limites : la fermeture suit les passages de l'agent (jusqu'à 14 h d'attente) ; seul le compte Google de Bastien ouvre les dossiers ; le premier clip
+  suffit à compter le reel comme reçu ; le dépôt depuis l'app installée n'a pas été essayé sur le téléphone de Bastien.
+
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 
 - **Contrôle de la caisse** (pôles Finance et Salle & Caisse, inventaire) : 8 règles fixes (ticket encaissé deux fois, pas de Z,
