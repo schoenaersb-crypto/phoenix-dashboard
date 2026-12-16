@@ -55,7 +55,8 @@ const H = 'Formule lunch du 17 au 22 décembre (17,90 €) : ', M4 = MEME.split(
 const avec = (i, x) => H + M4.map((y, j) => j === i ? x : y).join(' · ');
 v('mots courts et œ : bar ou bœuf ≠ lotte ou caille', e(S(avec(1, 'Bar, patate douce'))) === 'ecart' && e(S(avec(2, 'Bœuf, patate douce'))) === 'ecart');
 v('plat qui convient aux deux (garniture seule) → pas « même »', e(S(H + M4[0] + ' · patate douce · patate douce · ' + M4[3])) === 'ecart');
-v('le site parle de lunch sans qu’on sache le lire → illisible, jamais « aucun lunch »', ['Lunch du 17 au 22 décembre : croquettes · crémeux · crumble', 'Menu lunch du 17 au 22 décembre : ' + CROQ, H.replace(' : ', ' — ') + CROQ, 'Pas de lunch le 24 : merci', H + 'pas de lunch cette semaine, complet', 'Formule lunch du 17/12 au 22/12 : ' + CROQ, 'Formule lunch 17-22 décembre : ' + CROQ].every(t => e(S(t)) === 'illisible') && e({ actif: true, annonces: [{ texte: { es: 'Fórmula lunch: x' } }] }) === 'illisible');
+v('le site parle de lunch sans qu’on sache le lire → illisible, jamais « aucun lunch »', ['Lunch du 17 au 22 décembre : croquettes · crémeux · crumble', 'Menu lunch du 17 au 22 décembre : ' + CROQ, H.replace(' : ', ' — ') + CROQ, 'Formule du midi du 17 au 22 décembre : ' + CROQ, 'Pas de lunch le 24 : merci', H + 'pas de lunch cette semaine, complet', 'Formule lunch du 17/12 au 22/12 : ' + CROQ, 'Formule lunch 17-22 décembre : ' + CROQ].every(t => e(S(t)) === 'illisible') && e({ actif: true, annonces: [{ texte: { es: 'Fórmula lunch: x' } }] }) === 'illisible');
+v('une annonce illisible à côté du même menu → on ne conclut pas', e(S('Menu lunch : homard', H + MEME)) === 'illisible');
 v('jours de la semaine dans la date → écart vu', e(S(f('du jeudi 17 au mardi 22 décembre'))) === 'ecart');
 const N = Object.assign({}, V, { du: '2026-12-31', au: '2027-01-05', semaine: 'du 31 décembre 2026 au 5 janvier 2027' });
 v('passage d’année sans année écrite → écart', e(S(f('du 31 décembre au 5 janvier')), N) === 'ecart' && e(S(f('du 24 au 29 décembre')), N) === 'autre-semaine');
@@ -77,9 +78,11 @@ v('validé ou en caisse : silence, mais écart signalé', [q('2026-12-15T13:17',
 v('mercredi : silence', !q('2026-12-16T13:17').envoyer);
 const phrase = s => decider(V, L, '2026-12-15T13:17', { site: s }).html;
 v('site non lu → on ne dit rien de faux sur lui', /n’a pas pu être vérifié/.test(phrase(null)) && !/le site et la caisse gardent/.test(phrase(null)));
-v('site sans lunch, ou déjà à jour', /n’affiche aucun lunch/.test(phrase(S('x'))) && /affiche déjà ce menu/.test(phrase(S('Formule lunch du 17 au 22 décembre : ' + MEME))));
+v('site sans lunch, ou déjà à jour', /Aucun lunch repéré/.test(phrase(S('x'))) && /affiche déjà ce menu/.test(phrase(S('Formule lunch du 17 au 22 décembre : ' + MEME))));
 v('texte du site échappé', decider(V, L, '2026-12-15T13:17', { site: S(f('du 17 au 22 décembre') + ' <b>&') }).html.includes('&lt;b&gt;&amp;'));
 const tous = [phrase(null), r.html, q('2026-12-14T13:17').html, decider(V, L, '2026-12-14T13:17', {}).html];
 v('boutons lisibles sans fond : aucun fond, aucun texte blanc, bordure et soulignement', tous.every(h => !/background/.test(h) && !/color:#fff/i.test(h) && [...h.matchAll(/<a [^>]+>/g)].every(x => /color:#5c4310/.test(x[0]) && /border:2px solid/.test(x[0]) && /underline/.test(x[0]))));
 v('aucune adresse personnelle (tous les mails)', tous.every(h => (decodeURIComponent(h).match(/[\w.]+@[\w.]+/g) || []).every(x => x === 'brasseriephoenixrestaurant@gmail.com')));
+const doc = fs.readFileSync(path.join(__dirname, '..', 'QG.md'), 'utf8');
+v('QG.md cite les objets et réponses exacts des mails', [r.objet.replace(V.semaine, '<semaine>'), gs.o.replace(V.semaine, '<semaine>'), 'je prends le menu du dossier'].every(x => doc.includes(x)) && /je prends le menu du dossier/.test(r.html));
 console.log(ok + '/' + (ok + ko) + (ko ? ' ÉCHEC' : ' vert')); process.exit(ko ? 1 : 0);

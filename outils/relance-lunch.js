@@ -42,7 +42,7 @@ function lireSite(brut, p) {
   if (j.actif === false) return { etat: 'absent' };
   const vus = [];
   for (const a of j.annonces) {
-    if (!a || a.actif === false || !/lunch/i.test(JSON.stringify(a.texte || ''))) continue;
+    if (!a || a.actif === false || !/lunch|formule du midi|menu du jour|d[ée]jeuner|almuerzo/i.test(JSON.stringify(a.texte || ''))) continue;
     const texte = a.texte && typeof a.texte.fr === 'string' ? a.texte.fr.trim() : '';
     const m = /formule\s+lunch([^:]*):\s*(.+)$/is.exec(texte), plats = m ? m[2].split('·').map(x => x.trim()).filter(Boolean) : [], q = p.plats;
     if (plats.length < 3) { vus.push({ etat: 'illisible' }); continue; }
@@ -57,7 +57,7 @@ function lireSite(brut, p) {
     const etat = !essais.length ? (pareil ? 'meme' : 'sans-date') : !touche ? 'autre-semaine' : pareil && exacte ? 'meme' : 'ecart';
     vus.push({ etat, texte, plats });
   }
-  for (const e of ['ecart', 'meme', 'illisible', 'sans-date', 'autre-semaine']) { const v = vus.find(x => x.etat === e); if (v) return v; }
+  for (const e of ['ecart', 'illisible', 'meme', 'sans-date', 'autre-semaine']) { const v = vus.find(x => x.etat === e); if (v) return v; }
   return { etat: 'absent' };
 }
 
@@ -100,7 +100,7 @@ const validation = (p, plus) => ecrire('Je valide le lunch ' + p.semaine + ' —
 // Ce qui se passe sans réponse : le site n'est cité que si on l'a vraiment lu
 const SANS_REPONSE = {
   meme: 'Le site affiche déjà ce menu. Sans réponse, la caisse garde le lunch actuel.',
-  absent: 'Le site n’affiche aucun lunch. Sans réponse, la caisse garde le lunch actuel.',
+  absent: 'Aucun lunch repéré sur le site. Sans réponse, la caisse garde le lunch actuel.',
   'autre-semaine': 'Sans réponse, le site et la caisse gardent le lunch actuel.',
   'sans-date': 'Sans réponse, le site et la caisse gardent le lunch qu’ils affichent aujourd’hui.',
   illisible: 'Sans réponse, la caisse garde le lunch actuel. Le site n’a pas pu être vérifié.',
