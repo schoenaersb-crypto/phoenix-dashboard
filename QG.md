@@ -138,7 +138,7 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   1. Pour chaque reel sans `recu`, lire son dossier Drive (`dossier`) : au moins une vidéo dedans → `recu` = date du dépôt (heure de Madrid). Une vidéo
      posée à la racine de « Phoenix Studio – Rushes » : la rattacher seulement si son nom le dit, sinon ne rien cocher et le signaler dans le compte rendu.
   2. Lundi (ou dès qu'un nouveau mail « Phoenix Studio — Pack reels semaine du … » est arrivé) : créer dans « Phoenix Studio – Rushes » un sous-dossier
-     par reel (« Reel JJ-MM - titre »), **ajouter** les reels du pack (titre, plans et consignes mot pour mot), garder ceux du pack en cours
+     par reel (« Reel JJ-MM - titre »), **ajouter** les reels du pack (titre et plans mot pour mot, consignes résumées), garder ceux du pack en cours
      sans `recu` jusqu'à `fin` + 14 jours (filmés, peut-être pas déposés), retirer ensuite, et ceux qui ont `recu` depuis plus de 7 jours. `maj` = date du jour.
   3. Vérifier que le dossier Rushes n'est partagé avec personne : les liens sont publics, pas le contenu. S'il est partagé par lien, le signaler à Bastien.
   4. Tout passe par une PR ; pas de PR si rien ne change.

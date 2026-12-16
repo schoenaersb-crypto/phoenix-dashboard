@@ -2117,7 +2117,7 @@ document.addEventListener('input', function(e){ var t=e.target; if(t && t.datase
    de la mise à jour du fichier à la fin de sa semaine, rien le mercredi (fermé). Un reel qui montre un plat du lunch attend que ce plat soit
    dans lunch.json. L'agent Évolution du QG remplit « recu » quand une vidéo arrive dans le dossier Drive du reel : la carte disparaît.
    « C'est filmé » est une note gardée sur ce téléphone (phx_tournage). Rien n'est publié d'ici. */
-var TOURNAGE = [], TOURN_CHOIX = '';  /* TOURN_CHOIX : reel ouvert par « Voir les plans » */
+var TOURNAGE = [], TOURN_CHOIX = '';  /* TOURN_CHOIX : jour + reel ouvert par « Voir les plans », oublié le lendemain */
 function tournageListe(j){
   var txt=function(x){ return typeof x==='string' && !!x.trim(); }, vus={};
   if(!j || !dateOk(j.maj) || !Array.isArray(j.reels)) return [];
@@ -2163,7 +2163,7 @@ function blocTournage(){
   var L=TOURNAGE.filter(function(r){ return auj<=(dateOk(F[r.id]) ? jourPlus(r.fin,14) : r.fin); }); if(!L.length) return '';  /* filmé mais pas déposé : rappelé 14 jours de plus */
   var filmes=L.filter(function(r){ return dateOk(F[r.id]); }), reste=L.filter(function(r){ return !dateOk(F[r.id]); });
   var prets=reste.filter(function(r){ return !tournageAttente(r, auj); });
-  var un=prets.filter(function(r){ return r.id===TOURN_CHOIX; })[0] || prets.filter(function(r){ return r.jour>=auj; })[0] || prets[0] || null;
+  var un=prets.filter(function(r){ return auj+':'+r.id===TOURN_CHOIX; })[0] || prets.filter(function(r){ return r.jour>=auj; })[0] || prets[0] || null;
   var h='<h4>Reel à filmer</h4>';
   if(un) h+='<div class="besoin tourn" id="tourn"><b>🎬 '+esc(un.titre)+'</b><small>'+esc(tournageQuand(un, auj))+(tournagePasse(un, auj)?' — pas encore filmé, encore possible jusqu\'au '+esc(dateCourte(un.fin)):'')+' · rien n\'est publié sans ton accord</small>'
     +'<ol>'+un.plans.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join('')+'</ol>'
@@ -2217,7 +2217,7 @@ document.getElementById('p-journee').addEventListener('click', function(e){
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee(); return;
   }
   var tv=e.target.closest('[data-tvoir]'); if(tv){
-    TOURN_CHOIX=tv.dataset.tvoir; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee();
+    TOURN_CHOIX=aujourdhui()+':'+tv.dataset.tvoir; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee();
     var tc=document.getElementById('tourn'); if(tc) tc.scrollIntoView({block:'start'}); return;
   }
   var lv=e.target.closest('[data-lval]'), lo=e.target.closest('[data-lok],[data-lko]');
