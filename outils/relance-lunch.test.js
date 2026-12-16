@@ -1,6 +1,6 @@
 // node outils/relance-lunch.test.js — aucun réseau, aucun envoi
 'use strict';
-const { decider, maintenantMadrid, semaineDates } = require('./relance-lunch.js');
+const { decider, lireSite, maintenantMadrid, semaineDates } = require('./relance-lunch.js');
 let ok = 0, ko = 0; const v = (n, c) => { c ? ok++ : ko++; if (!c) console.log('✗', n); };
 const P = { du: '2026-12-17', au: '2026-12-22', semaine: 'du 17 au 22 décembre 2026', entree: 'Entrée <A> & B', plats: [{ type: 'Poisson', nom: 'Poisson X' }, { type: 'Viande', nom: 'Viande Y' }], dessert: 'Dessert Z' };
 const L = { semaine: 'du 10 au 15 décembre 2026' };
@@ -30,11 +30,50 @@ v('proposition incomplète → pas de mail', !d('2026-12-15T13:17', {}, Object.a
 v('semaine et dates discordantes → pas de mail', !d('2026-12-15T13:17', {}, Object.assign({}, P, { semaine: 'du 24 au 29 décembre 2026' })).envoyer && !d('2026-12-15T13:17', {}, Object.assign({}, P, { au: '2026-12-29' })).envoyer);
 v('1er = 1, mois et année facultatifs au début', JSON.stringify(semaineDates('du 26 novembre au 1er décembre 2026')) === JSON.stringify(semaineDates('du 26 novembre 2026 au 1 décembre 2026')) && semaineDates('du 31 décembre au 5 janvier 2027').du === '2026-12-31');
 v('texte incomplet → aucune date devinée', semaineDates('du 3 au 8') === null && semaineDates('du 3 au 8 brumaire 2026') === null && semaineDates('') === null);
-const cp = require('child_process'), lance = x => cp.spawnSync(process.execPath, [require('path').join(__dirname, 'relance-lunch.js'), x]).status;
+const cp = require('child_process'), fs = require('fs'), path = require('path'), tmp = path.join(fs.mkdtempSync(path.join(require('os').tmpdir(), 'lunch-')), 'annonces.json');
+fs.writeFileSync(tmp, '{"actif":true,"annonces":[]}');
+const lance = x => cp.spawnSync(process.execPath, [path.join(__dirname, 'relance-lunch.js'), '--site=' + tmp, x]).status;   // --site : jamais de réseau
 v('option mal écrite ou date illisible → erreur', lance('--deja-relances') === 2 && lance('--maintenant=demain') === 2 && lance('--deja-relance') === 0);
 const A = Object.assign({}, P, { du: '2026-12-31', au: '2027-01-05', semaine: 'du 31 décembre 2026 au 5 janvier 2027' });
 v('passage d’année', d('2026-12-29T13:17', {}, A).envoyer);
 v('heure de Madrid (23 h 30 Z = lendemain)', maintenantMadrid(new Date('2026-12-14T23:30:00Z')) === '2026-12-15T00:30' && maintenantMadrid(new Date('2026-07-13T22:10:00Z')) === '2026-07-14T00:10');
 const vrai = require('../lunch-propose.json'); const veille = new Date(Date.parse(vrai.du + 'T12:00:00Z') - 2 * 864e5).toISOString().slice(0, 10);
 const rv = decider(vrai, { semaine: 'autre' }, veille + 'T13:17'); v('vrai lunch-propose.json lisible', rv.envoyer && rv.html.includes('Dessert'));
+// --- corrections du 16/12 (PR #48) : bouton lisible sans fond, site comparé au dossier ---
+const V = { du: '2026-12-17', au: '2026-12-22', semaine: 'du 17 au 22 décembre 2026', entree: "raviole ouverte de pâte fraîche au persil, champignons des bois poêlés", plats: [{ type: 'Poisson', nom: "médaillons de lotte de Santa Pola rôtis, patate douce en trois textures" }, { type: 'Viande', nom: "caille désossée rôtie, patate douce en trois textures" }], dessert: "ganache montée au chocolat noir, glace à l'huile d'olive" };
+const CROQ = 'croquettes champignons et manchego · crémeux de céleri, champignons, brocoli et chorizo · crumble pommes-framboises';
+const S = (...t) => ({ actif: true, annonces: t.map(fr => ({ ton: 'info', texte: { fr } })) });
+const REEL = S('Noël et Nouvel An : nous sommes complets.', 'Formule lunch du 17 au 22 décembre (17,90 €) : ' + CROQ, 'Tous les mardis soir : DJ Kavari');   // bandeau réel du 16/12
+const e = (s, p) => lireSite(s, p || V).etat, f = t => 'Formule lunch ' + t + ' (17,90 €) : ' + CROQ, MEME = 'Raviole aux champignons · Lotte, patate douce · Caille rôtie · Ganache chocolat noir'.replace('Raviole aux', 'Raviole ouverte,');
+v('bandeau réel du 16/12 → écart', e(REEL) === 'ecart' && e(JSON.stringify(REEL)) === 'ecart');
+v('même menu raccourci → même', e(S('Formule lunch du 17 au 22 décembre (17,90 €) : ' + MEME)) === 'meme' && e(S('Formule lunch de la semaine (17,90 €) : ' + MEME)) === 'meme');
+v('un seul plat différent → écart', e(S('Formule lunch du 17 au 22 décembre : ' + MEME.replace('Caille', 'Canard'))) === 'ecart');
+v('semaine passée → autre semaine', e(S(f('du 10 au 15 décembre'))) === 'autre-semaine');
+v('sans date → semaine inconnue, jamais un écart', e(S(f('de la semaine'))) === 'sans-date');
+v('semaine qui chevauche → écart', e(S(f('du 19 au 22 décembre'))) === 'ecart');
+const N = Object.assign({}, V, { du: '2026-12-31', au: '2027-01-05', semaine: 'du 31 décembre 2026 au 5 janvier 2027' });
+v('passage d’année sans année écrite → écart', e(S(f('du 31 décembre au 5 janvier')), N) === 'ecart' && e(S(f('du 24 au 29 décembre')), N) === 'autre-semaine');
+v('ni lunch, ni actif, ni lisible', e(S('Pas de lunch le 24 : merci')) === 'absent' && e(Object.assign({}, REEL, { actif: false })) === 'absent' && e(null) === 'illisible' && e('<html>') === 'illisible' && e('{}') === 'illisible');
+const q = (m, o, l) => decider(V, l || L, m, Object.assign({ site: REEL }, o));
+r = q('2026-12-15T23:17'); const liens = [...r.html.matchAll(/href="([^"]+)"/g)].map(x => new URL(x[1].replace(/&amp;/g, '&')));
+v('mardi, écart → question, pas une demande d’accord', r.envoyer && r.type === 'ecart' && !r.joindre && /lequel garder/.test(r.objet) && !/attend ton accord|réponds « je valide »/.test(r.html));
+v('les deux menus en entier', r.html.includes(CROQ) && [V.entree, V.plats[0].nom, V.plats[1].nom, V.dessert].every(x => r.html.includes(x)));
+v('deux liens vers la boîte du restaurant', liens.length === 2 && liens.every(u => u.protocol === 'mailto:' && u.pathname === 'brasseriephoenixrestaurant@gmail.com'));
+const [gs, gd] = liens.map(u => ({ o: u.searchParams.get('subject'), b: u.searchParams.get('body') }));
+v('garder le site : ne ressemble pas à une validation du dossier', !/je valide|Dossier production/i.test(gs.o) && !/je valide/i.test(gs.b) && gs.b.includes(CROQ) && !gs.b.includes(V.plats[0].nom));
+v('garder le site : plat manquant demandé, jamais complété', /Plat qui manque/.test(gs.b) && /ajoute ce qui manque/.test(r.html));
+v('prendre le dossier : validation habituelle + remplace le site', gd.o === 'Je valide le lunch du 17 au 22 décembre 2026 — Dossier production Phoenix' && /remplace le menu affiché sur le site/.test(gd.b) && /Validation de Bastien depuis le mail$/.test(gd.b));
+v('écart : phrase « sans réponse » vraie', /le site garde son menu et la caisse celui de la semaine du 10\/12 au 15\/12/.test(r.html) && /ne vaut pas validation/.test(r.html));
+v('question posée même si dossier ou relance sont partis', q('2026-12-14T23:17', { dejaDossier: true }).type === 'ecart' && q('2026-12-15T23:17', { dejaRelance: true }).type === 'ecart');
+v('lundi : PDF joint à la question, une seule fois', q('2026-12-14T13:17').joindre === true && /pièce jointe/.test(q('2026-12-14T13:17').html) && q('2026-12-14T23:17', { dejaDossier: true }).joindre === false);
+v('question déjà posée → silence, jamais le mail habituel', !q('2026-12-14T23:17', { dejaEcart: true }).envoyer && !q('2026-12-15T23:17', { dejaEcart: true }).envoyer);
+v('validé ou en caisse : silence, mais écart signalé', [q('2026-12-15T13:17', { valide: true }), q('2026-12-15T13:17', {}, { semaine: V.semaine })].every(x => !x.envoyer && /ATTENTION/.test(x.raison)));
+v('mercredi : silence', !q('2026-12-16T13:17').envoyer);
+const phrase = s => decider(V, L, '2026-12-15T13:17', { site: s }).html;
+v('site non lu → on ne dit rien de faux sur lui', /n’a pas pu être vérifié/.test(phrase(null)) && !/le site et la caisse gardent/.test(phrase(null)));
+v('site sans lunch, ou déjà à jour', /n’affiche aucun lunch/.test(phrase(S('x'))) && /affiche déjà ce menu/.test(phrase(S('Formule lunch du 17 au 22 décembre : ' + MEME))));
+v('texte du site échappé', decider(V, L, '2026-12-15T13:17', { site: S(f('du 17 au 22 décembre') + ' <b>&') }).html.includes('&lt;b&gt;&amp;'));
+const tous = [phrase(null), r.html, q('2026-12-14T13:17').html, decider(V, L, '2026-12-14T13:17', {}).html];
+v('boutons lisibles sans fond : aucun fond, aucun texte blanc, bordure et soulignement', tous.every(h => !/background/.test(h) && !/color:#fff/i.test(h) && [...h.matchAll(/<a [^>]+>/g)].every(x => /color:#5c4310/.test(x[0]) && /border:2px solid/.test(x[0]) && /underline/.test(x[0]))));
+v('aucune adresse personnelle (tous les mails)', tous.every(h => (decodeURIComponent(h).match(/[\w.]+@[\w.]+/g) || []).every(x => x === 'brasseriephoenixrestaurant@gmail.com')));
 console.log(ok + '/' + (ok + ko) + (ko ? ' ÉCHEC' : ' vert')); process.exit(ko ? 1 : 0);

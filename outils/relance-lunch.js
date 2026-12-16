@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // Lunch à valider : décide s'il faut écrire à Bastien aujourd'hui et prépare le mail (chantiers 21f63n7rup et mwp625lhho).
-// Lecture seule : lit lunch-propose.json et lunch.json, n'envoie rien. L'agent Évolution du QG envoie le mail (voir QG.md).
-//   node outils/relance-lunch.js [--valide] [--deja-dossier] [--deja-relance] [--maintenant=AAAA-MM-JJTHH:MM]
-// Heure = heure de Madrid. Sortie : {envoyer, type: 'dossier'|'relance'|null, raison, objet, html}
+// Lecture seule : lit lunch-propose.json, lunch.json et le bandeau publié du site, n'envoie rien. L'agent Évolution du QG envoie le mail (voir QG.md).
+//   node outils/relance-lunch.js [--valide] [--deja-dossier] [--deja-relance] [--deja-ecart] [--site=annonces.json] [--maintenant=AAAA-MM-JJTHH:MM]
+// Heure = heure de Madrid. Sortie : {envoyer, type: 'dossier'|'relance'|'ecart'|null, raison, site, joindre, objet, html}
+// --site=<fichier> : lire ce fichier au lieu du site en ligne (tests).
 'use strict';
+const SITE = 'https://schoenaersb-crypto.github.io/brasserie-phoenix-site/data/annonces.json';
 const fs = require('fs'), path = require('path');
 const BOITE = 'brasseriephoenixrestaurant@gmail.com';
 
@@ -25,9 +27,39 @@ function semaineDates(t) {
   return { du: j(a1, m1, m[1]), au: j(a2, m2, m[4]) };
 }
 
+// Mots qui comptent, sans accents ni pluriel : « Croquettes champignons et manchego » → croquette, champignon, manchego
+const mots = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length > 3).map(x => x.replace(/[sx]$/, ''));
+// Un plat du bandeau (souvent raccourci) est le même si TOUS ses mots sont dans le plat proposé
+const memePlat = (site, propose) => { const a = mots(site), b = mots(propose); return a.length > 0 && a.every(x => b.includes(x)); };
+
+// Lit le bandeau du site (annonces.json) et le compare à la proposition. Au moindre doute on ne suppose rien.
+//   meme : même menu · ecart : autre menu pour des jours de la même semaine · autre-semaine · sans-date : semaine inconnue · absent · illisible
+function lireSite(brut, p) {
+  let j; try { j = typeof brut === 'string' ? JSON.parse(brut) : brut; } catch (e) { j = null; }
+  if (!j || typeof j !== 'object' || !Array.isArray(j.annonces)) return { etat: 'illisible' };
+  if (j.actif === false) return { etat: 'absent' };
+  const vus = [];
+  for (const a of j.annonces) {
+    const texte = a && a.actif !== false && a.texte && typeof a.texte.fr === 'string' ? a.texte.fr.trim() : '';
+    const m = /formule\s+lunch([^:]*):\s*(.+)$/is.exec(texte);
+    if (!m) continue;
+    const plats = m[2].split('·').map(x => x.trim()).filter(Boolean), q = p.plats;
+    const pareil = plats.length === 4 && memePlat(plats[0], p.entree) && memePlat(plats[3], p.dessert) &&
+      ((memePlat(plats[1], q[0].nom) && memePlat(plats[2], q[1].nom)) || (memePlat(plats[1], q[1].nom) && memePlat(plats[2], q[0].nom)));
+    const d = /du\s+\d{1,2}(?:er)?(?:\s+\p{L}+)?(?:\s+\d{4})?\s+au\s+\d{1,2}(?:er)?\s+\p{L}+(\s+\d{4})?/iu.exec(m[1]);
+    const essais = !d ? [] : (d[1] ? [d[0]] : [d[0] + ' ' + p.au.slice(0, 4), d[0] + ' ' + p.du.slice(0, 4)]).map(semaineDates).filter(Boolean);
+    const touche = essais.some(s => s.du <= p.au && s.au >= p.du), exacte = essais.some(s => s.du === p.du && s.au === p.au);
+    const etat = !essais.length ? (pareil ? 'meme' : 'sans-date') : !touche ? 'autre-semaine' : pareil && exacte ? 'meme' : 'ecart';
+    vus.push({ etat, texte, plats });
+  }
+  for (const e of ['ecart', 'meme', 'sans-date', 'autre-semaine']) { const v = vus.find(x => x.etat === e); if (v) return v; }
+  return { etat: 'absent' };
+}
+
 function decider(p, lunch, maintenant, o) {
   o = o || {};
-  const non = raison => ({ envoyer: false, type: null, raison });
+  let site = { etat: 'illisible' };
+  const non = raison => ({ envoyer: false, type: null, raison: raison + (site.etat === 'ecart' ? ' ; ATTENTION, le site affiche un autre menu pour cette semaine : le dire à Bastien dans le compte rendu' : ''), site });
   const jour = maintenant.slice(0, 10), js = jourSemaine(jour);
   if (js !== 1 && js !== 2) return non('rien à envoyer ce jour-là (lundi : dossier, mardi : relance)');
   const jeudi = plus(jour, 4 - js);
@@ -36,34 +68,74 @@ function decider(p, lunch, maintenant, o) {
   if (p.du !== jeudi) return non('lunch-propose.json ne porte pas la semaine du ' + jeudi + ' : le mettre à jour d’abord');
   const s = semaineDates(p.semaine), caisse = semaineDates(lunch && lunch.semaine);
   if (!s || s.du !== p.du || s.au !== p.au) return non('lunch-propose.json : « semaine », « du » et « au » ne concordent pas, le mettre à jour d’abord');
+  site = lireSite(o.site, p);
   if (caisse && caisse.au >= p.au) return non('lunch déjà en caisse');
   if (o.valide) return non('déjà validé par Bastien');
+  if (site.etat === 'ecart') {            // deux menus différents : on demande lequel garder, jamais un accord sur un seul
+    if (o.dejaEcart) return { envoyer: false, type: null, raison: 'question « lequel garder ? » déjà envoyée aujourd’hui', site };
+    const joindre = js === 1 && !o.dejaDossier;
+    return Object.assign({ envoyer: true, type: 'ecart', raison: 'le site affiche un autre menu que le dossier pour cette semaine', site, joindre }, mailEcart(p, site, joindre, caisse));
+  }
   if (js === 1 && o.dejaDossier) return non('dossier déjà envoyé à Bastien');
   if (js === 2 && o.dejaRelance) return non('relance déjà envoyée');
   const type = js === 1 ? 'dossier' : 'relance';
-  return Object.assign({ envoyer: true, type, raison: js === 1 ? 'dossier du lundi à copier à Bastien' : 'lunch pas encore validé le mardi' }, mail(p, type));
+  return Object.assign({ envoyer: true, type, raison: js === 1 ? 'dossier du lundi à copier à Bastien' : 'lunch pas encore validé le mardi', site, joindre: js === 1 }, mail(p, type, site));
 }
 
-function mail(p, type) {
-  const objetOk = 'Je valide le lunch ' + p.semaine + ' — Dossier production Phoenix';
-  const lien = 'mailto:' + BOITE + '?subject=' + encodeURIComponent(objetOk) + '&body=' + encodeURIComponent(['Je valide ce lunch, semaine ' + p.semaine + '.', 'Entrée : ' + p.entree].concat(p.plats.map(x => x.type + ' : ' + x.nom), 'Dessert : ' + p.dessert, 'Validation de Bastien depuis le mail').join('\r\n'));
-  const ligne = (t, v) => '<p style="margin:0 0 10px"><b>' + ech(t) + ' :</b> ' + ech(v) + '</p>';
-  const html = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.45;color:#222;max-width:560px">' +
-    '<p style="margin:0 0 12px"><b>' + (type === 'relance' ? 'Pas encore validé : le' : 'Le') + ' lunch ' + ech(p.semaine) + ' attend ton accord avant mercredi 10 h 23.</b></p>' +
-    ligne('Entrée', p.entree) + p.plats.map(x => ligne(x.type, x.nom)).join('') + ligne('Dessert', p.dessert) +
-    '<p style="margin:16px 0"><a href="' + ech(lien) + '" style="display:inline-block;background:#8a6d2f;color:#fff;padding:13px 20px;border-radius:8px;text-decoration:none"><b>Valider ce lunch</b></a></p>' +
+// Gmail retire les fonds (« background ») : un bouton reste lisible sans fond, texte foncé souligné et bordure.
+const bouton = (lien, texte) => '<p style="margin:16px 0"><a href="' + ech(lien) + '" style="display:inline-block;color:#5c4310;border:2px solid #5c4310;padding:12px 18px;border-radius:8px;text-decoration:underline"><b>' + ech(texte) + '</b></a></p>';
+const ecrire = (objet, lignes) => 'mailto:' + BOITE + '?subject=' + encodeURIComponent(objet) + '&body=' + encodeURIComponent(lignes.join('\r\n'));
+const ligne = (t, v) => '<p style="margin:0 0 10px"><b>' + ech(t) + ' :</b> ' + ech(v) + '</p>';
+const menu = p => ligne('Entrée', p.entree) + p.plats.map(x => ligne(x.type, x.nom)).join('') + ligne('Dessert', p.dessert);
+const cadre = x => '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.45;color:#222;max-width:560px">' + x + '</div>';
+const petit = x => '<p style="margin:0;color:#555;font-size:14px">' + x + '</p>';
+const PIECE = ' Le dossier complet est en pièce jointe.';
+const validation = (p, plus) => ecrire('Je valide le lunch ' + p.semaine + ' — Dossier production Phoenix', ['Je valide ce lunch, semaine ' + p.semaine + '.', 'Entrée : ' + p.entree]
+  .concat(p.plats.map(x => x.type + ' : ' + x.nom), 'Dessert : ' + p.dessert, plus || [], 'Validation de Bastien depuis le mail'));
+// Ce qui se passe sans réponse : le site n'est cité que si on l'a vraiment lu
+const SANS_REPONSE = {
+  meme: 'Le site affiche déjà ce menu. Sans réponse, la caisse garde le lunch actuel.',
+  absent: 'Le site n’affiche aucun lunch. Sans réponse, la caisse garde le lunch actuel.',
+  'autre-semaine': 'Sans réponse, le site et la caisse gardent le lunch actuel.',
+  'sans-date': 'Sans réponse, le site et la caisse gardent le lunch qu’ils affichent aujourd’hui.',
+  illisible: 'Sans réponse, la caisse garde le lunch actuel. Le site n’a pas pu être vérifié.',
+};
+
+function mail(p, type, site) {
+  const html = cadre('<p style="margin:0 0 12px"><b>' + (type === 'relance' ? 'Pas encore validé : le' : 'Le') + ' lunch ' + ech(p.semaine) + ' attend ton accord avant mercredi 10 h 23.</b></p>' +
+    menu(p) + bouton(validation(p), 'Valider ce lunch') +
     '<p style="margin:0 0 10px">Ou réponds « je valide » à ce mail. Un changement ? Écris-le dans ta réponse.</p>' +
-    '<p style="margin:0;color:#666;font-size:14px">Sans réponse, le site et la caisse gardent le lunch actuel. Message automatique : il ne vaut pas validation.' +
-    (type === 'dossier' ? ' Le dossier complet est en pièce jointe.' : '') + '</p></div>';
+    petit((SANS_REPONSE[site && site.etat] || SANS_REPONSE.illisible) + ' Message automatique : il ne vaut pas validation.' + (type === 'dossier' ? PIECE : '')));
   return { objet: (type === 'relance' ? 'À valider avant mercredi 10 h 23 — lunch ' : 'Lunch à valider — ') + p.semaine, html };
 }
 
-module.exports = { decider, mail, maintenantMadrid, semaineDates };
+// Le site et le dossier ne disent pas la même chose : Bastien choisit. Un « je valide » seul ne dirait pas lequel.
+function mailEcart(p, site, joindre, caisse) {
+  const manque = site.plats.length < 4;
+  const garder = ecrire('Lunch ' + p.semaine + ' : je garde le menu du site', ['Je garde le menu affiché sur le site, semaine ' + p.semaine + '. Je ne prends pas celui du dossier.', 'Menu du site : ' + site.plats.join(' · ')]
+    .concat(manque ? ['Plat qui manque pour la caisse (précise poisson ou viande), ou « un seul plat » : '] : [], 'Choix de Bastien depuis le mail'));
+  const html = cadre('<p style="margin:0 0 12px"><b>Deux menus différents existent pour le lunch ' + ech(p.semaine) + '. Lequel gardes-tu ? Réponse avant mercredi 10 h 23.</b></p>' +
+    '<p style="margin:18px 0 6px"><b>1. Menu affiché sur le site</b></p><p style="margin:0 0 10px">' + ech(site.texte) + '</p>' +
+    (manque ? '<p style="margin:0 0 10px">La caisse attend une entrée, deux plats au choix et un dessert : ajoute ce qui manque dans le message avant de l’envoyer.</p>' : '') +
+    bouton(garder, 'Garder le menu du site') +
+    '<p style="margin:22px 0 6px"><b>2. Menu du dossier de production</b></p>' + menu(p) +
+    bouton(validation(p, ['Il remplace le menu affiché sur le site.']), 'Prendre le menu du dossier') +
+    '<p style="margin:0 0 10px">Tu peux aussi répondre SITE ou DOSSIER à ce mail. Un simple « oui » ou « ok » ne dit pas lequel : il ne compte pas.</p>' +
+    petit('Sans réponse, le site garde son menu et la caisse ' + (caisse ? 'celui de la semaine ' + ech(semaineTexte(caisse)) : 'le sien') + '. Message automatique : il ne vaut pas validation.' + (joindre ? PIECE : '')));
+  return { objet: 'Deux lunchs différents — ' + p.semaine + ' : lequel garder ?', html };
+}
+const semaineTexte = s => 'du ' + s.du.split('-').reverse().slice(0, 2).join('/') + ' au ' + s.au.split('-').reverse().slice(0, 2).join('/');
+
+function siteEnLigne() {                  // curl suit le proxy de la session ; panne → « illisible », jamais une supposition
+  try { return require('child_process').execFileSync('curl', ['-sfL', '--max-time', '20', SITE], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }); } catch (e) { return null; }
+}
+
+module.exports = { decider, mail, lireSite, maintenantMadrid, semaineDates };
 if (require.main === module) {
   const a = process.argv.slice(2), lire = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
-  const m = a.find(x => x.startsWith('--maintenant='));
-  const faux = a.filter(x => x !== m && !['--valide', '--deja-dossier', '--deja-relance'].includes(x));
+  const m = a.find(x => x.startsWith('--maintenant=')), f = a.find(x => x.startsWith('--site='));
+  const faux = a.filter(x => x !== m && x !== f && !['--valide', '--deja-dossier', '--deja-relance', '--deja-ecart'].includes(x));
   if (faux.length || (m && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(m.slice(13)))) { console.error('Option inconnue ou date illisible : ' + (faux.join(' ') || m)); process.exit(2); }
   console.log(JSON.stringify(decider(lire('lunch-propose.json'), lire('lunch.json'), m ? m.slice(13) : maintenantMadrid(),
-    { valide: a.includes('--valide'), dejaDossier: a.includes('--deja-dossier'), dejaRelance: a.includes('--deja-relance') }), null, 1));
+    { valide: a.includes('--valide'), dejaDossier: a.includes('--deja-dossier'), dejaRelance: a.includes('--deja-relance'), dejaEcart: a.includes('--deja-ecart'), site: f ? fs.readFileSync(f.slice(7), 'utf8') : siteEnLigne() }), null, 1));
 }
