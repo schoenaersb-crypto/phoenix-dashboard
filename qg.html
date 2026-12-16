@@ -124,6 +124,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .lunchv{border-color:#cfae5a;border-left-color:#1f7a4d}
 .lunchv ul{margin:6px 0 0;padding:0 0 0 16px}
 .lunchv li{margin:3px 0;overflow-wrap:anywhere}
+.tourn{border-color:#b9c6da;border-left-color:#3d4f6b}
+.tourn ol{margin:6px 0 0;padding:0 0 0 20px}
+.tourn li{margin:4px 0;overflow-wrap:anywhere}
+.note .btn[data-tvoir]{display:inline-block;min-height:44px;margin-left:4px}
+.tourn{scroll-margin-top:12px}
+.tourn a.btn{display:inline-flex;align-items:center;box-sizing:border-box}
 .rappel{background:#fff3d6;border:1px solid #ecd08f;border-radius:12px;padding:8px 10px;font-size:13.5px;margin:6px 0}
 .field{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font:500 16px Jost,sans-serif;text-align:center;letter-spacing:3px;margin-top:10px;-webkit-user-select:text;user-select:text}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 150px);transform:translate(-50%,-10px);background:var(--navy);color:var(--cream);font-size:13px;padding:8px 14px;border-radius:12px;opacity:0;transition:all .25s;z-index:7;pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
@@ -1818,6 +1824,7 @@ function chargeVeille(){
   var apres=function(){ if(ONGLET==='todo' && VILLAGE && !BESOIN_APPUI) rendTodo(); };  /* bouton « Voir et valider » de la tâche */
   chargeJson_('lunch-propose.json', function(j){ LUNCH_PROP=j; apres(); });
   chargeJson_('lunch.json', function(j){ LUNCH_CAISSE=j; apres(); });  /* lecture seule : le lunch déjà en caisse */
+  chargeJson_('tournage.json', function(j){ TOURNAGE=tournageListe(j); });
 }
 var RE_JOUR = /^\d{4}-\d{2}-\d{2}$/;
 function dateOk(x){ if(!RE_JOUR.test(x||'')) return false; var p=x.split('-'), d=new Date(+p[0], +p[1]-1, +p[2]); return d.getMonth()===+p[1]-1 && d.getDate()===+p[2]; }
@@ -2105,13 +2112,80 @@ function lunchMail(){
 }
 document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.lrep!=null && LUNCH_VU) { LUNCH_REP={}; LUNCH_REP[LUNCH_VU.brouillon]=t.value; try{ localStorage.setItem('phx_lunch_rep', JSON.stringify(LUNCH_REP)); }catch(_){} } });
 
+/* ─── reel à filmer (chantier hp1f0u69hw) ───
+   tournage.json (public, jamais lu par la caisse) : les reels du « Pack reels » du lundi, plans mot pour mot. Un seul reel en entier par jour,
+   de la mise à jour du fichier à la fin de sa semaine, rien le mercredi (fermé). Un reel qui montre un plat du lunch attend que ce plat soit
+   dans lunch.json. L'agent Évolution du QG remplit « recu » quand une vidéo arrive dans le dossier Drive du reel : la carte disparaît.
+   « C'est filmé » est une note gardée sur ce téléphone (phx_tournage). Rien n'est publié d'ici. */
+var TOURNAGE = [], TOURN_CHOIX = '';  /* TOURN_CHOIX : jour + reel ouvert par « Voir les plans », oublié le lendemain */
+function tournageListe(j){
+  var txt=function(x){ return typeof x==='string' && !!x.trim(); }, vus={};
+  if(!j || !dateOk(j.maj) || !Array.isArray(j.reels)) return [];
+  return j.reels.filter(function(r){
+    if(!r || typeof r!=='object' || !txt(r.id) || vus[r.id] || !txt(r.titre) || !dateOk(r.jour) || !dateOk(r.fin) || r.jour>r.fin) return false;
+    if(!Array.isArray(r.plans) || !r.plans.length || !r.plans.every(txt) || r.recu) return false;
+    if(r.lunch && (!dateOk(r.lunch.au) || !Array.isArray(r.lunch.mots) || !r.lunch.mots.length || !r.lunch.mots.every(txt))) return false;
+    return (vus[r.id]=true);
+  }).sort(function(a,b){ return a.jour<b.jour ? -1 : a.jour>b.jour ? 1 : 0; });
+}
+function tournageFilmes(){ try{ var o=JSON.parse(localStorage.getItem('phx_tournage')||'{}'); return o && typeof o==='object' && !Array.isArray(o) ? o : {}; }catch(_){ return {}; } }
+function tournageNote(id, filme){
+  try{ var o=tournageFilmes(), lim=jourPlus(aujourdhui(),-60); Object.keys(o).forEach(function(k){ if(!dateOk(o[k]) || o[k]<lim) delete o[k]; });
+    if(filme) o[id]=aujourdhui(); else delete o[id]; localStorage.setItem('phx_tournage', JSON.stringify(o)); }catch(_){}
+}
+/* pourquoi un reel ne se filme pas aujourd'hui ; '' s'il se filme */
+function tournageAttente(r, auj){
+  if(!r.lunch) return '';
+  var p=auj.split('-'); if(new Date(+p[0],+p[1]-1,+p[2]).getDay()===0) return 'pas de lunch le dimanche';
+  var L=LUNCH_CAISSE, plat=String(r.lunch.plat||r.lunch.mots[0]);
+  if(!L) return 'lunch en caisse pas encore lu';
+  var mots=norm([L.entree, L.dessert].concat((Array.isArray(L.plats)?L.plats:[]).map(function(x){ return x && x.nom; })).join(' ').replace(/œ/gi,'oe')).split(/[^a-z0-9]+/);
+  var la=lunchFinCaisse(L)===r.lunch.au && r.lunch.mots.some(function(m){ m=norm(m.trim().replace(/œ/gi,'oe')); return mots.indexOf(m)>=0 || mots.indexOf(m+'s')>=0; });
+  return la ? '' : plat+' n\'est pas dans le lunch en caisse'+tournageLunch();
+}
+function tournageLunch(){
+  var A=lunchAValider(); if(!A) return '';
+  var e=besoinEnvoyes()[A.k];
+  return e && e.q===A.q && e.etat==='envoye' ? ' : ton accord est envoyé, mise en caisse attendue' : ' : à trancher dans « Lunch à valider », plus haut';
+}
+function tournageLien(r, classe, texte){
+  return /^https:\/\/drive\.google\.com\/[\w\/?=&.-]+$/.test(r.dossier||'') ? '<a class="btn '+classe+' mini" href="'+esc(r.dossier)+'" target="_blank" rel="noopener">'+texte+'</a>' : '';
+}
+function tournagePasse(r, auj){
+  if(r.jour!==auj) return r.jour<auj;
+  var d=new Date(), m=String(r.heure||'').match(/^(\d{1,2})\s*h\s*(\d{2})?$/);
+  return d.getHours()<5 || (!!m && d.getHours()*60+d.getMinutes()>=+m[1]*60+(+m[2]||0));  /* avant 5 h : la journée de service est finie */
+}
+function tournageQuand(r, auj){ return 'publication '+(tournagePasse(r, auj)?'qui était ':'')+'prévue '+dateCourte(r.jour)+(r.heure?' à '+r.heure:''); }
+function blocTournage(){
+  var auj=aujourdhui(); if(!ADMIN || !TOURNAGE.length || estMercredi(auj)) return '';
+  var F=tournageFilmes();
+  var L=TOURNAGE.filter(function(r){ return auj<=(dateOk(F[r.id]) ? jourPlus(r.fin,14) : r.fin); }); if(!L.length) return '';  /* filmé mais pas déposé : rappelé 14 jours de plus */
+  var filmes=L.filter(function(r){ return dateOk(F[r.id]); }), reste=L.filter(function(r){ return !dateOk(F[r.id]); });
+  var prets=reste.filter(function(r){ return !tournageAttente(r, auj); });
+  var un=prets.filter(function(r){ return auj+':'+r.id===TOURN_CHOIX; })[0] || prets.filter(function(r){ return r.jour>=auj; })[0] || prets[0] || null;
+  var h='<h4>Reel à filmer</h4>';
+  if(un) h+='<div class="besoin tourn" id="tourn"><b>🎬 '+esc(un.titre)+'</b><small>'+esc(tournageQuand(un, auj))+(tournagePasse(un, auj)?' — pas encore filmé, encore possible jusqu\'au '+esc(dateCourte(un.fin)):'')+' · rien n\'est publié sans ton accord</small>'
+    +'<ol>'+un.plans.map(function(p){ return '<li>'+esc(p)+'</li>'; }).join('')+'</ol>'
+    +(typeof un.note==='string' && un.note.trim() ? '<small>⚠️ '+esc(un.note)+'</small>' : '')
+    +'<div class="btns">'+tournageLien(un,'p','📤 Déposer la vidéo')+'<button class="btn s mini" data-tfilme="'+esc(un.id)+'">✓ C\'est filmé</button></div>'
+    +'<small>Le bouton ouvre le dossier du reel dans Drive (avec ton compte Google personnel) : +, puis Importer. Dépose tous les plans d\'un coup : dès qu\'une vidéo y est, l\'agent ferme la carte à son passage (13 h 17 ou 23 h 17).</small></div>';
+  filmes.forEach(function(r){
+    h+='<div class="besoin tourn"><b>✓ Filmé le '+esc(dateCourte(F[r.id]))+' : '+esc(r.titre)+'</b><small>Vidéo pas encore vue dans Drive. Déjà déposée ? L\'agent vérifie à 13 h 17 et 23 h 17.</small>'
+      +'<div class="btns">'+tournageLien(r,'p','📤 Déposer la vidéo')+'<button class="btn s mini" data-tannule="'+esc(r.id)+'">Pas filmé</button></div></div>';
+  });
+  reste.forEach(function(r){ if(r===un) return; var a=tournageAttente(r, auj);
+    h+='<p class="note">'+(a?'En attente':'Ensuite')+' : « '+esc(r.titre)+' », '+esc(tournageQuand(r, auj))+(a?' — '+esc(a)+'.':'. <button class="btn s mini" data-tvoir="'+esc(r.id)+'">Voir les plans</button>')+'</p>'; });
+  return h;
+}
+
 /* ─── journée ─── */
 function rendJournee(){
   if(besoinEnSaisie() || BESOIN_APPUI){ BESOIN_SAUTE = true; return; } /* ne jamais redessiner une réponse en cours de saisie, ni sous un doigt qui appuie (rattrapé au relâcher) */
   BESOIN_SAUTE = false;
   var el=document.getElementById('p-journee'), d=new Date();
   var J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocLunch()+blocBesoin();
+  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocLunch()+blocBesoin()+blocTournage();
   if(VILLAGE && VILLAGE.niveau){
     var n=VILLAGE.niveau, pct = n.prochain ? Math.round((n.points-n.depuis)/(n.prochain-n.depuis)*100) : 100;
     h+='<div class="niv"><div class="niv-l"><b>Village niveau '+n.niveau+'</b><small>'+n.points+' points'+(n.prochain?' · niveau '+(n.niveau+1)+' à '+n.prochain:'')+'</small></div><div class="bar"><i style="width:'+pct+'%"></i></div>'
@@ -2138,6 +2212,14 @@ function rendJournee(){
 document.getElementById('p-journee').addEventListener('click', function(e){
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go==='taches'?'todo':g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
+  var tf=e.target.closest('[data-tfilme],[data-tannule]'); if(tf){
+    var oui=tf.dataset.tfilme!=null; tournageNote(oui ? tf.dataset.tfilme : tf.dataset.tannule, oui);
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee(); return;
+  }
+  var tv=e.target.closest('[data-tvoir]'); if(tv){
+    TOURN_CHOIX=aujourdhui()+':'+tv.dataset.tvoir; if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); rendJournee();
+    var tc=document.getElementById('tourn'); if(tc) tc.scrollIntoView({block:'start'}); return;
+  }
   var lv=e.target.closest('[data-lval]'), lo=e.target.closest('[data-lok],[data-lko]');
   if((lv || lo) && LUNCH_VU){
     var lu=lv ? lunchMail() : '';

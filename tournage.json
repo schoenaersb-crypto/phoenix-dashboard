@@ -1,0 +1,68 @@
+{
+  "_commentaire": "Reels à filmer, recopiés du mail « Phoenix Studio — Pack reels » du lundi (plans mot pour mot, consignes résumées). Affichés dans QG > Journée. Rien n'est publié d'ici. Jamais lu par la caisse. Règles de mise à jour : QG.md.",
+  "maj": "2026-12-16",
+  "reels": [
+    {
+      "id": "2026-12-17-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 17/12",
+      "titre": "Le son des Pâtes Maison",
+      "jour": "2026-12-17",
+      "heure": "11 h 30",
+      "fin": "2026-12-22",
+      "note": "Téléphone vertical, pendant la mise en place.",
+      "lunch": { "au": "2026-12-22", "mots": ["raviole"], "plat": "la raviole ouverte aux champignons" },
+      "plans": [
+        "Mains posées sur le pâton au persil, silence (1,5 s)",
+        "Les mains pétrissent, un chant de Noël démarre (2 s)",
+        "Les mains se lèvent, la musique se coupe net (1 s)",
+        "Elles reprennent, la musique repart : laminage en gros plan (2,5 s)",
+        "Découpe des ravioles ouvertes, vue de dessus (2 s)",
+        "Champignons des bois poêlés dans la poêle, grésillement (1,5 s)",
+        "En salle : le bouillon de champignons versé à table sur l'assiette (3 s)"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1_94sbcr74Ay8fYdROzzn9r2et69UVXx5",
+      "recu": ""
+    },
+    {
+      "id": "2026-12-18-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 17/12",
+      "titre": "On parle quelles langues ?",
+      "jour": "2026-12-18",
+      "heure": "18 h 30",
+      "fin": "2026-12-22",
+      "note": "Ne filmer les visages qu'avec l'accord des personnes ; sinon, mains et dos seulement.",
+      "plans": [
+        "Membre de la salle face caméra, hausse les épaules, l'air pensif (1,5 s)",
+        "« Bonjour ! » — accueil à la porte (1,5 s)",
+        "« Hello! » — on tend la carte (1,5 s)",
+        "« ¡Hola! » — on pose une assiette (1,5 s)",
+        "« Goedenavond! » — on sert une boisson (1,5 s)",
+        "Clin d'œil : « …et la langue que tout le monde comprend : » (1,5 s)",
+        "Viande qui grésille sur la pierre chaude, gros plan avec le son (3 s)"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1OqGOlzqwULEbUkPBRQRAuLbz4dPzAmJy",
+      "recu": ""
+    },
+    {
+      "id": "2026-12-21-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 17/12",
+      "titre": "La mer en marche arrière",
+      "jour": "2026-12-21",
+      "heure": "11 h 30",
+      "fin": "2026-12-22",
+      "note": "À monter ensuite à l'envers. Si du pageot remplace la lotte, filmer le poisson réellement servi et adapter la légende.",
+      "lunch": { "au": "2026-12-22", "mots": ["lotte", "pageot"], "plat": "la lotte (ou le pageot)" },
+      "plans": [
+        "Assiette finie en plongée, vapeur (2 s)",
+        "Jus de galeras nappé à la cuillère, gros plan au ralenti (2 s)",
+        "Dressage : grains de grenade posés un à un (1,5 s)",
+        "Médaillons de lotte qui rôtissent, son du grésillement (2 s)",
+        "Galeras qui rissolent pour le jus (1,5 s)",
+        "Lotte crue sur glace pilée (1,5 s)",
+        "Retour à l'assiette posée sur une table de la salle (2 s)"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1U2K8bv9IOGqv21DTlozqyPe_X1QqVtKO",
+      "recu": ""
+    }
+  ]
+}
