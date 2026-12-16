@@ -28,31 +28,36 @@ function semaineDates(t) {
 }
 
 // Mots qui comptent, sans accents ni pluriel : « Croquettes champignons et manchego » → croquette, champignon, manchego
-const mots = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(x => x.length > 3).map(x => x.replace(/[sx]$/, ''));
+const VIDES = ['les', 'des', 'aux', 'par', 'sur', 'une', 'son', 'ses', 'avec', 'dans', 'sous', 'pour'];
+const mots = t => String(t || '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(x => x.length > 2 && !VIDES.includes(x)).map(x => x.replace(/[sx]$/, ''));
 // Un plat du bandeau (souvent raccourci) est le même si TOUS ses mots sont dans le plat proposé
 const memePlat = (site, propose) => { const a = mots(site), b = mots(propose); return a.length > 0 && a.every(x => b.includes(x)); };
 
 // Lit le bandeau du site (annonces.json) et le compare à la proposition. Au moindre doute on ne suppose rien.
-//   meme : même menu · ecart : autre menu pour des jours de la même semaine · autre-semaine · sans-date : semaine inconnue · absent · illisible
+//   meme : même menu · ecart : autre menu pour des jours de la même semaine · autre-semaine · sans-date : semaine inconnue
+//   absent : aucun lunch affiché · illisible : site en panne, ou une annonce parle de lunch sans qu'on sache la lire
 function lireSite(brut, p) {
   let j; try { j = typeof brut === 'string' ? JSON.parse(brut) : brut; } catch (e) { j = null; }
   if (!j || typeof j !== 'object' || !Array.isArray(j.annonces)) return { etat: 'illisible' };
   if (j.actif === false) return { etat: 'absent' };
   const vus = [];
   for (const a of j.annonces) {
-    const texte = a && a.actif !== false && a.texte && typeof a.texte.fr === 'string' ? a.texte.fr.trim() : '';
-    const m = /formule\s+lunch([^:]*):\s*(.+)$/is.exec(texte);
-    if (!m) continue;
-    const plats = m[2].split('·').map(x => x.trim()).filter(Boolean), q = p.plats;
-    const pareil = plats.length === 4 && memePlat(plats[0], p.entree) && memePlat(plats[3], p.dessert) &&
+    if (!a || a.actif === false || !/lunch/i.test(JSON.stringify(a.texte || ''))) continue;
+    const texte = a.texte && typeof a.texte.fr === 'string' ? a.texte.fr.trim() : '';
+    const m = /formule\s+lunch([^:]*):\s*(.+)$/is.exec(texte), plats = m ? m[2].split('·').map(x => x.trim()).filter(Boolean) : [], q = p.plats;
+    if (plats.length < 3) { vus.push({ etat: 'illisible' }); continue; }
+    const tete = m[1].replace(/\([^)]*\)/g, '').replace(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+/gi, '');
+    const flou = x => memePlat(x, q[0].nom) && memePlat(x, q[1].nom);      // « patate douce » seule convient aux deux plats : on ne conclut pas
+    const pareil = plats.length === 4 && !flou(plats[1]) && !flou(plats[2]) && memePlat(plats[0], p.entree) && memePlat(plats[3], p.dessert) &&
       ((memePlat(plats[1], q[0].nom) && memePlat(plats[2], q[1].nom)) || (memePlat(plats[1], q[1].nom) && memePlat(plats[2], q[0].nom)));
-    const d = /du\s+\d{1,2}(?:er)?(?:\s+\p{L}+)?(?:\s+\d{4})?\s+au\s+\d{1,2}(?:er)?\s+\p{L}+(\s+\d{4})?/iu.exec(m[1]);
+    const d = /du\s+\d{1,2}(?:er)?(?:\s+\p{L}+)?(?:\s+\d{4})?\s+au\s+\d{1,2}(?:er)?\s+\p{L}+(\s+\d{4})?/iu.exec(tete);
     const essais = !d ? [] : (d[1] ? [d[0]] : [d[0] + ' ' + p.au.slice(0, 4), d[0] + ' ' + p.du.slice(0, 4)]).map(semaineDates).filter(Boolean);
+    if (!essais.length && /\d/.test(tete)) { vus.push({ etat: 'illisible' }); continue; }      // une date est écrite, mais pas lisible
     const touche = essais.some(s => s.du <= p.au && s.au >= p.du), exacte = essais.some(s => s.du === p.du && s.au === p.au);
     const etat = !essais.length ? (pareil ? 'meme' : 'sans-date') : !touche ? 'autre-semaine' : pareil && exacte ? 'meme' : 'ecart';
     vus.push({ etat, texte, plats });
   }
-  for (const e of ['ecart', 'meme', 'sans-date', 'autre-semaine']) { const v = vus.find(x => x.etat === e); if (v) return v; }
+  for (const e of ['ecart', 'meme', 'illisible', 'sans-date', 'autre-semaine']) { const v = vus.find(x => x.etat === e); if (v) return v; }
   return { etat: 'absent' };
 }
 
@@ -72,7 +77,7 @@ function decider(p, lunch, maintenant, o) {
   if (caisse && caisse.au >= p.au) return non('lunch déjà en caisse');
   if (o.valide) return non('déjà validé par Bastien');
   if (site.etat === 'ecart') {            // deux menus différents : on demande lequel garder, jamais un accord sur un seul
-    if (o.dejaEcart) return { envoyer: false, type: null, raison: 'question « lequel garder ? » déjà envoyée aujourd’hui', site };
+    if (o.dejaEcart) return { envoyer: false, type: null, raison: 'question « site ou dossier ? » déjà envoyée aujourd’hui', site };
     const joindre = js === 1 && !o.dejaDossier;
     return Object.assign({ envoyer: true, type: 'ecart', raison: 'le site affiche un autre menu que le dossier pour cette semaine', site, joindre }, mailEcart(p, site, joindre, caisse));
   }
@@ -114,15 +119,15 @@ function mailEcart(p, site, joindre, caisse) {
   const manque = site.plats.length < 4;
   const garder = ecrire('Lunch ' + p.semaine + ' : je garde le menu du site', ['Je garde le menu affiché sur le site, semaine ' + p.semaine + '. Je ne prends pas celui du dossier.', 'Menu du site : ' + site.plats.join(' · ')]
     .concat(manque ? ['Plat qui manque pour la caisse (précise poisson ou viande), ou « un seul plat » : '] : [], 'Choix de Bastien depuis le mail'));
-  const html = cadre('<p style="margin:0 0 12px"><b>Deux menus différents existent pour le lunch ' + ech(p.semaine) + '. Lequel gardes-tu ? Réponse avant mercredi 10 h 23.</b></p>' +
+  const html = cadre('<p style="margin:0 0 12px"><b>Le site et le dossier de production n’annoncent pas la même chose pour le lunch ' + ech(p.semaine) + '. Lequel gardes-tu ? Réponse avant mercredi 10 h 23.</b></p>' +
     '<p style="margin:18px 0 6px"><b>1. Menu affiché sur le site</b></p><p style="margin:0 0 10px">' + ech(site.texte) + '</p>' +
     (manque ? '<p style="margin:0 0 10px">La caisse attend une entrée, deux plats au choix et un dessert : ajoute ce qui manque dans le message avant de l’envoyer.</p>' : '') +
     bouton(garder, 'Garder le menu du site') +
     '<p style="margin:22px 0 6px"><b>2. Menu du dossier de production</b></p>' + menu(p) +
     bouton(validation(p, ['Il remplace le menu affiché sur le site.']), 'Prendre le menu du dossier') +
-    '<p style="margin:0 0 10px">Tu peux aussi répondre SITE ou DOSSIER à ce mail. Un simple « oui » ou « ok » ne dit pas lequel : il ne compte pas.</p>' +
+    '<p style="margin:0 0 10px">Tu peux aussi répondre à ce mail « je garde le menu du site » ou « je prends le menu du dossier ». Un simple « oui » ou « ok » ne dit pas lequel : il ne compte pas.</p>' +
     petit('Sans réponse, le site garde son menu et la caisse ' + (caisse ? 'celui de la semaine ' + ech(semaineTexte(caisse)) : 'le sien') + '. Message automatique : il ne vaut pas validation.' + (joindre ? PIECE : '')));
-  return { objet: 'Deux lunchs différents — ' + p.semaine + ' : lequel garder ?', html };
+  return { objet: 'Lunch à choisir — ' + p.semaine + ' : site ou dossier ?', html };
 }
 const semaineTexte = s => 'du ' + s.du.split('-').reverse().slice(0, 2).join('/') + ' au ' + s.au.split('-').reverse().slice(0, 2).join('/');
 
