@@ -42,6 +42,24 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - Limites : « Rappel envoyé » est gardé sur le téléphone (la colonne Rappel du classeur et les contacts en texte dépendent du moteur,
   chantier yvfojl682r) ; le formulaire public ne demande pas encore l'indicatif pays.
 
+## Réservation à répondre : `labo/rappel-resa/rappel.js` (chantier yht4rocd3v)
+
+- **Journée ▸ Réservation à répondre** (tout en haut, si le QG est relié) : les demandes « À valider » de l'onglet Reservations pour aujourd'hui et demain
+  (et jeudi quand demain est mercredi), avec la réponse prête en FR/ES/EN/NL. Un appui ouvre WhatsApp, l'e-mail ou le partage du téléphone ; rien ne part sans Bastien.
+  Le nombre sans réponse s'ajoute à la pastille de Journée. Regroupement et textes : `aRepondre`, `messageReponse`, `lienReponse` (jamais `preparer`, fait pour des comptes).
+- Mercredi : jamais de « Oui ». Heure passée : excuses et autre jour seulement. Sans heure : on la demande. Ligne annulée ailleurs, ou table déjà confirmée avec une nouvelle
+  demande : signalée, sans réponse toute faite. Aucune heure ni disponibilité proposée par le QG.
+- Boutons d'envoi seulement si le classeur a été relu depuis moins de 10 minutes ; relecture au retour dans l'appli.
+- Suivi sur le téléphone : `phx_resa_rep` (`{clé: {etat:'prep'|'fait', type, t}}`), la clé change si la demande change ; purgé une fois la date passée.
+- Limites : pas de notification quand le QG est fermé, et la demande doit déjà être dans l'onglet Reservations (tous deux dépendent du moteur) ; le statut du classeur
+  se change dans le Pilotage, onglet Résa ; un jour « complet » ou de fermeture exceptionnelle n'est pas connu du QG ; la carte montre le nom du client (jamais dans le dépôt).
+
+## Z manquants en une seule tâche (chantier ce5akdujuc)
+
+- Dès deux tâches `z-AAAA-MM-JJ`, une seule carte « Z manquants : … » dans À faire et dans « J'ai besoin de toi » (compteurs compris), avec Scanner et « Jour par jour ».
+  Les jours de plus de 7 jours, que le Scanner refuse, sont dits à part ; « Écarter » se fait en deux appuis et ces Z ne sont plus jamais réclamés.
+- Limites : le moteur crée toujours une tâche par jour, à 11 h 39 le lendemain (pas à 23 h) ; un jour se ferme seul si son Z est validé au Scanner.
+
 ## « J'ai besoin de toi » : questions bloquantes en tête de Journée (chantier 5zwgts1kdo, corrigé le 7/12)
 
 - **Journée ▸ J'ai besoin de toi** (tout en haut, si le QG est relié) : au plus 5 éléments de `VILLAGE` — missions au statut exactement

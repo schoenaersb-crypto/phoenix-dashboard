@@ -121,6 +121,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#16364A;font-family:Jo
 .besoin .env{color:#2e7d4f}
 .besoin .ech{color:#b4441f;font-weight:600}
 .besoin .choix .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.resaj{border-color:#e2574c}
+.resaj p{margin:8px 0 0;overflow-wrap:anywhere;white-space:pre-wrap;background:#f7f3ea;border-radius:10px;padding:8px}
+.resaj .btn{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+.resaj a.btn{display:inline-flex;align-items:center;box-sizing:border-box}
+.zman .btn{min-height:44px;line-height:18px;max-width:100%;white-space:normal}
 .lunchv{border-color:#cfae5a;border-left-color:#1f7a4d}
 .lunchv ul{margin:6px 0 0;padding:0 0 0 16px}
 .lunchv li{margin:3px 0;overflow-wrap:anywhere}
@@ -778,16 +783,18 @@ function liveBubble(a){
   }catch(_){}
   return null;
 }
+var SYNCHRO = 0, SYNCHRO_T = 0;   /* dernière synchro réussie, dernière tentative (cette session) */
 function rafraichir(){
   if(!ADMIN) return;
+  SYNCHRO_T=Date.now();
   fetch(API,{method:'POST',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'data',code:ADMIN,t:Date.now()})})
   .then(function(r){ return r.json(); })
   .then(function(j){
     if(j && j.ok===false && /code/i.test(j.error||'')){ ADMIN=''; try{localStorage.removeItem('phx_admin');}catch(_){} toast('Code refusé'); majStats(); return; }
     if(!j || j.ok===false) throw new Error(j&&j.error||'réponse invalide');
     DATA=j; try{ localStorage.setItem('phx_pilotage_data', JSON.stringify(j)); }catch(_){}
-    log('🔄','Données du classeur synchronisées'); majStats(); if(ONGLET==='journee') rendJournee();
-  }).catch(function(e){ log('⚠️','Synchro impossible : '+e.message); });
+    log('🔄','Données du classeur synchronisées'); majStats(); SYNCHRO=Date.now(); majBadges(); if(ONGLET==='journee') rendJournee();
+  }).catch(function(e){ log('⚠️','Synchro impossible : '+e.message); if(ONGLET==='journee' && SYNCHRO && Date.now()-SYNCHRO>=10*60000) rendJournee(); });
 }
 
 /* ──────────────────────────── rendu ──────────────────────────── */
@@ -1456,9 +1463,10 @@ function appliqueVillage(){
   majBadges();
 }
 function majBadges(){
-  var n = VILLAGE ? (VILLAGE.taches||[]).filter(function(t){ return t.pour==='Bastien'; }).length + (VILLAGE.evolutions||[]).filter(function(e){ return e.statut==='proposée'; }).length : 0;
+  var n = VILLAGE ? regroupeZ(VILLAGE.taches||[]).filter(function(t){ return t.pour==='Bastien'; }).length + (VILLAGE.evolutions||[]).filter(function(e){ return e.statut==='proposée'; }).length : 0;
   var b=document.getElementById('bdgTodo'); b.textContent=n; b.style.display=n?'':'none';
   var c = VILLAGE ? (VILLAGE.checklist||[]).filter(function(x){ return !x.fait && !x.optionnel && !x.plusTard; }).length : 0;
+  c += resaAttente();
   var b2=document.getElementById('bdgJour'); b2.textContent=c; b2.style.display=c?'':'none';
   var lv=document.getElementById('lvl'); if(VILLAGE && VILLAGE.niveau){ lv.textContent='niv. '+VILLAGE.niveau.niveau; lv.style.display=''; }
 }
@@ -1996,9 +2004,9 @@ function besoinElements(){
     return {type:'mission', k:'m:'+(x.id||x.recue||x.texte), id:x.id?String(x.id):'', t:isNaN(d)?null:d, agent:String(x.agent||''), demande:String(x.texte||''), question:question, recue:x.recue,
       ech:besoinEcheance(x.echeance, [question, String(x.texte||'')]), choix:besoinChoix(question)};
   });
-  var ts=(VILLAGE.taches||[]).filter(function(t){ return t && t.pour==='Bastien' && t.priorite==='haute' && !/^\s*Alerte de sécurité/i.test(String(t.titre||'')); }).map(function(t){
-    var d=new Date(t.creee); return {type:'tache', k:'t:'+t.id, id:String(t.id), t:isNaN(d)?null:d, agent:String(t.agent||''), question:String(t.titre||''), detail:String(t.detail||''), action:String(t.action||''),
-      ech:besoinEcheance(t.echeance, [String(t.titre||''), String(t.detail||'')])};
+  var ts=regroupeZ(VILLAGE.taches||[]).filter(function(t){ return t && t.pour==='Bastien' && t.priorite==='haute' && !/^\s*Alerte de sécurité/i.test(String(t.titre||'')); }).map(function(t){
+    var d=new Date(t.creee); return {type:'tache', k:'t:'+t.id, id:String(t.id), t:isNaN(d)?null:d, agent:String(t.agent||''), question:String(t.titre||''), detail:String(t.detail||''), action:String(t.action||''), z:t.z||null,
+      ech:t.z ? '' : besoinEcheance(t.echeance, [String(t.titre||''), String(t.detail||'')])};
   });
   var tm=function(e,vide){ return e.t ? e.t.getTime() : vide; };
   var avec=ms.concat(ts).filter(function(e){ return e.ech; }).sort(function(a,b){
@@ -2024,6 +2032,8 @@ function blocBesoin(){
   var h='<h4>J\'ai besoin de toi · '+B.total+'</h4>'+B.liste.map(function(e,i){
     var qui=esc(e.agent)+(e.agent?' · ':'')+esc(besoinDepuis(e.t));
     var ech=e.ech?'<small class="ech">'+esc(besoinEcheanceTxt(e.ech))+'</small>':'';
+    if(e.z) return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b><small>'+esc(e.detail)+'</small><small>Tâche · '+esc(e.agent)+'</small>'
+      +'<div class="btns">'+(e.z.recents.length?'<button class="btn p mini" data-go="scanner">Scanner</button>':'')+'<button class="btn s mini" data-go="todo">Voir le détail</button></div></div>';
     if(e.type==='tache'){
       var go = e.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : e.action==='makro' ? '<button class="btn p mini" data-act="makro">Voir Makro</button>' : '';
       return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b>'+ech+(e.detail?'<small>'+esc(e.detail)+'</small>':'')+'<small>Tâche · '+qui+'</small>'
@@ -2056,12 +2066,88 @@ function besoinMail(i, choix){
 document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.brep!=null){ var x=BESOIN_LISTE[+t.dataset.brep]; if(x) BESOIN_REP[x.k]=t.value; } });
 /* quand la zone de réponse perd la main, Journée se redessine (ce qui a été sauté pendant la saisie).
    Seulement si un redessin a vraiment été sauté, et jamais pendant qu'un doigt ou la souris appuie (le bouton visé serait remplacé). */
-var BESOIN_SAUTE = false, BESOIN_APPUI = false;
-function besoinRattrape(){ if(BESOIN_SAUTE && !BESOIN_APPUI && !besoinEnSaisie() && ONGLET==='journee'){ BESOIN_SAUTE=false; rendJournee(); } }
+var TODO_SAUTE = false, BESOIN_SAUTE = false, BESOIN_APPUI = false;
+function besoinRattrape(){ if(TODO_SAUTE && !BESOIN_APPUI){ TODO_SAUTE=false; if(ONGLET==='todo') rendTodo(); } if(BESOIN_SAUTE && !BESOIN_APPUI && !besoinEnSaisie() && ONGLET==='journee'){ BESOIN_SAUTE=false; rendJournee(); } }
 document.addEventListener('pointerdown', function(){ BESOIN_APPUI = true; }, true);
 ['pointerup','pointercancel'].forEach(function(ev){ document.addEventListener(ev, function(){ setTimeout(function(){ BESOIN_APPUI = false; besoinRattrape(); }, 0); }, true); });
 document.addEventListener('focusout', function(e){ var t=e.target; if(t && t.dataset && (t.dataset.brep!=null || t.dataset.lrep!=null)) setTimeout(besoinRattrape, 80); });
 function besoinEnSaisie(){ var a=document.activeElement; return !!(a && a.dataset && (a.dataset.brep!=null || a.dataset.lrep!=null) && a.closest && a.closest('#p-journee')); }
+
+/* ─── réservation à répondre (chantier yht4rocd3v) ───
+   Demandes « À valider » pour aujourd'hui, demain (et jeudi quand demain est mercredi), tout en haut de Journée, avec la réponse prête
+   dans la langue du client (règles et textes : labo/rappel-resa/rappel.js, aRepondre / messageReponse). Un appui ouvre WhatsApp ou l'e-mail ;
+   rien ne part sans Bastien, rien n'est écrit dans le classeur. Boutons seulement si la copie du classeur a moins de 10 minutes.
+   Suivi sur ce téléphone : phx_resa_rep {clé: {etat:'prep'|'fait', type, t}} ; la clé change si la demande change. */
+var RESA_LG = {}, RESA_ESP = {}, RESA_VUE = [];
+var RESA_BTN = {oui:'✓ Oui, confirmer', autre:'Proposer autre chose', tard:'S\'excuser et proposer un autre jour', ferme:'Fermé : proposer un autre jour', heure:'Demander l\'heure'};
+var RESA_SUITE = {oui:'Passe-la en « Confirmée » dans le Pilotage, onglet Résa.', autre:'Attends sa réponse, puis corrige l\'heure et le statut dans le Pilotage, onglet Résa.', tard:'Passe-la en « Annulée » dans le Pilotage, onglet Résa.', ferme:'Passe-la en « Annulée » dans le Pilotage, onglet Résa.', heure:'Attends sa réponse, puis note l\'heure dans le Pilotage, onglet Résa.', vu:'Pense à corriger le statut dans le Pilotage, onglet Résa.'};
+function resaNotes(){
+  var o={}; try{ o=JSON.parse(localStorage.getItem('phx_resa_rep')||'{}'); }catch(_){}
+  if(!o || typeof o!=='object' || Array.isArray(o)) o={};
+  var auj=window.Rappel ? Rappel.aujourdhui() : ''; Object.keys(o).forEach(function(k){ if(!o[k] || typeof o[k]!=='object' || k.slice(0,10)<auj) delete o[k]; });
+  return o;
+}
+var RESA_MEM = null;  /* si le téléphone refuse la mémoire locale */
+function resaNote(k, v){ var o=RESA_MEM||resaNotes(); if(v) o[k]=v; else delete o[k]; try{ localStorage.setItem('phx_resa_rep', JSON.stringify(o)); }catch(_){ RESA_MEM=o; } }
+function resaDonnees(){
+  var R=window.Rappel;
+  if(!R || !R.aRepondre || !ADMIN || !DATA || DATA.ok===false || !Array.isArray(DATA.reservations)) return null;
+  try{ return R.aRepondre(DATA.reservations, R.aujourdhui(), R.heureMadrid()); }catch(_){ return null; }
+}
+function resaAttente(){ var D=resaDonnees(); if(!D) return 0; var N=RESA_MEM||resaNotes(); return D.liste.filter(function(r){ return !(N[r.cle] && N[r.cle].etat==='fait'); }).length; }
+function blocResa(){
+  var D=resaDonnees(); RESA_VUE=[]; if(!D || !D.liste.length) return '';
+  var R=window.Rappel, auj=R.aujourdhui(), N=RESA_MEM||resaNotes(), frais=SYNCHRO && Date.now()-SYNCHRO<10*60000; RESA_VUE=D.liste;
+  var attente=D.liste.filter(function(r){ return !(N[r.cle] && N[r.cle].etat==='fait'); }).length;
+  var pil='<a href="index.html">Ouvrir le Pilotage</a>';
+  var h='<h4>Réservation à répondre · '+attente+'</h4>';
+  if(!frais && attente) h+='<p class="note">Copie d\'avant : je vérifie le classeur avant de te laisser répondre. <button class="btn s mini" data-rsync>Réessayer</button></p>';
+  h+=D.liste.map(function(r,i){
+    var quand=(r.date===auj?'Aujourd\'hui':r.date===R.ajouterJours(auj,1)?'Demain':'')+' '+besoinJourTxt(r.date)+(r.heure?' à '+r.heure:'');
+    var tete='<b>'+esc(quand)+' · '+esc(r.nom||'Sans nom')+' · '+(r.couverts||'?')+' pers.</b>', n=N[r.cle];
+    if(n && n.etat==='fait') return '<div class="besoin resaj" data-ri="'+i+'">'+tete+'<small class="env">'+(n.type==='vu'?'Traité':'Répondu')+' le '+esc(besoinJourTxt(n.t))+'. '+esc(RESA_SUITE[n.type]||'')+' '+pil+'</small><div class="btns"><button class="btn s mini" data-rko="'+i+'">Reprendre</button></div></div>';
+    var c='<div class="besoin resaj" data-ri="'+i+'">'+tete;
+    if(r.note) c+='<small>📝 Le client a écrit : '+esc(r.note)+'</small>';
+    if(r.etat==='annulee' || r.etat==='demande') return c+'<small class="ech">'+(r.etat==='annulee'?'Annulée sur une autre ligne du classeur : à vérifier avant de répondre.':'Table déjà confirmée, mais cette demande attend une réponse.')+'</small><small>'+pil+', onglet Résa.</small><div class="btns"><button class="btn s mini" data-rvu="'+i+'">C\'est traité</button></div></div>';
+    if(r.etat==='tard') c+='<small class="ech">⏰ L\'heure demandée est passée.</small>';
+    var lg=RESA_LG[r.cle]||r.langue, es=RESA_ESP[r.cle] && r.contact.siEspagne, rr=es ? Object.assign({}, r, {contact:{type:'wa', valeur:r.contact.siEspagne}}) : r;
+    var joint=rr.contact.type==='wa' || rr.contact.type==='email', par=rr.contact.type==='wa'?'📲 ':'✉️ ';
+    c+='<div class="btns">'+R.LANGS.map(function(l){ return '<button class="btn '+(l===lg?'p':'s')+' mini" data-rlg="'+i+':'+l+'" aria-pressed="'+(l===lg)+'">'+l.toUpperCase()+'</button>'; }).join('')+'</div>';
+    if(!joint) c+='<small class="ech">Pas de WhatsApp direct : '+esc(r.contact.motif||'pas de contact')+(r.contact.type==='incomplet'?' ('+esc(r.contact.valeur)+')':'')+'.</small>'+(r.contact.siEspagne?'<div class="btns"><button class="btn s mini" data-resp="'+i+'">C\'est un numéro espagnol (+34)</button></div>':'');
+    r.types.forEach(function(t){
+      c+='<p>'+esc(R.messageReponse(rr,t,lg,auj))+'</p><div class="btns">';
+      var cl='btn '+(t==='autre'?'s':'p')+' mini';
+      if(!frais) c+='<button class="'+cl+'" disabled>'+esc(RESA_BTN[t])+'</button>';
+      else if(joint) c+='<a class="'+cl+'" target="_blank" rel="noopener" href="'+esc(R.lienReponse(rr,t,lg,auj))+'" data-rrep="'+i+':'+t+'">'+par+esc(RESA_BTN[t])+'</a>';
+      else if(navigator.share) c+='<button class="'+cl+'" data-rpart="'+i+':'+t+'">'+esc(RESA_BTN[t])+' — choisir où l\'envoyer</button>';
+      else c+='<small>Réponds depuis le mail de la demande.</small>';
+      c+='</div>';
+    });
+    if(n) c+='<small class="env">Message préparé — est-il bien parti ?</small><div class="btns"><button class="btn s mini" data-rok="'+i+'">Oui, envoyé</button><button class="btn s mini" data-rko="'+i+'">Non, pas envoyé</button></div>';
+    else c+='<div class="btns"><button class="btn s mini" data-rvu="'+i+'">Déjà traité autrement</button></div>';
+    return c+'</div>';
+  }).join('');
+  var p=[]; if(D.plusTard) p.push(D.plusTard+' demande'+(D.plusTard>1?'s':'')+' à valider pour plus tard'); if(D.sansDate) p.push(D.sansDate+' sans date lisible');
+  return h+(p.length ? '<p class="note">+ '+esc(p.join(' · '))+'. '+pil+'</p>' : '');
+}
+/* vrai si l'appui concernait une réservation ; r est la demande AFFICHÉE */
+function resaClic(e){
+  var b=e.target.closest('[data-rlg],[data-resp],[data-rrep],[data-rpart],[data-rok],[data-rko],[data-rvu],[data-rsync]'); if(!b) return false;
+  var d=b.dataset, v=String(d.rlg||d.resp||d.rrep||d.rpart||d.rok||d.rko||d.rvu||'').split(':'), r=RESA_VUE[+v[0]], fin=function(){ majBadges(); rendJournee(); };
+  if(d.rsync!=null){ rafraichir(); return true; }
+  if(!r) return true;
+  var prep=function(){ resaNote(r.cle, {etat:'prep', type:v[1], t:window.Rappel.aujourdhui()}); };
+  if(d.rlg) RESA_LG[r.cle]=v[1];
+  else if(d.resp) RESA_ESP[r.cle]=1;
+  else if(d.rrep){ prep(); setTimeout(fin, 300); return true; }  /* le lien s'ouvre d'abord */
+  else if(d.rpart){ try{ navigator.share({text:window.Rappel.messageReponse(r, v[1], RESA_LG[r.cle]||r.langue, window.Rappel.aujourdhui())}).then(function(){ prep(); fin(); }, function(){}); }catch(_){} return true; }
+  else if(d.rok){ var n=(RESA_MEM||resaNotes())[r.cle]; if(n){ n.etat='fait'; resaNote(r.cle, n); } }
+  else if(d.rko) resaNote(r.cle, null);
+  else if(d.rvu) resaNote(r.cle, {etat:'fait', type:'vu', t:window.Rappel.aujourdhui()});
+  fin(); return true;
+}
+/* retour dans l'appli : une demande arrivée entre-temps s'affiche tout de suite */
+document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='visible' && ADMIN && Date.now()-SYNCHRO_T>60000){ if(ONGLET==='journee') rendJournee(); rafraichir(); } });
 
 /* ─── lunch à valider d'un appui (chantier uawrbkkpx3) ───
    lunch-propose.json (public, jamais lu par la caisse) : les 4 plats du dernier dossier de production, recopiés mot pour mot, pour la
@@ -2242,7 +2328,7 @@ function rendJournee(){
   BESOIN_SAUTE = false;
   var el=document.getElementById('p-journee'), d=new Date();
   var J=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
-  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocLunch()+blocBesoin()+blocTournage();
+  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+J[d.getDay()]+' '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':'')+'</p>'+bandeauEtat()+blocResa()+blocLunch()+blocBesoin()+blocTournage();
   if(VILLAGE && VILLAGE.niveau){
     var n=VILLAGE.niveau, pct = n.prochain ? Math.round((n.points-n.depuis)/(n.prochain-n.depuis)*100) : 100;
     h+='<div class="niv"><div class="niv-l"><b>Village niveau '+n.niveau+'</b><small>'+n.points+' points'+(n.prochain?' · niveau '+(n.niveau+1)+' à '+n.prochain:'')+'</small></div><div class="bar"><i style="width:'+pct+'%"></i></div>'
@@ -2267,6 +2353,7 @@ function rendJournee(){
   el.innerHTML=h;
 }
 document.getElementById('p-journee').addEventListener('click', function(e){
+  if(resaClic(e)) return;
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go==='taches'?'todo':g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
   var tf=e.target.closest('[data-tfilme],[data-tannule]'); if(tf){
@@ -2311,10 +2398,49 @@ document.getElementById('p-journee').addEventListener('click', function(e){
 });
 
 /* ─── à faire ─── */
+/* ─── Z manquants en une seule tâche (chantier ce5akdujuc) ───
+   Les tâches « z-AAAA-MM-JJ » du moteur (une par jour, jamais recréées une fois fermées) deviennent une carte dès qu'il y en a deux.
+   Le Scanner refuse un Z de plus de 7 jours (dateZ) : ces jours-là sont dits à part, avec un écartement en deux appuis. */
+var Z_DEPLIE = false, Z_ARME = null, Z_COURS = '';
+function zJour(t){ var m=String(t.cle||'').match(/^z-(\d{4}-\d{2}-\d{2})$/); return t.pour==='Bastien' && m && dateOk(m[1]) ? m[1] : ''; }
+function zListe(L){ /* « 29, 30/11, 3 et 4/12 » */
+  var x=L.map(function(t){ return zJour(t).split('-'); }).sort(function(a,b){ return a.join('')<b.join('') ? -1 : 1; });
+  var m=x.map(function(p,i){ var s=x[i+1]; return (+p[2])+(!s || s[1]!==p[1] ? '/'+p[1] : ''); });
+  return m.length>1 ? m.slice(0,-1).join(', ')+' et '+m[m.length-1] : m[0]||'';
+}
+function regroupeZ(T){
+  var Z=T.filter(zJour); if(Z.length<2) return T;
+  var auj=aujourdhui(), vieux=function(t){ return joursEntre(zJour(t), auj)>7; }, anciens=Z.filter(vieux), recents=Z.filter(function(t){ return !vieux(t); });
+  var det=(recents.length ? 'À photographier : '+zListe(recents)+'. Un Z validé dans le Scanner ferme son jour tout seul.' : '')
+    +(anciens.length ? (recents.length?' ':'')+'Plus de 7 jours, le Scanner les refuse : '+zListe(anciens)+'.' : '');
+  var un={id:'', cle:'z-groupe', pour:'Bastien', agent:Z[0].agent, pole:Z[0].pole, titre:'Z manquants : '+zListe(Z), detail:det, priorite:'haute', action:'scanner', creee:Z[0].creee, z:{tous:Z, recents:recents, anciens:anciens}};
+  var mis=false; return T.filter(function(t){ if(!zJour(t)) return true; if(mis) return false; mis=true; return true; }).map(function(t){ return zJour(t) ? un : t; });
+}
+function carteZ(t){
+  var p=PM[t.pole]||PM.dir, a=AGN[norm(t.agent)], n=Z_ARME ? Z_ARME.length : t.z.anciens.length;
+  return '<div class="tache haute zman"><div class="t-hd">'+(a?'<canvas width="28" height="42" data-av="'+a.d.id+'"></canvas>':'')+'<div><b>'+esc(t.titre)+'</b><small>'+esc((a?a.d.n:t.agent)+' · '+p.nom)+'</small></div></div>'
+    +'<p class="note">'+esc(t.detail)+'</p><div class="btns">'+(t.z.recents.length?'<button class="btn p mini" data-go="scanner">Scanner</button>':'')
+    +'<button class="btn s mini" data-zvoir>'+(Z_DEPLIE?'Replier':'Jour par jour')+'</button>'
+    +(Z_COURS ? '<button class="btn s mini" disabled>'+esc(Z_COURS)+'</button>' : n ? '<button class="btn s mini" data-zecarte>'+(Z_ARME?'Confirmer : ne plus jamais réclamer '+(n>1?'ces '+n+' Z':'ce Z'):'Écarter '+(n>1?'les '+n+' trop anciens':'le plus ancien'))+'</button>' : '')
+    +'</div></div>'+(Z_DEPLIE ? t.z.tous.map(carteTache).join('') : '');
+}
+function zEcarte(){
+  if(Z_COURS) return;
+  if(!Z_ARME){ var g=regroupeZ((VILLAGE||{}).taches||[]).filter(function(t){ return t.z; })[0]; if(!g || !g.z.anciens.length) return;
+    Z_ARME=g.z.anciens.map(function(t){ return t.id; });  /* les jours affichés au premier appui, et eux seuls */
+    setTimeout(function(){ if(Z_ARME && !Z_COURS){ Z_ARME=null; if(ONGLET==='todo') rendTodo(); } }, 8000); rendTodo(); return; }
+  var ids=Z_ARME, i=0, rates=0;
+  (function suite(){
+    if(i>=ids.length){ Z_ARME=null; Z_COURS=''; toast(rates ? rates+' jour(s) non écarté(s) : réessaie' : ids.length+' Z écarté(s)'); rendTodo(); chargeVillage(); return; }
+    Z_COURS='Écartement '+(i+1)+'/'+ids.length+'…'; if(ONGLET==='todo') rendTodo();
+    api({action:'tache_maj', id:ids[i], statut:'ignorée'}).then(function(j){ if(!j || j.ok===false) rates++; }, function(){ rates++; }).then(function(){ i++; suite(); });
+  })();
+}
 function rendTodo(){
+  if(BESOIN_APPUI){ TODO_SAUTE=true; return; }  /* jamais de redessin sous un doigt (rattrapé au relâcher) */
   var el=document.getElementById('p-todo'), h='<h2>À faire</h2><p class="sous">Ce que les agents te demandent, et ce qu\'ils proposent pour faire grandir le village.</p>'+bandeauEtat();
   if(!VILLAGE){ el.innerHTML=h; return; }
-  var pourB=(VILLAGE.taches||[]).filter(function(t){ return t.pour==='Bastien'; }), autres=(VILLAGE.taches||[]).filter(function(t){ return t.pour!=='Bastien'; });
+  var pourB=regroupeZ(VILLAGE.taches||[]).filter(function(t){ return t.pour==='Bastien'; }), autres=(VILLAGE.taches||[]).filter(function(t){ return t.pour!=='Bastien'; });
   var f=VILLAGE.factures||{};
   if(f.payeesATransmettre) h+='<div class="carte-g"><b>📤 '+f.payeesATransmettre+' facture(s) payée(s) prête(s) pour Nati</b><small>Envoi avec les pièces jointes, en un geste. Les impayées ne partent jamais.</small><button class="btn p" data-act="gestora">Voir et envoyer</button></div>';
   h+='<h4>Pour toi · '+pourB.length+'</h4>'+(pourB.length?pourB.map(carteTache).join(''):'<p class="note">Rien pour toi. Les agents tournent.</p>');
@@ -2339,6 +2465,7 @@ function rendTodo(){
   el.innerHTML=h;
 }
 function carteTache(t){
+  if(t.z) return carteZ(t);
   var a=AGN[norm(t.agent)], p=PM[t.pole]||PM.dir;
   var go = t.action==='makro' ? '<button class="btn p mini" data-mkgo>Voir Makro</button>' : t.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : t.action==='gestora' ? '<button class="btn p mini" data-act="gestora">Envoyer</button>' : (/^\s*valider le lunch/i.test(String(t.titre||'')) && lunchAValider()) ? '<button class="btn p mini" data-lgo>Voir et '+(lunchSite().etat==='ecart'?'choisir':'valider')+'</button>' : '';
   return '<div class="tache'+(t.priorite==='haute'?' haute':'')+'"><div class="t-hd">'+(a?'<canvas width="28" height="42" data-av="'+a.d.id+'"></canvas>':'')+'<div><b>'+esc(t.titre)+'</b><small>'+esc((a?a.d.n:t.agent)+' · '+p.nom)+'</small></div></div>'
@@ -2348,6 +2475,8 @@ function carteTache(t){
 document.getElementById('p-todo').addEventListener('click', function(e){
   if(e.target.closest('[data-mkgo]')) return ouvreMakro();
   if(e.target.closest('[data-lgo]')){ onglet('journee'); var lc=document.getElementById('lunchv'); if(lc) lc.scrollIntoView({block:'center'}); return; }
+  if(e.target.closest('[data-zvoir]')){ Z_DEPLIE=!Z_DEPLIE; rendTodo(); return; }
+  if(e.target.closest('[data-zecarte]')){ zEcarte(); return; }
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
   var ev=e.target.closest('[data-evo]'); if(ev){ ev.disabled=true; api({action:'evolution_maj', id:ev.dataset.evo, statut:ev.dataset.st}).then(function(j){ toast(ev.dataset.st==='acceptée'?'Chantier lancé 🏗️':'Idée écartée'); chargeVillage(); }); return; }

@@ -98,5 +98,39 @@ ok(R.aRappeler([{ date:'2026-11-28', heure:'20:00', couverts:'2', nom:'Obj', con
 var gros = [EX[0]]; for (var i = 0; i < 2000; i++) gros.push(['2026-11-28', (10 + i % 12) + ':00', '2', 'Nom ' + i, '3460000' + ('0000' + i).slice(-4), 'Email', 'Confirmée', '']);
 var t0 = Date.now(); var g = R.aRappeler(gros, '2026-11-27'); var dt = Date.now() - t0;
 ok(g.liste.length === 2000 && dt < 500, '2000 lignes en ' + dt + ' ms');
+// Réponse à une demande du jour (chantier yht4rocd3v) — données inventées
+(function(){
+  function l(o){ return Object.assign({ date:'2026-12-18', heure:'19:00', couverts:'2', nom:'Client X', contact:'31600000001', statut:'À valider', note:'' }, o); }
+  function A(L, auj, h){ return R.aRepondre(L, auj || '2026-12-18', h || '12:00'); }
+  ok(A([l({})]).liste[0].etat === 'nouvelle' && A([l({})]).liste[0].types.join() === 'oui,autre', 'demande du jour');
+  ok(A([l({ date:'2026-12-19' }), l({ date:'2026-12-20', nom:'Client Y' }), l({ date:'2026-12-17', nom:'Client Z' })]).liste.length === 1, 'demain oui, après-demain et hier non');
+  ok(A([l({ date:'2026-12-20' })]).plusTard === 1, 'après-demain compté pour plus tard');
+  var m = A([l({ date:'2026-12-23' }), l({ date:'2026-12-24', nom:'Client Y' })], '2026-12-22').liste;
+  ok(m.length === 2 && m[0].etat === 'ferme' && m[0].types.join() === 'ferme' && m[1].etat === 'nouvelle', 'mardi : mercredi fermé + jeudi');
+  ok(A([l({})], null, '19:00').liste[0].etat === 'tard' && A([l({})], null, '18:59').liste[0].etat === 'nouvelle', 'heure passée');
+  ok(A([l({ date:'2026-12-19' })], null, '23:00').liste[0].etat === 'nouvelle', 'demain : jamais « heure passée »');
+  ok(A([l({ heure:'' })]).liste[0].types.join() === 'heure', 'sans heure : on la demande, jamais « oui »');
+  ok(A([l({}), l({ statut:'Confirmée' })]).liste.length === 0, 'doublon d\'une table confirmée');
+  ok(A([l({ note:'sans gluten' }), l({ statut:'Confirmée' })]).liste[0].etat === 'demande', 'confirmée + nouvelle demande');
+  ok(A([l({ note:'sans gluten' }), l({ statut:'Confirmée', note:'sans gluten' })]).liste.length === 0, 'même note : rien de neuf');
+  var an = A([l({}), l({ statut:'Annulée' })]).liste[0];
+  ok(an.etat === 'annulee' && !an.types.length, 'annulée ailleurs : pas de confirmation');
+  ok(A([l({ statut:'Annulée' })]).liste.length === 0 && A([l({ statut:'Validée' })]).liste.length === 0, 'annulée seule, « Validée » : rien');
+  ok(A([l({ statut:'À valider (groupe)' })]).liste.length === 1, '« À valider (groupe) »');
+  ok(A([l({ nom:'Client', contact:'31600000001' }), l({ nom:'Client', contact:'31600000002', couverts:6 })]).liste.length === 2, 'deux « Client » jamais confondus');
+  ok(A([l({ contact:'#ERROR!' }), l({})]).liste.length === 1 && A([l({ contact:'#ERROR!' }), l({})]).liste[0].contact.valeur === '31600000001', 'meilleur contact du doublon');
+  ok(A([l({ contact:'a@x.com?cc=foo.bar' })]).liste[0].contact.type === 'aucun', 'adresse avec ?cc= refusée');
+  ok(A([l({ date:'n/a' })]).sansDate === 1, 'sans date lisible');
+  ok(A([l({})]).liste[0].cle !== A([l({ couverts:4 })]).liste[0].cle && /^2026-12-18\|/.test(A([l({})]).liste[0].cle), 'la clé change avec la demande');
+  ok(A(null).liste.length === 0 && A([null, 3]).liste.length === 0, 'données vides');
+  var d = A([l({ nom:'Ana', note:'' })]).liste[0];
+  ok(/^Bonjour Ana, votre table est confirmée aujourd'hui, vendredi 18 décembre à 19:00 pour 2 personnes, à la Brasserie Phoenix/.test(R.messageReponse(d,'oui','fr','2026-12-18')), 'FR oui');
+  ok(/^Hola Ana: su mesa está confirmada hoy, viernes 18 de diciembre a las 19:00 para 2 personas/.test(R.messageReponse(d,'oui','es','2026-12-18')), 'ES oui');
+  ok(/^Hello Ana, your table is confirmed tomorrow, Friday 18 December at 19:00 for 2 people/.test(R.messageReponse(d,'oui','en','2026-12-17')), 'EN demain');
+  ok(/^Hallo Ana, uw tafel is bevestigd vandaag, vrijdag 18 december om 19:00 voor 2 personen/.test(R.messageReponse(d,'oui','nl','2026-12-18')), 'NL oui');
+  R.LANGS.forEach(function(g){ ['oui','autre','tard','ferme','heure'].forEach(function(t){ var x = R.messageReponse(d,t,g,'2026-12-18'); ok(/Brasserie Phoenix/.test(x) && !/undefined|null/.test(x) && (t === 'oui' || (x.match(/\d\d:\d\d/g) || []).length === 1), 'texte ' + g + ' ' + t); }); });
+  ok(R.lienReponse(d,'oui','en','2026-12-18').indexOf('https://wa.me/31600000001?text=Hello%20Ana') === 0, 'lien WhatsApp');
+  ok(R.heureMadrid(new Date('2026-12-18T17:05:00Z')) === '18:05', 'heure de Madrid');
+})();
 console.log((n - ko) + '/' + n + ' vérifications OK');
 process.exit(ko ? 1 : 0);
