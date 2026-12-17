@@ -75,7 +75,21 @@ v('question posée même si dossier ou relance sont partis', q('2026-12-14T23:17
 v('lundi : PDF joint à la question, une seule fois', q('2026-12-14T13:17').joindre === true && /pièce jointe/.test(q('2026-12-14T13:17').html) && q('2026-12-14T23:17', { dejaDossier: true }).joindre === false);
 v('question déjà posée → silence, jamais le mail habituel', !q('2026-12-14T23:17', { dejaEcart: true }).envoyer && !q('2026-12-15T23:17', { dejaEcart: true }).envoyer);
 v('validé ou en caisse : silence, mais écart signalé', [q('2026-12-15T13:17', { valide: true }), q('2026-12-15T13:17', {}, { semaine: V.semaine })].every(x => !x.envoyer && /ATTENTION/.test(x.raison)));
-v('mercredi : silence', !q('2026-12-16T13:17').envoyer);
+// --- corrections du 17/12 (PR #49) : question reposée du mercredi au dimanche, deux plats joints par « ou » ---
+const jours = ['2026-12-16T13:17', '2026-12-17T13:17', '2026-12-18T23:17', '2026-12-19T13:17', '2026-12-20T13:17'];
+v('mercredi → dimanche, écart : question posée, sans l’échéance passée ni PDF', jours.every(m => { const x = q(m); return x.envoyer && x.type === 'ecart' && !x.joindre && !/10 h 23|pièce jointe/.test(x.html) && /Lequel gardes-tu \?/.test(x.html) && /prochain passage hors service/.test(x.html); }));
+v('mercredi avant 10 h 23 : échéance encore citée', /avant mercredi 10 h 23/.test(q('2026-12-16T10:22').html) && !/10 h 23/.test(q('2026-12-16T10:23').html));
+v('« dis les plats à la salle » seulement quand le lunch est servi', !/vive voix/.test(q('2026-12-16T13:17').html) && /vive voix/.test(q('2026-12-17T13:17').html));
+v('dossier choisi après l’échéance : bandeau du site à changer aussi', /bandeau du site sera aussi à changer/.test(q(jours[1]).html) && !/sera aussi à changer/.test(q('2026-12-15T13:17').html));
+v('déjà demandé aujourd’hui, répondu ou en caisse → silence', jours.every(m => !q(m, { dejaEcart: true }).envoyer && !q(m, { valide: true }).envoyer && !q(m, {}, { semaine: V.semaine }).envoyer));
+v('mercredi → dimanche sans écart : silence', jours.every(m => [null, S('x'), S(f('de la semaine')), S(H + MEME)].every(s => !decider(V, L, m, { site: s }).envoyer)));
+v('lundi suivant : la semaine finie n’est plus demandée', !q('2026-12-21T13:17').envoyer && /mettre à jour/.test(q('2026-12-21T13:17').raison));
+v('site pas comparé → « non-lu », jamais « illisible »', decider(Object.assign({}, V, { plats: [] }), L, jours[1], { site: REEL }).site.etat === 'non-lu' && q(jours[1]).site.etat === 'ecart' && decider(V, L, jours[1], { site: null }).site.etat === 'illisible');
+const OU = H + "toast aux champignons · waterzooi de bar ou carbonnade de bœuf à la Chouffe · mousse au fromage frais et au miel de fleur d'oranger, orange brûlée";   // bandeau réel du 17/12
+v('« plat A ou plat B » → 4 plats, rien ne manque', e(S(OU)) === 'ecart' && lireSite(S(OU), V).plats.join('|') === "toast aux champignons|waterzooi de bar|carbonnade de bœuf à la Chouffe|mousse au fromage frais et au miel de fleur d'oranger, orange brûlée" && !/manque/.test(decodeURIComponent(q(jours[1], { site: S(OU) }).html)));
+v('même menu écrit avec « ou » → même', e(S(H + M4[0] + ' · ' + M4[1] + ' ou ' + M4[2] + ' · ' + M4[3])) === 'meme');
+v('deux « ou », ou « ou » ailleurs : pas de découpage deviné', lireSite(S(H + 'a ou b · c · d'), V).plats.length === 3 && lireSite(S(H + 'a · b ou c ou d · e'), V).plats.length === 3);
+v('bandeau sans dates : son texte est cité, échappé', (h => h.includes('sans dates') && h.includes('Formule lunch de la semaine') && h.includes('&lt;b&gt;'))(decider(V, L, '2026-12-15T13:17', { site: S(f('de la semaine') + ' <b>') }).html));
 const phrase = s => decider(V, L, '2026-12-15T13:17', { site: s }).html;
 v('site non lu → on ne dit rien de faux sur lui', /n’a pas pu être vérifié/.test(phrase(null)) && !/le site et la caisse gardent/.test(phrase(null)));
 v('site sans lunch, ou déjà à jour', /Aucun lunch repéré/.test(phrase(S('x'))) && /affiche déjà ce menu/.test(phrase(S('Formule lunch du 17 au 22 décembre : ' + MEME))));
@@ -84,5 +98,5 @@ const tous = [phrase(null), r.html, q('2026-12-14T13:17').html, decider(V, L, '2
 v('boutons lisibles sans fond : aucun fond, aucun texte blanc, bordure et soulignement', tous.every(h => !/background/.test(h) && !/color:#fff/i.test(h) && [...h.matchAll(/<a [^>]+>/g)].every(x => /color:#5c4310/.test(x[0]) && /border:2px solid/.test(x[0]) && /underline/.test(x[0]))));
 v('aucune adresse personnelle (tous les mails)', tous.every(h => (decodeURIComponent(h).match(/[\w.]+@[\w.]+/g) || []).every(x => x === 'brasseriephoenixrestaurant@gmail.com')));
 const doc = fs.readFileSync(path.join(__dirname, '..', 'QG.md'), 'utf8');
-v('QG.md cite les objets et réponses exacts des mails', [r.objet.replace(V.semaine, '<semaine>'), gs.o.replace(V.semaine, '<semaine>'), 'je prends le menu du dossier'].every(x => doc.includes(x)) && /je prends le menu du dossier/.test(r.html));
+v('QG.md cite les objets et réponses exacts des mails', [r.objet.replace(V.semaine, '<semaine>'), gs.o.replace(V.semaine, '<semaine>'), 'je prends le menu du dossier', 'Choix de Bastien depuis le QG'].every(x => doc.includes(x)) && /je prends le menu du dossier/.test(r.html));
 console.log(ok + '/' + (ok + ko) + (ko ? ' ÉCHEC' : ' vert')); process.exit(ko ? 1 : 0);

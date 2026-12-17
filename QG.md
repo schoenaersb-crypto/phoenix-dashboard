@@ -83,7 +83,12 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   Même bouton (« Voir et valider ») sur la tâche « Valider le lunch… » d'À faire.
 - `lunch-propose.json` (public, **jamais lu par la caisse**) : `{_commentaire, maj, dossier, du, au, semaine, entree, plats:[{type, nom} ×2], dessert}`.
   La carte disparaît quand `lunch.json` va jusqu'à `au`, et dès le lundi de fin de semaine ; elle attend d'avoir lu `lunch.json`.
-- État « mail préparé / envoyé » sur le téléphone (`phx_besoin_envoye`, clé `lunch:<du>`, empreinte du menu : un menu modifié redemande l'accord).
+- **Site et dossier en désaccord** (chantier mwp625lhho) : la carte lit le bandeau publié du site (`outils/lunch-site.js`, même règle que les mails). S'il annonce un autre
+  menu pour la même semaine, elle devient « Lunch à choisir » : les deux menus et deux boutons, **Garder le menu du site** (objet `Lunch <semaine> : je garde le menu du site`,
+  signé « Choix de Bastien depuis le QG ») et **Prendre le menu du dossier** (validation habituelle + « Il remplace le menu affiché sur le site. »). Pas de bouton tant que le site
+  n'a pas répondu (8 s au plus) ; site illisible : c'est écrit sur la carte.
+- État « mail préparé / envoyé » sur le téléphone (`phx_besoin_envoye`, clé `lunch:<du>`, empreinte du menu, et `choix` + empreinte du bandeau en cas de désaccord : un menu
+  ou un bandeau modifié redemande l'accord ; une panne du site ne l'efface pas).
   Le changement dicté est gardé aussi (`phx_lunch_rep`, seulement pour le menu affiché) : il survit à un rechargement de l'appli.
 - **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** :
   1. Lire le dernier mail « Dossier production Phoenix — … » (envoyé le lundi vers 7 h). Semaine à afficher = celle du **jeudi qui suit la date du
@@ -93,18 +98,20 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
      « … depuis le mail », ou une réponse « je valide » dans le fil du dossier ou de notre mail) a validé la semaine
      affichée (celle du jeudi qui suit le dossier), **quelle que soit l'heure du mail**, et que `lunch.json` ne la porte pas après le passage du mercredi 10 h 23, mettre `lunch.json` à
      jour avec ces plats et ses changements (structure inchangée) ; fusion seulement entre 23 h et 11 h ou le mercredi.
-  3. **Dossier du lundi et relance du mardi par mail** (chantiers 21f63n7rup et mwp625lhho), après le point 1, à chaque passage du lundi et du mardi :
+  3. **Dossier du lundi, relance du mardi, question « site ou dossier ? » tous les jours** (chantiers 21f63n7rup et mwp625lhho), après le point 1, **à chaque passage, chaque jour** :
+     - Du mercredi au dimanche, le script n'écrit que si le site et le dossier se contredisent encore pour la semaine en cours, sans réponse de Bastien ni lunch en caisse ;
+       passé mercredi 10 h 23, le mail ne cite plus cette échéance.
      - Chercher dans Gmail : une validation de la semaine affichée (mêmes règles qu'au point 2) → `--valide` ; un mail déjà envoyé à Bastien pour
        cette semaine, objet « Lunch à valider — <semaine> » → `--deja-dossier`, objet « À valider avant mercredi 10 h 23 — lunch <semaine> » → `--deja-relance` ;
        objet « Lunch à choisir — <semaine> : site ou dossier ? » envoyé **aujourd'hui** → `--deja-ecart`.
-     - Le script lit aussi le **bandeau publié du site** (`site.etat` : `meme`, `ecart`, `autre-semaine`, `sans-date`, `absent`, `illisible`). En cas d'`ecart`
+     - Le script lit aussi le **bandeau publié du site** (`site.etat` : `meme`, `ecart`, `autre-semaine`, `sans-date`, `absent`, `illisible`, ou `non-lu` quand il n'a pas eu à le comparer : ne rien en conclure). En cas d'`ecart`
        (autre menu pour des jours de la même semaine), il ne demande pas un accord : il montre les deux menus et demande lequel garder (type `ecart`, qui remplace
        le mail habituel du jour ; `joindre: true` → joindre le PDF du dossier, et compter le dossier comme envoyé). Si `raison` contient « ATTENTION », le dire dans le compte rendu.
-       `illisible` : ouvrir soi-même le bandeau (`SITE` dans le script) et dire dans le compte rendu ce qu'il affiche, avant d'envoyer le mail.
+       `illisible` : ouvrir soi-même le bandeau (constante `SITE` du script) et dire dans le compte rendu ce qu'il affiche, avant d'envoyer le mail.
      - Réponse à cette question : objet « Lunch <semaine> : je garde le menu du site », ou ces mots en réponse → **pas** une validation du dossier ; « Je valide le lunch… », ou
-       « je prends le menu du dossier » → validation du dossier. La plus récente l'emporte ; un « oui », « ok » ou « je valide » sans choix dans ce fil ne compte pas. Un choix clair → `--valide`,
+       « je prends le menu du dossier » → validation du dossier. Le même objet arrive depuis la carte du QG. C'est la **semaine citée dans l'objet** qui compte, même si un nouveau dossier est arrivé depuis (réponse du dimanche soir). La plus récente l'emporte ; un « oui », « ok » ou « je valide » sans choix dans ce fil ne compte pas. Un choix clair → `--valide`,
        sauf si le bandeau du site a changé après lui. Menu du site : `lunch.json` reprend mot pour mot les plats du site et ce que Bastien a ajouté (point 2, mêmes heures de fusion) ;
-       s'il manque un plat ou son type (poisson / viande), ne rien compléter, ne pas toucher à `lunch.json`, poser la question. Jamais un plat du dossier mélangé au menu du site.
+       le type (poisson / viande) se note quand le nom du plat le dit sans aucun doute (« bar », « bœuf ») ; s'il manque un plat, ou si le type est incertain, ne rien compléter, ne pas toucher à `lunch.json`, poser la question. Jamais un plat du dossier mélangé au menu du site.
      - `--valide` seulement si l'accord est **postérieur au dernier dossier** et porte sur sa première semaine, avec les mêmes plats : un « je valide »
        donné pour la semaine d'avant, ou avant un menu modifié, ne compte pas. Une demande de changement de Bastien vaut accord avec ce changement.
        Si les plats ont changé depuis notre mail, ne pas mettre `--deja-…` : le nouveau menu doit lui être soumis.
@@ -113,13 +120,14 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
      - Lancer `node outils/relance-lunch.js` avec ces options : il dit s'il faut écrire (`envoyer`) et donne l'objet et le HTML, à envoyer tels quels
        depuis la boîte du restaurant à l'adresse personnelle de Bastien **seulement** (jamais un autre destinataire ; l'adresse ne s'écrit pas dans
        ce dépôt). Puis relire le mail envoyé (Gmail retire les fonds de couleur : le bouton tient sur sa bordure et son texte foncé souligné). Type `dossier` (lundi) : joindre le PDF du dernier dossier. Type `relance` (mardi) : pas de pièce jointe.
-     - Un seul mail de chaque type par semaine (la question « site ou dossier ? » : une fois par jour, lundi et mardi) ; rien si le lunch est validé ou déjà en caisse. « À mettre à jour d'abord » → refaire le point 1, relancer.
+     - Un seul mail de chaque type par semaine (la question « site ou dossier ? » : une fois par jour, tous les jours tant que l'écart dure) ; rien si le lunch est validé ou déjà en caisse. « À mettre à jour d'abord » → refaire le point 1, relancer.
      - Un mail envoyé par nous n'est **jamais** une validation, même s'il contient les mots « je valide » : seule compte une réponse de Bastien.
      - Test : `node outils/relance-lunch.test.js` (aucun envoi).
 - À trancher par Bastien (chantier mwp625lhho) : relance le mardi à 18 h et second passage le jeudi à 9 h pour le site **et** la caisse ; il faut deux tâches planifiées de plus,
   que l'agent ne crée pas de lui-même. Premier envoi réel du dossier du lundi à vérifier le 21/12/2026.
 - Limites : le bandeau sans date (« lunch de la semaine ») n'est jamais traité comme un écart, sa semaine est inconnue ;
-  un choix du menu du dossier reçu après mercredi 10 h 23 ne change que la caisse, pas le bandeau du site ; la carte de Journée, elle, ne compare pas avec le site ;
+  un choix du menu du dossier reçu après mercredi 10 h 23 ne change que la caisse, pas le bandeau du site ;
+  la carte « Lunch à choisir » disparaît le lundi de fin de semaine, avec le dossier suivant ;
   la relance part au passage de 13 h 17 le mardi (et non à 18 h), ou à celui de 23 h 17 si le premier n'a pas eu lieu ; le jeudi, c'est le
   rattrapage du point 2 qui remplace un second passage de l'agent du mercredi (caisse seulement) : le bandeau du site n'est mis à jour que par
   l'agent du mercredi ; une validation reçue le jeudi n'est en caisse que vers 23 h 17, donc pour le vendredi ; la consigne de l'agent du mercredi
