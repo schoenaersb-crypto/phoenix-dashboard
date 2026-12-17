@@ -1918,7 +1918,7 @@ function besoinEnvoyes(){
     else if(!v || typeof v!=='object' || !/^\d{4}-\d{2}-\d{2}$/.test(String(v.t||''))) delete o[k]; });
   return o;
 }
-function besoinNote(k, etat, q, choix, site){ try{ var o=besoinEnvoyes(); if(etat){ o[k]={t:aujourdhui(), etat:etat, q:q||''}; if(choix) o[k].choix=choix; if(site) o[k].site=site; } else delete o[k]; localStorage.setItem('phx_besoin_envoye', JSON.stringify(o)); }catch(_){} }
+function besoinNote(k, etat, q){ try{ var o=besoinEnvoyes(); if(etat) o[k]={t:aujourdhui(), etat:etat, q:q||''}; else delete o[k]; localStorage.setItem('phx_besoin_envoye', JSON.stringify(o)); }catch(_){} }
 /* échéance d'un élément (AAAA-MM-JJ) ou '' */
 function besoinEcheanceChamp(v){
   if(v==null || v==='') return '';
@@ -2097,8 +2097,8 @@ var LUNCH_SITE;
 function lunchSiteCharge(){
   if(!/^https?:$/.test(location.protocol)) return;
   var fini=false, fin=function(j){
-    if(fini) return; fini=true;
-    if(!j && LUNCH_SITE!==undefined) return;
+    if(!j && (fini || LUNCH_SITE!==undefined)) return;  /* une réponse tardive, après 8 s, compte encore */
+    fini=true;
     LUNCH_SITE=j||null;
     if(ONGLET==='journee') rendJournee(); else if(ONGLET==='todo' && VILLAGE && !BESOIN_APPUI) rendTodo();
   };
@@ -2110,11 +2110,14 @@ function lunchSite(){
   if(LUNCH_SITE===undefined) return {etat:'attente'};
   try{ return LUNCH_SITE && window.LunchSite ? LunchSite.lireSite(LUNCH_SITE, LUNCH_PROP) : {etat:'illisible'}; }catch(_){ return {etat:'illisible'}; }
 }
-/* note « mail préparé / envoyé » encore valable : même dossier et, si le site contredit le dossier, même bandeau qu'au moment du choix */
+/* note « mail préparé / envoyé » encore valable : même dossier et, si le site contredit le dossier ou si son menu a été choisi, même bandeau */
 function lunchNote(L){
-  var e=besoinEnvoyes()[L.k];
-  return !e || e.q!==L.q || (L.site.etat==='ecart' && e.site!==besoinHash(L.site.texte)) ? null : e;
+  var e=besoinEnvoyes()[L.k], S=L.site, lu=S.etat!=='attente' && S.etat!=='illisible';
+  return !e || e.q!==L.q || (lu && (S.etat==='ecart' || e.choix==='site') && e.site!==besoinHash(S.texte)) ? null : e;
 }
+function lunchNoter(k, note){ try{ var o=besoinEnvoyes(); if(note) o[k]=note; else delete o[k]; localStorage.setItem('phx_besoin_envoye', JSON.stringify(o)); }catch(_){} }
+/* un brouillon par menu : le changement dicté pour le menu du site (et ce bandeau-là) ne part jamais avec celui du dossier */
+function lunchCle(L, choix){ return choix==='site' ? L.brouillon+':'+besoinHash(L.site.texte) : L.brouillon; }
 function lunchLimite(du){ var p=jourPlus(du,-1).split('-'); return new Date(+p[0],+p[1]-1,+p[2],10,23); }
 function blocLunch(){
   var L=LUNCH_VU=lunchAValider(); if(!L) return '';
@@ -2122,32 +2125,32 @@ function blocLunch(){
   var caisse='L\'agent Évolution du QG met la caisse à jour à son prochain passage hors service (23 h 17, ou 13 h 17 le mercredi)';
   var suite = duSite ? caisse+' ; le site garde son menu.'
     : avant ? 'Site et caisse se mettent à jour '+veille+' à 10 h 23.' : caisse+' ; le site, lui, ne suit pas.';
-  var etat='', envoye=!!(e && e.etat==='envoye');
-  if(envoye) etat='<small class="env">'+(duSite ? 'Choix envoyé le '+esc(besoinJourTxt(e.t))+' : menu du site. ' : 'Validation envoyée le '+esc(besoinJourTxt(e.t))+(ecart?' : menu du dossier':'')+'. ')+esc(suite)+' Un nouveau changement ? Dicte-le, puis '+(ecart?'choisis':'valide')+' à nouveau.</small>';
+  var etat='', envoye=!!(e && e.etat==='envoye'), muet=S.etat==='attente' || (duSite && S.etat==='illisible');  /* pas de bouton : site en cours de lecture, ou menu du site gardé mais site illisible */
+  if(envoye) etat='<small class="env">'+(duSite ? 'Choix envoyé le '+esc(besoinJourTxt(e.t))+' : menu du site. ' : 'Validation envoyée le '+esc(besoinJourTxt(e.t))+(ecart?' : menu du dossier':'')+'. ')+esc(suite)+(muet ? '' : ' Un nouveau changement ? Dicte-le, puis '+(ecart?'choisis':'valide')+' à nouveau.')+'</small>';
   else if(e) etat='<small class="env">Mail préparé le '+esc(besoinJourTxt(e.t))+(duSite?' (menu du site)':ecart?' (menu du dossier)':'')+' — est-il bien parti ?</small><div class="btns"><button class="btn s mini" data-lok>Oui, envoyé</button><button class="btn s mini" data-lko>Non, pas envoyé</button></div>';
   var menu='<ul>'+L.plats.map(function(x){ return '<li><i>'+esc(x[0])+'</i> : '+esc(x[1])+'</li>'; }).join('')+'</ul>';
-  var dicte=function(t){ return '<textarea data-lrep placeholder="'+t+'">'+esc(LUNCH_REP[L.brouillon]||'')+'</textarea>'; };
+  var dicte=function(choix, t){ return '<textarea data-lrep="'+choix+'" placeholder="'+t+'">'+esc(LUNCH_REP[lunchCle(L,choix)]||'')+'</textarea>'; };
   var b=function(choix, texte){ return '<div class="btns"><button class="btn '+(e?'s':'p')+' mini" data-lval="'+choix+'">'+texte+'</button></div>'; };
   var limite = envoye ? '' : '<small class="ech">'+(avant ? '⏰ '+(ecart?'À choisir':'À valider')+' avant '+esc(veille)+' à 10 h 23' : '⏰ Passage du '+esc(veille)+' à 10 h 23 dépassé. '+(ecart ? esc(caisse)+', une fois ton choix reçu.' : esc(suite)))+'</small>';
   var aide = e ? '' : '<small>Ton appli mail s\'ouvre avec le message prêt : appuie sur Envoyer.</small>';
   if(ecart) return '<h4>Lunch à choisir</h4><div class="besoin lunchv" id="lunchv"><b>Lunch '+esc(L.semaine)+' · 17,90 €</b>'+limite
     +'<p>Le site et le dossier de production n\'annoncent pas le même menu. Lequel gardes-tu ?</p>'
-    +dicte('Un changement sur le menu que tu gardes ? Dicte-le ici avant de choisir')
-    +'<p><b>1. Affiché sur le site</b><br>'+esc(S.texte)+'</p>'+b('site','Garder le menu du site')
-    +'<p><b>2. Dossier de production</b></p>'+menu+(avant ? '' : '<small>Si tu le prends, le bandeau du site sera aussi à changer : l\'agent ne le fait pas seul.</small>')+b('dossier','Prendre le menu du dossier')
+    +'<p><b>1. Affiché sur le site</b><br>'+esc(S.texte)+'</p>'+(S.plats.length<4 ? '<small>La caisse attend une entrée, deux plats au choix et un dessert : dicte ce qui manque.</small>' : '')
+    +dicte('site','Un changement sur ce menu ? Dicte-le ici')+b('site','Garder le menu du site')
+    +'<p><b>2. Dossier de production</b></p>'+menu+(avant ? '' : '<small>Si tu le prends, le bandeau du site sera aussi à changer : l\'agent ne le fait pas seul.</small>')
+    +dicte('dossier','Un changement sur ce menu ? Dicte-le ici')+b('dossier','Prendre le menu du dossier')
     +aide+etat+'</div>';
-  /* site pas lu : on le dit ; pas de bouton pendant la lecture, ni après « garder le menu du site » */
   var vu={attente:'Je vérifie le menu affiché sur le site…', illisible:'Le site n\'a pas pu être vérifié : il affiche peut-être un autre menu.', meme:'Le site affiche déjà ce menu.'}[S.etat] || (S.etat==='sans-date' ? 'Le site affiche, sans dates : « '+S.texte+' ».' : '');
-  var muet = S.etat==='attente' || (duSite && S.etat==='illisible');
+  if(S.etat==='illisible' && S.texte) vu='Le site parle du lunch, à comparer toi-même : « '+S.texte+' ».';
   return '<h4>Lunch à valider</h4><div class="besoin lunchv" id="lunchv"><b>Lunch '+esc(L.semaine)+' · 17,90 €</b>'+limite+menu
     +(vu ? '<small>'+esc(vu)+'</small>' : '')
-    +dicte('Un changement ? Dicte-le ici avec le micro du clavier, sinon laisse vide')
+    +dicte('dossier','Un changement ? Dicte-le ici avec le micro du clavier, sinon laisse vide')
     +(muet ? '' : b('dossier','✓ '+(e?'Valider à nouveau':'Je valide ce lunch'))+aide)+etat+'</div>';
 }
 /* mêmes objets que les mails de outils/relance-lunch.js (QG.md les cite) */
 function lunchMail(choix){
   var L=LUNCH_VU; if(!L) return '';
-  var ch=String(LUNCH_REP[L.brouillon]||'').trim(), ecart=L.site.etat==='ecart', objet, corps;
+  var ch=String(LUNCH_REP[lunchCle(L,choix)]||'').trim(), ecart=L.site.etat==='ecart', objet, corps;
   if(choix==='site'){
     if(!ecart) return '';
     objet='Lunch '+L.semaine+' : je garde le menu du site';
@@ -2162,7 +2165,7 @@ function lunchMail(choix){
   }
   return 'mailto:'+BESOIN_BOITE+'?subject='+encodeURIComponent(objet)+'&body='+encodeURIComponent(corps);
 }
-document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.lrep!=null && LUNCH_VU) { LUNCH_REP={}; LUNCH_REP[LUNCH_VU.brouillon]=t.value; try{ localStorage.setItem('phx_lunch_rep', JSON.stringify(LUNCH_REP)); }catch(_){} } });
+document.addEventListener('input', function(e){ var t=e.target; if(t && t.dataset && t.dataset.lrep!=null && LUNCH_VU) { Object.keys(LUNCH_REP).forEach(function(k){ if(k.indexOf(LUNCH_VU.brouillon)) delete LUNCH_REP[k]; }); LUNCH_REP[lunchCle(LUNCH_VU, t.dataset.lrep)]=t.value; try{ localStorage.setItem('phx_lunch_rep', JSON.stringify(LUNCH_REP)); }catch(_){} } });
 
 /* ─── reel à filmer (chantier hp1f0u69hw) ───
    tournage.json (public, jamais lu par la caisse) : les reels du « Pack reels » du lundi, plans mot pour mot. Un seul reel en entier par jour,
@@ -2277,8 +2280,12 @@ document.getElementById('p-journee').addEventListener('click', function(e){
   if((lv || lo) && LUNCH_VU){
     var lu=lv ? lunchMail(lv.dataset.lval) : '', ln=lv ? null : lunchNote(LUNCH_VU);
     if(lv && !lu) return;
-    if(lv) besoinNote(LUNCH_VU.k, 'prep', LUNCH_VU.q, lv.dataset.lval, LUNCH_VU.site.etat==='ecart' ? besoinHash(LUNCH_VU.site.texte) : '');
-    else if(ln) besoinNote(LUNCH_VU.k, lo.dataset.lok!=null ? 'envoye' : '', ln.q, ln.choix, ln.site);  /* garde le choix et le bandeau du moment */
+    if(lv){ var la=lunchNote(LUNCH_VU), nv={t:aujourdhui(), etat:'prep', q:LUNCH_VU.q, choix:lv.dataset.lval};
+      if(LUNCH_VU.site.etat==='ecart') nv.site=besoinHash(LUNCH_VU.site.texte);
+      la = la && (la.etat==='envoye' ? la : la.avant); if(la) nv.avant=la;  /* déjà envoyé avant : « Non, pas envoyé » y revient */
+      lunchNoter(LUNCH_VU.k, nv);
+    } else if(ln && lo.dataset.lok!=null){ delete ln.avant; ln.etat='envoye'; ln.t=aujourdhui(); lunchNoter(LUNCH_VU.k, ln); }  /* garde le choix et le bandeau du moment */
+    else lunchNoter(LUNCH_VU.k, ln && ln.avant);
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     if(lu){ window.BESOIN_DERNIER_MAIL=lu; location.href=lu; }
     rendJournee(); return;

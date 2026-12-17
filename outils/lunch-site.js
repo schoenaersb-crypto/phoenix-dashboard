@@ -39,14 +39,14 @@
       if (!a || a.actif === false || !/lunch|formule du midi|menu du jour|d[ée]jeuner|almuerzo/i.test(JSON.stringify(a.texte || ''))) continue;
       const texte = a.texte && typeof a.texte.fr === 'string' ? a.texte.fr.trim() : '';
       const m = /formule\s+lunch([^:]*):\s*(.+)$/is.exec(texte), plats = m ? decoupe(m[2]) : [], q = p.plats;
-      if (plats.length < 3) { vus.push({ etat: 'illisible' }); continue; }
+      if (plats.length < 3) { vus.push({ etat: 'illisible', texte }); continue; }
       const tete = m[1].replace(/\([^)]*\)/g, '').replace(/\b(lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)\s+/gi, '');
       const flou = x => memePlat(x, q[0].nom) && memePlat(x, q[1].nom);      // « patate douce » seule convient aux deux plats : on ne conclut pas
       const pareil = plats.length === 4 && !flou(plats[1]) && !flou(plats[2]) && memePlat(plats[0], p.entree) && memePlat(plats[3], p.dessert) &&
         ((memePlat(plats[1], q[0].nom) && memePlat(plats[2], q[1].nom)) || (memePlat(plats[1], q[1].nom) && memePlat(plats[2], q[0].nom)));
       const d = /du\s+\d{1,2}(?:er)?(?:\s+\p{L}+)?(?:\s+\d{4})?\s+au\s+\d{1,2}(?:er)?\s+\p{L}+(\s+\d{4})?/iu.exec(tete);
       const essais = !d ? [] : (d[1] ? [d[0]] : [d[0] + ' ' + p.au.slice(0, 4), d[0] + ' ' + p.du.slice(0, 4)]).map(semaineDates).filter(Boolean);
-      if (!essais.length && /\d/.test(tete)) { vus.push({ etat: 'illisible' }); continue; }      // une date est écrite, mais pas lisible
+      if (!essais.length && /\d/.test(tete)) { vus.push({ etat: 'illisible', texte }); continue; }      // une date est écrite, mais pas lisible
       const touche = essais.some(s => s.du <= p.au && s.au >= p.du), exacte = essais.some(s => s.du === p.du && s.au === p.au);
       const etat = !essais.length ? (pareil ? 'meme' : 'sans-date') : !touche ? 'autre-semaine' : pareil && exacte ? 'meme' : 'ecart';
       vus.push({ etat, texte, plats });

@@ -86,7 +86,7 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - **Site et dossier en désaccord** (chantier mwp625lhho) : la carte lit le bandeau publié du site (`outils/lunch-site.js`, même règle que les mails). S'il annonce un autre
   menu pour la même semaine, elle devient « Lunch à choisir » : les deux menus et deux boutons, **Garder le menu du site** (objet `Lunch <semaine> : je garde le menu du site`,
   signé « Choix de Bastien depuis le QG ») et **Prendre le menu du dossier** (validation habituelle + « Il remplace le menu affiché sur le site. »). Pas de bouton tant que le site
-  n'a pas répondu (8 s au plus) ; site illisible : c'est écrit sur la carte.
+  n'a pas répondu (8 s au plus) ; site illisible : c'est écrit sur la carte. Un changement se dicte sous le menu concerné et ne part qu'avec lui.
 - État « mail préparé / envoyé » sur le téléphone (`phx_besoin_envoye`, clé `lunch:<du>`, empreinte du menu, et `choix` + empreinte du bandeau en cas de désaccord : un menu
   ou un bandeau modifié redemande l'accord ; une panne du site ne l'efface pas).
   Le changement dicté est gardé aussi (`phx_lunch_rep`, seulement pour le menu affiché) : il survit à un rechargement de l'appli.
@@ -109,7 +109,7 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
        le mail habituel du jour ; `joindre: true` → joindre le PDF du dossier, et compter le dossier comme envoyé). Si `raison` contient « ATTENTION », le dire dans le compte rendu.
        `illisible` : ouvrir soi-même le bandeau (constante `SITE` du script) et dire dans le compte rendu ce qu'il affiche, avant d'envoyer le mail.
      - Réponse à cette question : objet « Lunch <semaine> : je garde le menu du site », ou ces mots en réponse → **pas** une validation du dossier ; « Je valide le lunch… », ou
-       « je prends le menu du dossier » → validation du dossier. Le même objet arrive depuis la carte du QG. C'est la **semaine citée dans l'objet** qui compte, même si un nouveau dossier est arrivé depuis (réponse du dimanche soir). La plus récente l'emporte ; un « oui », « ok » ou « je valide » sans choix dans ce fil ne compte pas. Un choix clair → `--valide`,
+       « je prends le menu du dossier » → validation du dossier. Le même objet arrive depuis la carte du QG. C'est la **semaine citée dans l'objet** qui compte, même si un nouveau dossier est arrivé depuis (réponse du dimanche soir). La plus récente l'emporte ; un « oui », « ok » ou « je valide » sans choix dans ce fil ne compte pas. Menu du dossier choisi → `--valide` ; menu du site → `--choix-site` (plus d'alerte),
        sauf si le bandeau du site a changé après lui. Menu du site : `lunch.json` reprend mot pour mot les plats du site et ce que Bastien a ajouté (point 2, mêmes heures de fusion) ;
        le type (poisson / viande) se note quand le nom du plat le dit sans aucun doute (« bar », « bœuf ») ; s'il manque un plat, ou si le type est incertain, ne rien compléter, ne pas toucher à `lunch.json`, poser la question. Jamais un plat du dossier mélangé au menu du site.
      - `--valide` seulement si l'accord est **postérieur au dernier dossier** et porte sur sa première semaine, avec les mêmes plats : un « je valide »

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Lunch à valider : décide s'il faut écrire à Bastien aujourd'hui et prépare le mail (chantiers 21f63n7rup et mwp625lhho).
 // Lecture seule : lit lunch-propose.json, lunch.json et le bandeau publié du site, n'envoie rien. L'agent Évolution du QG envoie le mail (voir QG.md).
-//   node outils/relance-lunch.js [--valide] [--deja-dossier] [--deja-relance] [--deja-ecart] [--site=annonces.json] [--maintenant=AAAA-MM-JJTHH:MM]
+//   node outils/relance-lunch.js [--valide] [--choix-site] [--deja-dossier] [--deja-relance] [--deja-ecart] [--site=annonces.json] [--maintenant=AAAA-MM-JJTHH:MM]
 // Heure = heure de Madrid. Sortie : {envoyer, type: 'dossier'|'relance'|'ecart'|null, raison, site, joindre, objet, html}
+// --choix-site : Bastien a gardé le menu du site (vaut réponse ; plus d'alerte sur l'écart).
 // --site=<fichier> : lire ce fichier au lieu du site en ligne (tests).
 'use strict';
 const SITE = 'https://schoenaersb-crypto.github.io/brasserie-phoenix-site/data/annonces.json';
@@ -19,8 +20,8 @@ const ech = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 
 function decider(p, lunch, maintenant, o) {
   o = o || {};
-  let site = { etat: 'non-lu' };          // reste « non-lu » tant qu'on n'a pas comparé le bandeau
-  const non = raison => ({ envoyer: false, type: null, raison: raison + (site.etat === 'ecart' ? ' ; ATTENTION, le site affiche un autre menu pour cette semaine : le dire à Bastien dans le compte rendu' : ''), site });
+  let regle = !!o.choixSite, site = { etat: 'non-lu' };          // reste « non-lu » tant qu'on n'a pas comparé le bandeau
+  const non = raison => ({ envoyer: false, type: null, raison: raison + (site.etat === 'ecart' && !regle ? ' ; ATTENTION, le site affiche un autre menu pour cette semaine : le dire à Bastien dans le compte rendu' : ''), site });
   const jour = maintenant.slice(0, 10), js = jourSemaine(jour);
   const enCours = js === 0 || js > 2;     // mercredi → dimanche : semaine du lunch en cours, on n'écrit que si le site dit autre chose
   const jeudi = plus(jour, js === 0 ? -3 : 4 - js);
@@ -30,7 +31,10 @@ function decider(p, lunch, maintenant, o) {
   const s = semaineDates(p.semaine), caisse = semaineDates(lunch && lunch.semaine);
   if (!s || s.du !== p.du || s.au !== p.au) return non('lunch-propose.json : « semaine », « du » et « au » ne concordent pas, le mettre à jour d’abord');
   site = lireSite(o.site, p);
+  // le menu du site est déjà celui de la caisse : plus rien à signaler
+  if (caisse && caisse.au >= p.au && Array.isArray(lunch.plats) && lunch.plats.length === 2 && lireSite(o.site, Object.assign({}, lunch, caisse)).etat === 'meme') regle = true;
   if (caisse && caisse.au >= p.au) return non('lunch déjà en caisse');
+  if (o.choixSite) return non('Bastien a gardé le menu du site');
   if (o.valide) return non('déjà validé par Bastien');
   if (site.etat === 'ecart') {            // deux menus différents : on demande lequel garder, jamais un accord sur un seul
     if (o.dejaEcart) return { envoyer: false, type: null, raison: 'question « site ou dossier ? » déjà envoyée aujourd’hui', site };
@@ -67,7 +71,7 @@ function mail(p, type, site) {
   const html = cadre('<p style="margin:0 0 12px"><b>' + (type === 'relance' ? 'Pas encore validé : le' : 'Le') + ' lunch ' + ech(p.semaine) + ' attend ton accord avant mercredi 10 h 23.</b></p>' +
     menu(p) + bouton(validation(p), 'Valider ce lunch') +
     '<p style="margin:0 0 10px">Ou réponds « je valide » à ce mail. Un changement ? Écris-le dans ta réponse.</p>' +
-    petit((SANS_REPONSE[site && site.etat] || SANS_REPONSE.illisible) + (site && site.etat === 'sans-date' ? ' Le site affiche, sans dates : « ' + ech(site.texte) + ' ».' : '') + ' Message automatique : il ne vaut pas validation.' + (type === 'dossier' ? PIECE : '')));
+    petit((SANS_REPONSE[site && site.etat] || SANS_REPONSE.illisible) + (site && site.texte && /^(sans-date|illisible)$/.test(site.etat) ? ' Le site affiche' + (site.etat === 'sans-date' ? ', sans dates' : '') + ' : « ' + ech(site.texte) + ' ».' : '') + ' Message automatique : il ne vaut pas validation.' + (type === 'dossier' ? PIECE : '')));
   return { objet: (type === 'relance' ? 'À valider avant mercredi 10 h 23 — lunch ' : 'Lunch à valider — ') + p.semaine, html };
 }
 
@@ -98,8 +102,8 @@ module.exports = { decider, mail, lireSite, maintenantMadrid, semaineDates };
 if (require.main === module) {
   const a = process.argv.slice(2), lire = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
   const m = a.find(x => x.startsWith('--maintenant=')), f = a.find(x => x.startsWith('--site='));
-  const faux = a.filter(x => x !== m && x !== f && !['--valide', '--deja-dossier', '--deja-relance', '--deja-ecart'].includes(x));
+  const faux = a.filter(x => x !== m && x !== f && !['--valide', '--choix-site', '--deja-dossier', '--deja-relance', '--deja-ecart'].includes(x));
   if (faux.length || (m && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(m.slice(13)))) { console.error('Option inconnue ou date illisible : ' + (faux.join(' ') || m)); process.exit(2); }
   console.log(JSON.stringify(decider(lire('lunch-propose.json'), lire('lunch.json'), m ? m.slice(13) : maintenantMadrid(),
-    { valide: a.includes('--valide'), dejaDossier: a.includes('--deja-dossier'), dejaRelance: a.includes('--deja-relance'), dejaEcart: a.includes('--deja-ecart'), site: f ? fs.readFileSync(f.slice(7), 'utf8') : siteEnLigne() }), null, 1));
+    { valide: a.includes('--valide'), choixSite: a.includes('--choix-site'), dejaDossier: a.includes('--deja-dossier'), dejaRelance: a.includes('--deja-relance'), dejaEcart: a.includes('--deja-ecart'), site: f ? fs.readFileSync(f.slice(7), 'utf8') : siteEnLigne() }), null, 1));
 }
