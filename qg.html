@@ -2093,10 +2093,11 @@ function lunchAValider(){
   return {du:L.du, semaine:L.semaine, dossier:String(L.dossier||''), plats:plats, q:q, k:'lunch:'+L.du, brouillon:L.du+':'+q, site:lunchSite()};
 }
 /* bandeau du site : undefined = pas encore lu, null = lecture impossible. Une panne n'efface jamais la dernière lecture réussie. */
-var LUNCH_SITE;
+var LUNCH_SITE, LUNCH_SITE_N=0;
 function lunchSiteCharge(){
   if(!/^https?:$/.test(location.protocol)) return;
-  var fini=false, fin=function(j){
+  var n=++LUNCH_SITE_N, fini=false, fin=function(j){
+    if(n<LUNCH_SITE_N && LUNCH_SITE) return;  /* une lecture plus récente est partie : l'ancienne ne l'écrase pas */
     if(!j && (fini || LUNCH_SITE!==undefined)) return;  /* une réponse tardive, après 8 s, compte encore */
     fini=true;
     LUNCH_SITE=j||null;

@@ -71,7 +71,7 @@ function mail(p, type, site) {
   const html = cadre('<p style="margin:0 0 12px"><b>' + (type === 'relance' ? 'Pas encore validé : le' : 'Le') + ' lunch ' + ech(p.semaine) + ' attend ton accord avant mercredi 10 h 23.</b></p>' +
     menu(p) + bouton(validation(p), 'Valider ce lunch') +
     '<p style="margin:0 0 10px">Ou réponds « je valide » à ce mail. Un changement ? Écris-le dans ta réponse.</p>' +
-    petit((SANS_REPONSE[site && site.etat] || SANS_REPONSE.illisible) + (site && site.texte && /^(sans-date|illisible)$/.test(site.etat) ? ' Le site affiche' + (site.etat === 'sans-date' ? ', sans dates' : '') + ' : « ' + ech(site.texte) + ' ».' : '') + ' Message automatique : il ne vaut pas validation.' + (type === 'dossier' ? PIECE : '')));
+    petit((SANS_REPONSE[site && site.etat] || SANS_REPONSE.illisible).replace('Le site n’a pas pu être vérifié.', site && site.texte ? 'Le menu du site n’a pas pu être comparé.' : '$&') + (site && site.texte && /^(sans-date|illisible)$/.test(site.etat) ? ' Le site affiche' + (site.etat === 'sans-date' ? ', sans dates' : '') + ' : « ' + ech(site.texte) + ' ».' : '') + ' Message automatique : il ne vaut pas validation.' + (type === 'dossier' ? PIECE : '')));
   return { objet: (type === 'relance' ? 'À valider avant mercredi 10 h 23 — lunch ' : 'Lunch à valider — ') + p.semaine, html };
 }
 
