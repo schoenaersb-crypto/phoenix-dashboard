@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ouverture et fermeture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#16364A;--copper:#B98D55;--cream:#F6F0E4;--ink:#16364A;--card:#fff;--ok:#2e7d4f;--warn:#9a5b00;--bad:#b3261e;--line:#e4dccb;--soft:#faf7f0;--muted:#555}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Jost,Arial,sans-serif;font-size:17px}
+header{background:var(--navy);color:var(--cream);padding:12px 16px}
+.retour{display:inline-block;color:#e9dcc4;text-decoration:none;font-size:15px;padding:10px 0;min-height:44px}
+h1{font-family:'Cormorant Garamond',Georgia,serif;font-size:28px;margin:0}
+.sous{color:#e9dcc4;margin-top:2px;font-size:15px}
+main{padding:10px 16px 40px;max-width:560px;margin:0 auto}
+.langs,.onglets{display:flex;gap:6px;margin:10px 0}
+.langs button,.onglets button{flex:1;min-height:44px;border:1px solid var(--copper);background:var(--card);color:var(--ink);border-radius:10px;font:600 15px Jost,Arial,sans-serif;min-width:0}
+.onglets button{min-height:52px;font-size:16px}
+.langs button.on,.onglets button.on{background:var(--copper);color:#fff}
+.qui{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;flex-wrap:wrap}
+.qui label{font-size:15px}
+.qui input{flex:1;min-width:120px;min-height:44px;font:17px Jost,Arial,sans-serif;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--soft);color:var(--ink)}
+.barre{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin:12px 0 4px}
+.barre i{display:block;height:100%;background:var(--ok);width:0}
+.compte{font-size:15px;color:var(--muted)}
+.ligne{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.ligne.fait{opacity:.7}
+.case{flex:0 0 52px;height:52px;border-radius:12px;border:2px solid var(--copper);background:var(--card);font-size:28px;color:#fff;line-height:1}
+.ligne.fait .case{background:var(--ok);border-color:var(--ok)}
+.corps{flex:1;min-width:0}
+.nom{font-size:18px;font-weight:500;overflow-wrap:anywhere}
+.meta{font-size:14px;color:var(--muted);margin-top:4px;overflow-wrap:anywhere}
+.retard{display:inline-block;background:#fff3d6;color:var(--warn);border-radius:6px;padding:1px 6px;font-size:13px;font-weight:600}
+.temp{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.temp input{width:110px;min-height:48px;font:600 20px Jost,Arial,sans-serif;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--soft);color:var(--ink)}
+.btn{min-height:48px;border:0;border-radius:10px;background:var(--navy);color:#fff;font:600 16px Jost,Arial,sans-serif;padding:0 16px}
+.btn.cu{background:var(--copper)}
+.btn.lien{background:none;color:var(--ink);text-decoration:underline;padding:0 4px}
+.msg{border-radius:10px;padding:10px;font-size:15px;margin-top:8px;overflow-wrap:anywhere}
+.msg.alerte{background:#fde7e5;border:1px solid #f0b4ae;color:var(--bad)}
+.msg.doute{background:#fff3d6;border:1px solid #ecd08a;color:var(--warn)}
+.actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.actions button{min-height:44px;border:1px solid var(--bad);background:var(--card);color:var(--bad);border-radius:10px;font:500 14px Jost,Arial,sans-serif;padding:4px 10px;text-align:left}
+.ferme,.vide{text-align:center;padding:30px 10px;color:var(--muted);background:var(--card);border-radius:14px;margin-top:12px}
+.envoi{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+a.go{display:block;min-height:56px;line-height:56px;text-align:center;border-radius:12px;background:var(--ok);color:#fff;text-decoration:none;font-weight:600;font-size:17px}
+a.go.mail{background:var(--navy)}
+.bandeau{background:#fff3d6;border:1px solid #ecd08a;color:var(--warn);border-radius:10px;padding:10px;font-size:14px;margin-top:10px}
+details{margin-top:18px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+summary{min-height:44px;line-height:44px;font-weight:600;cursor:pointer}
+.gl{display:flex;gap:8px;align-items:center;border-top:1px solid var(--line);padding:8px 0;flex-wrap:wrap}
+.gl span{flex:1;min-width:140px;overflow-wrap:anywhere;font-size:15px}
+.ajout{display:grid;gap:8px;margin-top:8px}
+.ajout input,.ajout select{min-height:44px;font:16px Jost,Arial,sans-serif;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--soft);color:var(--ink);width:100%}
+footer{font-size:13px;color:var(--muted);text-align:center;padding:10px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cream:#10222e;--card:#173244;--ink:#F6F0E4;--line:#2a4a5e;--soft:#10222e;--muted:#cbd5dc}}
+:root[data-theme="dark"]{--cream:#10222e;--card:#173244;--ink:#F6F0E4;--line:#2a4a5e;--soft:#10222e;--muted:#cbd5dc}
+</style>
+</head>
+<body>
+<header><a class="retour" id="retour" href="../../qg.html">← QG</a><h1 id="titre">Ouverture et fermeture</h1><div class="sous" id="sous"></div></header>
+<main>
+  <div class="langs" id="langs"></div>
+  <div id="memoire"></div>
+  <div class="qui"><label for="qui" id="lqui">Votre prénom</label><input id="qui" autocomplete="off" maxlength="30"></div>
+  <div class="onglets" id="onglets"></div>
+  <div class="barre"><i id="barre"></i></div>
+  <div class="compte" id="compte"></div>
+  <div id="liste"></div>
+  <div class="envoi" id="envoi"></div>
+  <details id="gerer"><summary id="sgerer">Gérer la liste</summary><div id="glist"></div>
+    <div class="ajout">
+      <input id="anom" maxlength="60">
+      <select id="amom"></select>
+      <select id="atype"></select>
+      <select id="afreq"></select>
+      <select id="ajour"></select>
+      <button class="btn cu" id="aok"></button>
+    </div>
+    <p><button class="btn lien" id="csv"></button></p>
+  </details>
+</main>
+<footer id="pied"></footer>
+<script src="checklist.js"></script>
+<script>
+(function(){
+  'use strict';
+  var C = window.Checklist;
+  var I18N = {
+    fr:{titre:'Ouverture et fermeture',qui:'Votre prénom',m_ouverture:'Ouverture',m_fermeture:'Fermeture',faits:'{a} sur {b} fait(s)',
+      ferme:'Mercredi : restaurant fermé. Rien à cocher.',vide:'Rien à faire pour ce moment.',retard:'en retard',
+      prevu_semaine:'chaque semaine',prevu_mois:'chaque mois',par:'par {p} à {h}',ok:'OK',temp_ph:'°C',
+      alerte:'Trop chaud : {v} °C (maximum {m} °C). Que faites-vous ?',signe:'{v} °C pour un congélateur ? Vous avez peut-être oublié le signe moins (-).',
+      impossible:'{v} °C : valeur impossible, relisez le thermomètre.',illisible:'Tapez seulement le nombre, par exemple 3 ou -18.',
+      a1:'Porte refermée, je recontrôle dans 1 h',a2:'Produits déplacés dans un autre froid',a3:'Je préviens Bastien / le technicien (appel ou WhatsApp)',confirme:'Oui, il fait vraiment {v} °C',froid:'{v} °C dans un frigo ? Réglage trop froid ou erreur de lecture : relisez.',recontrole:'Nouveau relevé (recontrôle)',releve_prec:'Relevé précédent',csv_jour:'Jour',csv_heure:'Heure',csv_appareil:'Appareil',csv_temp:'Température °C',csv_seuil:'Maximum °C',csv_verdict:'Verdict',csv_action:'Action',csv_par:'Par',v_ok:'conforme',v_alerte:'hors limite',v_douteux:'à vérifier',v_illisible:'illisible',v_vide:'vide',
+      prenom_dabord:'Écrivez d\'abord votre prénom.',wa:'Récap WhatsApp',mail:'Récap e-mail',gerer:'Gérer la liste',
+      ajout_nom:'Nom de la tâche',ajouter:'Ajouter',suppr:'Retirer',csv:'Télécharger le registre des températures (CSV)',
+      t_case:'Case à cocher',t_frigo:'Température frigo (≤ 4 °C)',t_congel:'Température congélateur (≤ -18 °C)',
+      f_jour:'Tous les jours',f_semaine:'Chaque semaine',f_mois:'Chaque mois',jour_mois:'le {n} du mois',
+      recap_titre:'Brasserie Phoenix — ouverture et fermeture du {j}',recap_ferme:'{j} : mercredi, restaurant fermé.',
+      recap_alertes:'Températures hors limite :',recap_temp_ok:'Températures : rien d\'anormal.',sujet:'Phoenix — checklist du {j}',
+      memoire:'La mémoire de ce téléphone est bloquée : les cases seront perdues en fermant la page.',
+      exemple:'Liste d\'exemple, à adapter avec Clément dans « Gérer la liste ».',pied:'Rien ne part sans votre appui. Seuils : Real Decreto 3484/2000, art. 7.1.',
+      confirmer:'Retirer « {n} » de la liste ?',defaire:'Décocher'},
+    es:{titre:'Apertura y cierre',qui:'Tu nombre',m_ouverture:'Apertura',m_fermeture:'Cierre',faits:'{a} de {b} hecho(s)',
+      ferme:'Miércoles: restaurante cerrado. Nada que marcar.',vide:'Nada que hacer en este momento.',retard:'atrasado',
+      prevu_semaine:'cada semana',prevu_mois:'cada mes',par:'por {p} a las {h}',ok:'OK',temp_ph:'°C',
+      alerte:'Demasiado caliente: {v} °C (máximo {m} °C). ¿Qué haces?',signe:'¿{v} °C en un congelador? Quizá olvidaste el signo menos (-).',
+      impossible:'{v} °C: valor imposible, vuelve a mirar el termómetro.',illisible:'Escribe solo el número, por ejemplo 3 o -18.',
+      a1:'Puerta cerrada, vuelvo a medir en 1 h',a2:'Productos movidos a otra cámara',a3:'Aviso a Bastien / al técnico (llamada o WhatsApp)',confirme:'Sí, de verdad marca {v} °C',froid:'¿{v} °C en una nevera? Ajuste demasiado frío o error de lectura: vuelve a mirar.',recontrole:'Nueva medición (recontrol)',releve_prec:'Medición anterior',csv_jour:'Día',csv_heure:'Hora',csv_appareil:'Equipo',csv_temp:'Temperatura °C',csv_seuil:'Máximo °C',csv_verdict:'Resultado',csv_action:'Acción',csv_par:'Por',v_ok:'conforme',v_alerte:'fuera de límite',v_douteux:'a revisar',v_illisible:'ilegible',v_vide:'vacío',
+      prenom_dabord:'Escribe primero tu nombre.',wa:'Resumen WhatsApp',mail:'Resumen e-mail',gerer:'Gestionar la lista',
+      ajout_nom:'Nombre de la tarea',ajouter:'Añadir',suppr:'Quitar',csv:'Descargar el registro de temperaturas (CSV)',
+      t_case:'Casilla',t_frigo:'Temperatura nevera (≤ 4 °C)',t_congel:'Temperatura congelador (≤ -18 °C)',
+      f_jour:'Todos los días',f_semaine:'Cada semana',f_mois:'Cada mes',jour_mois:'el día {n} del mes',
+      recap_titre:'Brasserie Phoenix — apertura y cierre del {j}',recap_ferme:'{j}: miércoles, restaurante cerrado.',
+      recap_alertes:'Temperaturas fuera de límite:',recap_temp_ok:'Temperaturas: nada anormal.',sujet:'Phoenix — checklist del {j}',
+      memoire:'La memoria de este teléfono está bloqueada: las casillas se perderán al cerrar la página.',
+      exemple:'Lista de ejemplo, a adaptar con Clément en «Gestionar la lista».',pied:'Nada se envía sin tu toque. Límites: Real Decreto 3484/2000, art. 7.1.',
+      confirmer:'¿Quitar «{n}» de la lista?',defaire:'Desmarcar'},
+    en:{titre:'Opening and closing',qui:'Your first name',m_ouverture:'Opening',m_fermeture:'Closing',faits:'{a} of {b} done',
+      ferme:'Wednesday: restaurant closed. Nothing to tick.',vide:'Nothing to do for this moment.',retard:'overdue',
+      prevu_semaine:'every week',prevu_mois:'every month',par:'by {p} at {h}',ok:'OK',temp_ph:'°C',
+      alerte:'Too warm: {v} °C (maximum {m} °C). What are you doing about it?',signe:'{v} °C for a freezer? You may have forgotten the minus sign (-).',
+      impossible:'{v} °C: impossible value, read the thermometer again.',illisible:'Type only the number, for example 3 or -18.',
+      a1:'Door closed, I re-check in 1 h',a2:'Products moved to another fridge',a3:'I am telling Bastien / the technician (call or WhatsApp)',confirme:'Yes, it really reads {v} °C',froid:'{v} °C in a fridge? Set too cold or misread: check again.',recontrole:'New reading (re-check)',releve_prec:'Previous reading',csv_jour:'Day',csv_heure:'Time',csv_appareil:'Appliance',csv_temp:'Temperature °C',csv_seuil:'Maximum °C',csv_verdict:'Result',csv_action:'Action',csv_par:'By',v_ok:'compliant',v_alerte:'out of range',v_douteux:'to check',v_illisible:'unreadable',v_vide:'empty',
+      prenom_dabord:'Write your first name first.',wa:'WhatsApp summary',mail:'E-mail summary',gerer:'Edit the list',
+      ajout_nom:'Task name',ajouter:'Add',suppr:'Remove',csv:'Download the temperature log (CSV)',
+      t_case:'Checkbox',t_frigo:'Fridge temperature (≤ 4 °C)',t_congel:'Freezer temperature (≤ -18 °C)',
+      f_jour:'Every day',f_semaine:'Every week',f_mois:'Every month',jour_mois:'on day {n} of the month',
+      recap_titre:'Brasserie Phoenix — opening and closing, {j}',recap_ferme:'{j}: Wednesday, restaurant closed.',
+      recap_alertes:'Temperatures out of range:',recap_temp_ok:'Temperatures: nothing abnormal.',sujet:'Phoenix — checklist {j}',
+      memoire:'This phone\'s storage is blocked: ticks will be lost when the page closes.',
+      exemple:'Example list, to adapt with Clément in "Edit the list".',pied:'Nothing is sent without your tap. Limits: Real Decreto 3484/2000, art. 7.1.',
+      confirmer:'Remove "{n}" from the list?',defaire:'Untick'},
+    nl:{titre:'Openen en sluiten',qui:'Je voornaam',m_ouverture:'Openen',m_fermeture:'Sluiten',faits:'{a} van {b} gedaan',
+      ferme:'Woensdag: restaurant gesloten. Niets aan te vinken.',vide:'Niets te doen voor dit moment.',retard:'te laat',
+      prevu_semaine:'elke week',prevu_mois:'elke maand',par:'door {p} om {h}',ok:'OK',temp_ph:'°C',
+      alerte:'Te warm: {v} °C (maximum {m} °C). Wat doe je?',signe:'{v} °C voor een diepvries? Misschien ben je het minteken (-) vergeten.',
+      impossible:'{v} °C: onmogelijke waarde, lees de thermometer opnieuw.',illisible:'Typ alleen het getal, bijvoorbeeld 3 of -18.',
+      a1:'Deur dicht, ik meet opnieuw over 1 u',a2:'Producten naar een andere koeling verplaatst',a3:'Ik verwittig Bastien / de technicus (bellen of WhatsApp)',confirme:'Ja, het is echt {v} °C',froid:'{v} °C in een koelkast? Te koud ingesteld of verkeerd gelezen: kijk opnieuw.',recontrole:'Nieuwe meting (hercontrole)',releve_prec:'Vorige meting',csv_jour:'Dag',csv_heure:'Uur',csv_appareil:'Toestel',csv_temp:'Temperatuur °C',csv_seuil:'Maximum °C',csv_verdict:'Resultaat',csv_action:'Actie',csv_par:'Door',v_ok:'conform',v_alerte:'buiten de grens',v_douteux:'na te kijken',v_illisible:'onleesbaar',v_vide:'leeg',
+      prenom_dabord:'Schrijf eerst je voornaam.',wa:'Samenvatting WhatsApp',mail:'Samenvatting e-mail',gerer:'Lijst beheren',
+      ajout_nom:'Naam van de taak',ajouter:'Toevoegen',suppr:'Verwijderen',csv:'Temperatuurregister downloaden (CSV)',
+      t_case:'Vinkje',t_frigo:'Temperatuur koelkast (≤ 4 °C)',t_congel:'Temperatuur diepvries (≤ -18 °C)',
+      f_jour:'Elke dag',f_semaine:'Elke week',f_mois:'Elke maand',jour_mois:'op dag {n} van de maand',
+      recap_titre:'Brasserie Phoenix — openen en sluiten, {j}',recap_ferme:'{j}: woensdag, restaurant gesloten.',
+      recap_alertes:'Temperaturen buiten de grens:',recap_temp_ok:'Temperaturen: niets abnormaals.',sujet:'Phoenix — checklist {j}',
+      memoire:'Het geheugen van deze telefoon is geblokkeerd: vinkjes gaan verloren bij het sluiten.',
+      exemple:'Voorbeeldlijst, aan te passen met Clément via "Lijst beheren".',pied:'Niets wordt verstuurd zonder jouw tik. Grenzen: Real Decreto 3484/2000, art. 7.1.',
+      confirmer:'"{n}" uit de lijst verwijderen?',defaire:'Uitvinken'}
+  };
+  var JOURS = {fr:['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'],es:['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],
+    en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],nl:['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag']};
+  /* Liste d'exemple (générique, à adapter en cuisine) — noms dans les 4 langues. */
+  var EXEMPLE = [
+    {id:'ex1',moment:'ouverture',type:'temp',temp:'frigo',nom:{fr:'Frigo cuisine',es:'Nevera cocina',en:'Kitchen fridge',nl:'Koelkast keuken'}},
+    {id:'ex2',moment:'ouverture',type:'temp',temp:'congelateur',nom:{fr:'Congélateur',es:'Congelador',en:'Freezer',nl:'Diepvries'}},
+    {id:'ex3',moment:'ouverture',type:'case',nom:{fr:'Dates limites (DLC) vérifiées',es:'Fechas de caducidad revisadas',en:'Use-by dates checked',nl:'Houdbaarheidsdata gecontroleerd'}},
+    {id:'ex4',moment:'ouverture',type:'case',nom:{fr:'Plans de travail désinfectés',es:'Encimeras desinfectadas',en:'Worktops disinfected',nl:'Werkbladen ontsmet'}},
+    {id:'ex5',moment:'fermeture',type:'case',nom:{fr:'Feux, four et pierres éteints',es:'Fuegos, horno y piedras apagados',en:'Burners, oven and stones off',nl:'Vuren, oven en stenen uit'}},
+    {id:'ex6',moment:'fermeture',type:'case',nom:{fr:'Portes des frigos bien fermées',es:'Puertas de neveras bien cerradas',en:'Fridge doors properly closed',nl:'Koelkastdeuren goed dicht'}},
+    {id:'ex7',moment:'fermeture',type:'case',nom:{fr:'Sols lavés',es:'Suelos fregados',en:'Floors mopped',nl:'Vloeren gedweild'}},
+    {id:'ex8',moment:'fermeture',type:'case',freq:'semaine',jour:1,nom:{fr:'Filtres de la hotte nettoyés',es:'Filtros de la campana limpios',en:'Hood filters cleaned',nl:'Filters dampkap gereinigd'}}
+  ];
+
+  /* Mémoire : localStorage si possible, sinon mémoire de la page (bandeau). */
+  var MEM = {}, memOk = true;
+  function lit(k, d){ try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ memOk = false; return k in MEM ? MEM[k] : d; } }
+  function ecrit(k, v){ MEM[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){ memOk = false; } }
+
+  var q = new URLSearchParams(location.search);
+  if (q.get('depuis') === 'qg') document.getElementById('retour').href = '../../qg.html#journee';
+  var nav = (navigator.language || 'fr').slice(0,2);
+  var lg = lit('phx_checklist_lg', null) || (I18N[nav] ? nav : 'fr');
+  if (!I18N[lg]) lg = 'fr';
+  var liste = lit('phx_checklist_liste', null);
+  var exemple = !Array.isArray(liste);
+  if (exemple) liste = EXEMPLE.slice();
+  var coches = lit('phx_checklist_coches', {}); if (!coches || typeof coches !== 'object' || Array.isArray(coches)) coches = {};
+  var local = /^(localhost|127\.0\.0\.1|)$/.test(location.hostname); /* ?date= réservé aux tests (jamais en ligne) */
+  var jourForce = local && C.jourValide(q.get('date')) ? q.get('date') : null;
+  function jour(){ return jourForce || C.jourService(new Date()); }
+  function heureMadrid(){ return new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit'}).format(new Date()); }
+  function momentAuto(){ var h = Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',hour12:false}).format(new Date())); return h >= 17 || h < 5 ? 'fermeture' : 'ouverture'; }
+  var moment = q.get('moment') === 'fermeture' || q.get('moment') === 'ouverture' ? q.get('moment') : momentAuto();
+  var brouillon = {}; /* températures tapées pas encore validées */
+  var jourAffiche = null, momentChoisi = !!q.get('moment');
+  var enAlerte = {}; /* clé → verdict en attente d'une action */
+
+  function T(k){ return (I18N[lg][k] != null ? I18N[lg][k] : I18N.fr[k]) || k; }
+  function nomItem(it){ return typeof it.nom === 'string' ? it.nom : (it.nom[lg] || it.nom.fr); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function fmt(s, o){ return s.replace(/\{(\w+)\}/g, function(m, k){ return o[k] != null ? o[k] : m; }); }
+  function sauve(){ coches = C.purge(coches, jour()); ecrit('phx_checklist_coches', coches); }
+  function qui(){ return document.getElementById('qui').value.trim(); }
+
+  function dessine(){
+    var j = jour(); jourAffiche = j;
+    document.documentElement.lang = lg;
+    document.title = T('titre');
+    document.getElementById('titre').textContent = T('titre');
+    var d = new Date(j + 'T12:00:00Z');
+    document.getElementById('sous').textContent = JOURS[lg][d.getUTCDay()] + ' ' + j.slice(8) + '/' + j.slice(5,7) + '/' + j.slice(0,4);
+    document.getElementById('lqui').textContent = T('qui');
+    document.getElementById('langs').innerHTML = ['fr','es','en','nl'].map(function(l){ return '<button data-lg="'+l+'" class="'+(l===lg?'on':'')+'">'+l.toUpperCase()+'</button>'; }).join('');
+    document.getElementById('onglets').innerHTML = C.MOMENTS.map(function(m){ return '<button data-mom="'+m+'" class="'+(m===moment?'on':'')+'">'+esc(T('m_'+m))+'</button>'; }).join('');
+    var bandeaux = '';
+    if (!memOk) bandeaux += '<div class="bandeau">'+esc(T('memoire'))+'</div>';
+    if (exemple) bandeaux += '<div class="bandeau">'+esc(T('exemple'))+'</div>';
+    document.getElementById('memoire').innerHTML = bandeaux;
+    var el = document.getElementById('liste');
+    if (C.estMercredi(j)) {
+      el.innerHTML = '<div class="ferme">'+esc(T('ferme'))+'</div>';
+      document.getElementById('barre').style.width = '0';
+      document.getElementById('compte').textContent = '';
+    } else {
+      var lignes = C.aFaire(liste, j, moment, coches), t = C.taux(lignes);
+      document.getElementById('barre').style.width = (t.pct || 0) + '%';
+      document.getElementById('compte').textContent = t.total ? fmt(T('faits'), {a:t.faits, b:t.total}) : '';
+      el.innerHTML = lignes.length ? lignes.map(ligneHTML).join('') : '<div class="vide">'+esc(T('vide'))+'</div>';
+    }
+    var txt = C.recap(liste, j, coches, T, nomItem);
+    document.getElementById('envoi').innerHTML = C.estMercredi(j) ? '' :
+      '<a class="go" id="wa" href="https://wa.me/?text='+encodeURIComponent(txt)+'">'+esc(T('wa'))+'</a>'+
+      '<a class="go mail" id="mail" href="mailto:?subject='+encodeURIComponent(fmt(T('sujet'),{j:j}))+'&body='+encodeURIComponent(txt)+'">'+esc(T('mail'))+'</a>';
+    dessineGestion();
+    document.getElementById('pied').textContent = T('pied');
+  }
+
+  function ligneHTML(x){
+    var it = x.item, h = '<div class="ligne'+(x.fait?' fait':'')+'" data-cle="'+esc(x.cle)+'">';
+    var meta = [];
+    if (it.freq === 'semaine') meta.push(T('prevu_semaine') + ' (' + JOURS[lg][Number(it.jour)] + ')');
+    if (it.freq === 'mois') meta.push(T('prevu_mois') + ' — ' + fmt(T('jour_mois'), {n:it.jour}));
+    if (x.fait) meta.push(fmt(T('par'), {p:esc(x.par || '?'), h:esc(x.heure)}));
+    var c = coches[x.cle] || {};
+    if (it.type === 'temp') {
+      h += '<div class="case" aria-hidden="true" style="display:flex;align-items:center;justify-content:center">'+(x.fait?'✓':'')+'</div><div class="corps">';
+      h += '<div class="nom">'+esc(nomItem(it))+(x.enRetard?' <span class="retard">'+esc(T('retard'))+'</span>':'')+'</div>';
+      (c.precedents || []).forEach(function(r){
+        var vp = C.verdictTemp(it.temp, r.valeur, true);
+        h += '<div class="meta">'+esc(T('releve_prec'))+' : '+esc(String(r.valeur).replace('.',','))+' °C · '+esc(fmt(T('par'),{p:r.par||'?',h:r.heure||''}))+(vp.etat==='alerte'?' · ⚠ '+esc(r.action?T(r.action):''):'')+'</div>';
+      });
+      if (x.fait) {
+        var v = C.verdictTemp(it.temp, c.valeur, true);
+        h += '<div class="meta">'+esc(String(c.valeur).replace('.',','))+' °C · '+meta.join(' · ')+'</div>';
+        if (v.etat === 'alerte') h += '<div class="msg alerte">'+esc(fmt(T('alerte'),{v:String(v.valeur).replace('.',','),m:v.max}))+'<br>→ '+esc(c.action?T(c.action):'')+'</div>';
+        h += '<button class="btn lien" data-act="recontrole">'+esc(T('recontrole'))+'</button>';
+      } else {
+        h += '<div class="meta">'+esc(T(it.temp === 'frigo' ? 't_frigo' : 't_congel'))+(meta.length?' · '+meta.join(' · '):'')+'</div>';
+        var va = enAlerte[x.cle];
+        h += '<div class="temp"><input inputmode="decimal" enterkeyhint="done" placeholder="'+esc(T('temp_ph'))+'" aria-label="'+esc(nomItem(it))+' °C" data-temp="1" value="'+esc(va ? va.txt : (brouillon[x.cle] || ''))+'"><button class="btn" data-act="temp">'+esc(T('ok'))+'</button></div>';
+        if (va) {
+          var vv = String(va.v.valeur).replace('.',',');
+          if (va.v.etat === 'alerte') h += '<div class="msg alerte">'+esc(fmt(T('alerte'),{v:vv,m:va.v.max}))+'<div class="actions">'+
+            ['a1','a2','a3'].map(function(a){ return '<button data-act="action" data-a="'+a+'">'+esc(T(a))+'</button>'; }).join('')+'</div></div>';
+          else if (va.v.etat === 'douteux' && va.v.raison !== 'impossible') h += '<div class="msg doute">'+esc(fmt(T(va.v.raison === 'signe' ? 'signe' : 'froid'),{v:vv}))+
+            '<div class="actions"><button data-act="confirme" style="border-color:var(--warn);color:var(--warn)">'+esc(fmt(T('confirme'),{v:vv}))+'</button></div></div>';
+          else if (va.v.etat === 'douteux') h += '<div class="msg doute">'+esc(fmt(T('impossible'),{v:vv}))+'</div>';
+          else if (va.v.etat === 'illisible') h += '<div class="msg doute">'+esc(T('illisible'))+'</div>';
+          else if (va.v.etat === 'prenom') h += '<div class="msg doute">'+esc(T('prenom_dabord'))+'</div>';
+        }
+      }
+      return h + '</div></div>';
+    }
+    h += '<button class="case" data-act="case" aria-pressed="'+x.fait+'" aria-label="'+esc(nomItem(it))+'">'+(x.fait?'✓':'')+'</button><div class="corps">';
+    h += '<div class="nom">'+esc(nomItem(it))+(x.enRetard?' <span class="retard">'+esc(T('retard'))+'</span>':'')+'</div>';
+    if (meta.length) h += '<div class="meta">'+meta.join(' · ')+'</div>';
+    if (enAlerte[x.cle] && enAlerte[x.cle].v.etat === 'prenom') h += '<div class="msg doute">'+esc(T('prenom_dabord'))+'</div>';
+    return h + '</div></div>';
+  }
+
+  function coche(k, extra){
+    var j = jour();
+    var prec = coches[k] && coches[k].precedents;
+    coches[k] = Object.assign({fait:true, par:qui(), heure:heureMadrid(), jour:j}, prec ? {precedents:prec} : {}, extra || {});
+    delete enAlerte[k]; delete brouillon[k]; sauve(); dessine();
+  }
+
+  document.addEventListener('click', function(ev){
+    var lien = ev.target.closest('#wa, #mail');
+    if (lien && jour() !== jourAffiche) { ev.preventDefault(); majJour(); return; } /* jamais le récap de la veille */
+    var b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.lg) { lg = b.dataset.lg; ecrit('phx_checklist_lg', lg); dessine(); return; }
+    if (b.dataset.mom) { moment = b.dataset.mom; momentChoisi = true; dessine(); return; }
+    var ligne = b.closest('.ligne'); var k = ligne && ligne.dataset.cle;
+    var act = b.dataset.act;
+    if (!k || !act) return;
+    if (jour() !== jourAffiche) { majJour(); return; } /* page restée ouverte : on ne coche jamais la veille */
+    if (act === 'case' && coches[k] && coches[k].fait) { delete coches[k]; sauve(); dessine(); return; }
+    if (!qui()) { enAlerte[k] = {v:{etat:'prenom'}, txt:''}; dessine(); document.getElementById('qui').focus(); return; }
+    if (act === 'case') { coche(k); return; }
+    var id = k.split('@')[0], it = liste.filter(function(x){ return x.id === id; })[0]; if (!it) return;
+    if (act === 'temp') {
+      var txt = ligne.querySelector('input[data-temp]').value, v = C.verdictTemp(it.temp, txt);
+      brouillon[k] = txt;
+      if (v.etat === 'ok') { coche(k, {valeur:v.valeur}); return; }
+      enAlerte[k] = {v:v, txt:txt}; dessine(); return;
+    }
+    if (act === 'confirme' && enAlerte[k] && enAlerte[k].v.etat === 'douteux') {
+      var vc = C.verdictTemp(it.temp, enAlerte[k].txt, true);
+      if (vc.etat === 'ok') { coche(k, {valeur:vc.valeur, confirme:true}); return; }
+      enAlerte[k] = {v:vc, txt:enAlerte[k].txt}; dessine(); return;
+    }
+    if (act === 'action' && enAlerte[k] && enAlerte[k].v.etat === 'alerte') { coche(k, {valeur:enAlerte[k].v.valeur, action:b.dataset.a}); return; }
+    if (act === 'recontrole' && coches[k] && coches[k].fait) {
+      var r = coches[k], ancien = {valeur:r.valeur, par:r.par, heure:r.heure, jour:r.jour, action:r.action};
+      coches[k] = {fait:false, precedents:(r.precedents || []).concat([ancien]), jour:r.jour}; sauve(); dessine(); return;
+    }
+  });
+  document.addEventListener('input', function(ev){
+    if (!ev.target.matches('input[data-temp]')) return;
+    var l = ev.target.closest('.ligne'); if (l) brouillon[l.dataset.cle] = ev.target.value;
+  });
+  /* Page laissée ouverte (tablette) : nouveau jour à 5 h, onglet selon l'heure ; jamais pendant une saisie. */
+  function majJour(){
+    var a = document.activeElement, saisie = a && a.tagName === 'INPUT' && a.value;
+    if (jour() !== jourAffiche) { enAlerte = {}; brouillon = {}; momentChoisi = false; moment = momentAuto(); dessine(); return; }
+    if (!momentChoisi && momentAuto() !== moment && !saisie) { moment = momentAuto(); dessine(); }
+  }
+  setInterval(majJour, 60000);
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) majJour(); });
+  document.addEventListener('keydown', function(ev){
+    if (ev.key === 'Enter' && ev.target.matches('input[data-temp]')) { ev.preventDefault(); ev.target.parentNode.querySelector('button').click(); }
+  });
+  document.getElementById('qui').value = lit('phx_checklist_qui', '') || '';
+  document.getElementById('qui').addEventListener('input', function(){ ecrit('phx_checklist_qui', qui()); });
+
+  /* Gestion de la liste (Clément / Bastien). */
+  function dessineGestion(){
+    document.getElementById('sgerer').textContent = T('gerer');
+    document.getElementById('glist').innerHTML = liste.filter(function(it){ return !it.retire; }).map(function(it){
+      return '<div class="gl"><span>'+esc(T('m_'+it.moment))+' · '+esc(nomItem(it))+'</span><button class="btn lien" data-suppr="'+esc(it.id)+'">'+esc(T('suppr'))+'</button></div>';
+    }).join('');
+    document.getElementById('anom').placeholder = T('ajout_nom');
+    document.getElementById('amom').innerHTML = C.MOMENTS.map(function(m){ return '<option value="'+m+'">'+esc(T('m_'+m))+'</option>'; }).join('');
+    document.getElementById('atype').innerHTML = [['case','t_case'],['frigo','t_frigo'],['congelateur','t_congel']].map(function(o){ return '<option value="'+o[0]+'">'+esc(T(o[1]))+'</option>'; }).join('');
+    var f = document.getElementById('afreq'), fv = f.value || 'jour';
+    f.innerHTML = [['jour','f_jour'],['semaine','f_semaine'],['mois','f_mois']].map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===fv?' selected':'')+'>'+esc(T(o[1]))+'</option>'; }).join('');
+    majJours();
+    document.getElementById('aok').textContent = T('ajouter');
+    document.getElementById('csv').textContent = T('csv');
+  }
+  function majJours(){
+    var f = document.getElementById('afreq').value, s = document.getElementById('ajour');
+    s.style.display = f === 'jour' ? 'none' : '';
+    s.innerHTML = f === 'semaine' ? [1,2,4,5,6,0].map(function(n){ return '<option value="'+n+'">'+esc(JOURS[lg][n])+'</option>'; }).join('')
+      : Array.apply(null, {length:28}).map(function(_, i){ return '<option value="'+(i+1)+'">'+esc(fmt(T('jour_mois'),{n:i+1}))+'</option>'; }).join('');
+  }
+  document.getElementById('afreq').addEventListener('change', majJours);
+  document.getElementById('glist').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-suppr]'); if (!b) return;
+    var it = liste.filter(function(x){ return x.id === b.dataset.suppr; })[0]; if (!it) return;
+    if (!confirm(fmt(T('confirmer'), {n:nomItem(it)}))) return;
+    var histo = Object.keys(coches).some(function(kk){ return kk.split('@')[0] === it.id; });
+    if (histo) { it.actif = false; it.retire = true; } /* le registre garde ses relevés */
+    else liste = liste.filter(function(x){ return x !== it; });
+    exemple = false; ecrit('phx_checklist_liste', liste); dessine();
+  });
+  document.getElementById('aok').addEventListener('click', function(){
+    var nom = document.getElementById('anom').value.trim(); if (!nom) { document.getElementById('anom').focus(); return; }
+    var type = document.getElementById('atype').value, freq = document.getElementById('afreq').value;
+    var it = {id:'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6), moment:document.getElementById('amom').value, nom:nom,
+      type: type === 'case' ? 'case' : 'temp'};
+    if (type !== 'case') it.temp = type;
+    if (freq !== 'jour') { it.freq = freq; it.jour = Number(document.getElementById('ajour').value); }
+    liste.push(it); exemple = false; ecrit('phx_checklist_liste', liste);
+    document.getElementById('anom').value = ''; dessine();
+  });
+  document.getElementById('csv').addEventListener('click', function(){
+    var blob = new Blob(['﻿' + C.csvTemperatures(liste, coches, nomItem, T)], {type:'text/csv;charset=utf-8'});
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'registre-temperatures-' + jour() + '.csv';
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  });
+  dessine();
+})();
+</script>
+</body>
+</html>
