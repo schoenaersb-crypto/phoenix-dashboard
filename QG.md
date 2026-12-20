@@ -74,6 +74,85 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   Non reconnus : les dates en toutes lettres (« le 31 décembre »), et une échéance déjà dépassée n'est pas montrée (l'élément reprend sa
   place par ancienneté). Fractions (« du 1/2 homard », « le 3/4 des couverts ») écartées ; un champ `echeance` en jj/mm/aaaa est refusé.
 
+## Lunch à valider d'un appui : `lunch-propose.json` (chantier uawrbkkpx3)
+
+- **Journée ▸ Lunch à valider** (tout en haut, si le QG est relié) : les 4 plats du dernier « Dossier production Phoenix » pour la semaine
+  du jeudi qui suit, la limite (mercredi 10 h 23), une zone « un changement ? » et **Je valide ce lunch** → mail prêt vers
+  brasseriephoenixrestaurant@gmail.com, objet `Je valide le lunch <semaine>[ avec changements] — Dossier production Phoenix`. L'agent
+  « Site web + caisse » du mercredi accepte déjà « un email de lui approuvant ce menu ». Rien ne part sans l'appui de Bastien sur Envoyer.
+  Même bouton (« Voir et valider ») sur la tâche « Valider le lunch… » d'À faire.
+- `lunch-propose.json` (public, **jamais lu par la caisse**) : `{_commentaire, maj, dossier, du, au, semaine, entree, plats:[{type, nom} ×2], dessert}`.
+  La carte disparaît quand `lunch.json` va jusqu'à `au`, et dès le lundi de fin de semaine ; elle attend d'avoir lu `lunch.json`.
+- **Site et dossier en désaccord** (chantier mwp625lhho) : la carte lit le bandeau publié du site (`outils/lunch-site.js`, même règle que les mails). S'il annonce un autre
+  menu pour la même semaine, elle devient « Lunch à choisir » : les deux menus et deux boutons, **Garder le menu du site** (objet `Lunch <semaine> : je garde le menu du site`,
+  signé « Choix de Bastien depuis le QG ») et **Prendre le menu du dossier** (validation habituelle + « Il remplace le menu affiché sur le site. »). Pas de bouton tant que le site
+  n'a pas répondu (8 s au plus) ; site illisible : c'est écrit sur la carte. Un changement se dicte sous le menu concerné et ne part qu'avec lui.
+- État « mail préparé / envoyé » sur le téléphone (`phx_besoin_envoye`, clé `lunch:<du>`, empreinte du menu, et `choix` + empreinte du bandeau en cas de désaccord : un menu
+  ou un bandeau modifié redemande l'accord ; une panne du site ne l'efface pas).
+  Le changement dicté est gardé aussi (`phx_lunch_rep`, seulement pour le menu affiché) : il survit à un rechargement de l'appli.
+- **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** :
+  1. Lire le dernier mail « Dossier production Phoenix — … » (envoyé le lundi vers 7 h). Semaine à afficher = celle du **jeudi qui suit la date du
+     dossier**, jamais la deuxième (elle peut encore changer). Si ses dates **ou ses plats** diffèrent de `lunch-propose.json`, mettre le fichier à
+     jour mot pour mot (`maj` = date du dossier) par une PR ; fusion possible à tout moment.
+  2. Rattrapage : si Bastien (son adresse personnelle, ou la boîte du restaurant avec « Validation de Bastien depuis le QG » ou
+     « … depuis le mail », ou une réponse « je valide » dans le fil du dossier ou de notre mail) a validé la semaine
+     affichée (celle du jeudi qui suit le dossier), **quelle que soit l'heure du mail**, et que `lunch.json` ne la porte pas après le passage du mercredi 10 h 23, mettre `lunch.json` à
+     jour avec ces plats et ses changements (structure inchangée) ; fusion seulement entre 23 h et 11 h ou le mercredi.
+  3. **Dossier du lundi, relance du mardi, question « site ou dossier ? » tous les jours** (chantiers 21f63n7rup et mwp625lhho), après le point 1, **à chaque passage, chaque jour** :
+     - Du mercredi au dimanche, le script n'écrit que si le site et le dossier se contredisent encore pour la semaine en cours, sans réponse de Bastien ni lunch en caisse ;
+       passé mercredi 10 h 23, le mail ne cite plus cette échéance.
+     - Chercher dans Gmail : une validation de la semaine affichée (mêmes règles qu'au point 2) → `--valide` ; un mail déjà envoyé à Bastien pour
+       cette semaine, objet « Lunch à valider — <semaine> » → `--deja-dossier`, objet « À valider avant mercredi 10 h 23 — lunch <semaine> » → `--deja-relance` ;
+       objet « Lunch à choisir — <semaine> : site ou dossier ? » envoyé **aujourd'hui** → `--deja-ecart`.
+     - Le script lit aussi le **bandeau publié du site** (`site.etat` : `meme`, `ecart`, `autre-semaine`, `sans-date`, `absent`, `illisible`, ou `non-lu` quand il n'a pas eu à le comparer : ne rien en conclure). En cas d'`ecart`
+       (autre menu pour des jours de la même semaine), il ne demande pas un accord : il montre les deux menus et demande lequel garder (type `ecart`, qui remplace
+       le mail habituel du jour ; `joindre: true` → joindre le PDF du dossier, et compter le dossier comme envoyé). Si `raison` contient « ATTENTION », le dire dans le compte rendu.
+       `illisible` : ouvrir soi-même le bandeau (constante `SITE` du script) et dire dans le compte rendu ce qu'il affiche, avant d'envoyer le mail.
+     - Réponse à cette question : objet « Lunch <semaine> : je garde le menu du site », ou ces mots en réponse → **pas** une validation du dossier ; « Je valide le lunch… », ou
+       « je prends le menu du dossier » → validation du dossier. Le même objet arrive depuis la carte du QG. C'est la **semaine citée dans l'objet** qui compte, même si un nouveau dossier est arrivé depuis (réponse du dimanche soir). La plus récente l'emporte ; un « oui », « ok » ou « je valide » sans choix dans ce fil ne compte pas. Menu du dossier choisi → `--valide` ; menu du site → `--choix-site` (plus d'alerte),
+       sauf si le bandeau du site a changé après lui. Menu du site : `lunch.json` reprend mot pour mot les plats du site et ce que Bastien a ajouté (point 2, mêmes heures de fusion) ;
+       le type (poisson / viande) se note quand le nom du plat le dit sans aucun doute (« bar », « bœuf ») ; s'il manque un plat, ou si le type est incertain, ne rien compléter, ne pas toucher à `lunch.json`, poser la question. Jamais un plat du dossier mélangé au menu du site.
+     - `--valide` seulement si l'accord est **postérieur au dernier dossier** et porte sur sa première semaine, avec les mêmes plats : un « je valide »
+       donné pour la semaine d'avant, ou avant un menu modifié, ne compte pas. Une demande de changement de Bastien vaut accord avec ce changement.
+       Si les plats ont changé depuis notre mail, ne pas mettre `--deja-…` : le nouveau menu doit lui être soumis.
+     - Passage commencé avant minuit et fini après : ajouter `--maintenant=<AAAA-MM-JJTHH:MM du début du passage>`.
+     - Pas de dossier reçu le lundi : aucun mail, le dire dans le compte rendu.
+     - Lancer `node outils/relance-lunch.js` avec ces options : il dit s'il faut écrire (`envoyer`) et donne l'objet et le HTML, à envoyer tels quels
+       depuis la boîte du restaurant à l'adresse personnelle de Bastien **seulement** (jamais un autre destinataire ; l'adresse ne s'écrit pas dans
+       ce dépôt). Puis relire le mail envoyé (Gmail retire les fonds de couleur : le bouton tient sur sa bordure et son texte foncé souligné). Type `dossier` (lundi) : joindre le PDF du dernier dossier. Type `relance` (mardi) : pas de pièce jointe.
+     - Un seul mail de chaque type par semaine (la question « site ou dossier ? » : une fois par jour, tous les jours tant que l'écart dure) ; rien si le lunch est validé ou déjà en caisse. « À mettre à jour d'abord » → refaire le point 1, relancer.
+     - Un mail envoyé par nous n'est **jamais** une validation, même s'il contient les mots « je valide » : seule compte une réponse de Bastien.
+     - Test : `node outils/relance-lunch.test.js` (aucun envoi).
+- À trancher par Bastien (chantier mwp625lhho) : relance le mardi à 18 h et second passage le jeudi à 9 h pour le site **et** la caisse ; il faut deux tâches planifiées de plus,
+  que l'agent ne crée pas de lui-même. Premier envoi réel du dossier du lundi à vérifier le 21/12/2026.
+- Limites : le bandeau sans date (« lunch de la semaine ») n'est jamais traité comme un écart, sa semaine est inconnue ;
+  un choix du menu du dossier reçu après mercredi 10 h 23 ne change que la caisse, pas le bandeau du site ;
+  la carte « Lunch à choisir » disparaît le lundi de fin de semaine, avec le dossier suivant ;
+  la relance part au passage de 13 h 17 le mardi (et non à 18 h), ou à celui de 23 h 17 si le premier n'a pas eu lieu ; le jeudi, c'est le
+  rattrapage du point 2 qui remplace un second passage de l'agent du mercredi (caisse seulement) : le bandeau du site n'est mis à jour que par
+  l'agent du mercredi ; une validation reçue le jeudi n'est en caisse que vers 23 h 17, donc pour le vendredi ; la consigne de l'agent du mercredi
+  ne dit pas que nos mails ne valent pas accord (c'est écrit dans le mail lui-même) ; le QG ne sait pas si le mail est parti, il le demande.
+
+## Reel à filmer : `tournage.json` (chantier hp1f0u69hw)
+
+- **Journée ▸ Reel à filmer** (après « J'ai besoin de toi », si le QG est relié ; rien le mercredi) : un reel en entier (plans mot pour mot),
+  les autres en une ligne. Montré : le premier non filmé, non reçu, dont la **publication prévue** (`jour`) n'est pas passée ; sinon le plus ancien
+  en retard, jusqu'à `fin` ; **Voir les plans** ouvre un autre reel. Un reel filmé mais pas déposé est rappelé jusqu'à `fin` + 14 jours. Boutons : **Déposer la vidéo** (dossier Drive du reel) et **C'est filmé** (note sur le téléphone, `phx_tournage`, annulable).
+- Reel qui montre un plat du lunch (`lunch:{au, mots, plat}`) : « En attente » tant que `lunch.json` ne finit pas à `au` ou ne contient aucun des
+  `mots` (mot entier, singulier accepté au pluriel), et le dimanche (pas de lunch).
+- `tournage.json` (public, **jamais lu par la caisse**, fusion à toute heure) : `{_commentaire, maj, reels:[{id, pack, titre, jour, heure, fin, note?, lunch?, plans:[…],
+  dossier, recu}]}`. `id` = `<jour>-<n>`, **jamais réutilisé**. Ni légendes, ni chiffres Instagram, ni prix d'achat, ni nom d'une personne.
+- **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage** :
+  1. Pour chaque reel sans `recu`, lire son dossier Drive (`dossier`) : au moins une vidéo dedans → `recu` = date du dépôt (heure de Madrid). Une vidéo
+     posée à la racine de « Phoenix Studio – Rushes » : la rattacher seulement si son nom le dit, sinon ne rien cocher et le signaler dans le compte rendu.
+  2. Lundi (ou dès qu'un nouveau mail « Phoenix Studio — Pack reels semaine du … » est arrivé) : créer dans « Phoenix Studio – Rushes » un sous-dossier
+     par reel (« Reel JJ-MM - titre »), **ajouter** les reels du pack (titre et plans mot pour mot, consignes résumées), garder ceux du pack en cours
+     sans `recu` jusqu'à `fin` + 14 jours (filmés, peut-être pas déposés), retirer ensuite, et ceux qui ont `recu` depuis plus de 7 jours. `maj` = date du jour.
+  3. Vérifier que le dossier Rushes n'est partagé avec personne : les liens sont publics, pas le contenu. S'il est partagé par lien, le signaler à Bastien.
+  4. Tout passe par une PR ; pas de PR si rien ne change.
+- Limites : la fermeture suit les passages de l'agent et la fusion de sa PR (jusqu'à 14 h d'attente) ; seul le compte Google de Bastien ouvre les dossiers ; le premier clip
+  suffit à compter le reel comme reçu ; le dépôt depuis l'app installée n'a pas été essayé sur le téléphone de Bastien.
+
 ## Contrôle de la caisse et coût de revient : `labo/anomalies-caisse/`, `labo/cout-revient/` (chantiers jddqcuyjkl, ie85dku65g)
 
 - **Contrôle de la caisse** (pôles Finance et Salle & Caisse, inventaire) : 8 règles fixes (ticket encaissé deux fois, pas de Z,
