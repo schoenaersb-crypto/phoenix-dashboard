@@ -5,7 +5,7 @@ checklists planifiées (récurrence, date de fin) et récapitulatif quotidien/he
 avec le taux de réalisation.
 https://k-series-support.lightspeedhq.com/hc/en-us/articles/51821808439579-What-s-New-June-2026-Service-insights-promotions-task-summary-emails-and-more
 
-**Adapté au Phoenix** : une page téléphone/tablette, en FR/ES/EN/NL, que l'équipe coche à l'ouverture et à la
+**Adapté à la Brasserie Phoenix** : une page téléphone/tablette, en FR/ES/EN/NL, que l'équipe coche à l'ouverture et à la
 fermeture, avec le relevé des températures des froids (registre demandé par le plan d'hygiène APPCC).
 Seuils : Real Decreto 3484/2000, art. 7.1 — congelées ≤ -18 °C, réfrigérées plus de 24 h ≤ 4 °C
 (≤ 8 °C si moins de 24 h ; la page prend 4 °C, le plus prudent). https://www.boe.es/buscar/act.php?id=BOE-A-2001-809
