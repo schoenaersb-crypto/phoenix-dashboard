@@ -1,16 +1,16 @@
 {
   "_commentaire": "Lunch de la semaine lu par la caisse. Mis à jour chaque semaine à partir du Dossier production validé par Bastien. Prix fixes : lunch 17,90 €, formules entrée+plat et plat+dessert 15 €.",
-  "semaine": "du 10 au 15 décembre 2026",
-  "entree": "Poireau confit et brûlé, copeaux de mojama de Santa Pola, vinaigrette tiède au xérès et à la ciboulette, paille de poireau, yaourt frais à l'aneth",
+  "semaine": "du 17 au 22 décembre 2026",
+  "entree": "toast aux champignons",
   "plats": [
     {
       "type": "Poisson",
-      "nom": "Filets de rouget de Santa Pola snackés, céleri-rave en trois textures et pomme verte, jus de roche à la tomate séchée et à l'huile d'olive"
+      "nom": "waterzooi de bar"
     },
     {
       "type": "Viande",
-      "nom": "Filet d'agneau rôti rosé, céleri-rave en trois textures et pomme verte, jus d'agneau aux olives noires"
+      "nom": "carbonnade de bœuf à la Chouffe"
     }
   ],
-  "dessert": "Mousse légère au fromage frais et à la vanille, orange de la Vega Baja en sorbet et en marmelade amère tiède, sablé à l'huile d'olive"
+  "dessert": "mousse au fromage frais et au miel de fleur d'oranger, orange brûlée"
 }
