@@ -767,12 +767,21 @@ function syncEnvoie(vLue, ep){
       for(var r in SYNC_OMBRE.tables){
         if(S.tables[r] || !et[r]) continue;
         var vieux = null; try{ vieux = JSON.parse(SYNC_OMBRE.tables[r]); }catch(e){}
-        if(!vieux || (et[r].ts||0) !== (vieux.ts||0)){ delete SYNC_OMBRE.tables[r]; gardee = true; }
+        if(vieux && rouverte(vieux, et[r])){ delete SYNC_OMBRE.tables[r]; gardee = true; }
       }
       if(gardee) confEcris();
+      vLue = E.v;
     }
     return syncEnvoieD(vLue, ep);
   });
+}
+/* Vraiment une autre table au même numéro : autre heure d'ouverture réelle (tsOuvert, que
+   le regroupement garde) ET aucune ligne de l'ancienne. Un regroupement sur la table soldée
+   ici garde ses lignes : la fermeture part alors comme avant (rien d'encaissé ne revient). */
+function rouverte(vieux, srv){
+  if((srv.tsOuvert || srv.ts || 0) === (vieux.tsOuvert || vieux.ts || 0)) return false;
+  var ids = {}; (vieux.lignes || []).forEach(function(l){ ids[l.id] = 1; });
+  return !(srv.lignes || []).some(function(l){ return ids[l.id]; });
 }
 function syncEnvoieD(vLue, ep){
   var d = syncDiff(SYNC_OMBRE, false);
