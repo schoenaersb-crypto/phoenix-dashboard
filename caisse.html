@@ -754,7 +754,29 @@ function syncEtape(ep){
   });
 }
 function syncEnvoie(vLue, ep){
-  var d = syncDiff(SYNC_OMBRE, false); if(!d) return Promise.resolve();
+  if(!syncDiff(SYNC_OMBRE, true)) return Promise.resolve();
+  /* Une fermeture de table attend : on regarde d'abord le relais. Si la table y a été
+     ROUVERTE entre-temps (autre heure d'ouverture), l'ancienne fermeture faite ici ne
+     l'efface pas ; la lecture qui suit fait adopter la nouvelle table. */
+  var supp = false; for(var r0 in SYNC_OMBRE.tables){ if(!S.tables[r0]){ supp = true; break; } }
+  return (supp ? syncFetch('/sync/etat') : Promise.resolve(null)).then(function(E){
+    if(ep !== SYNC_EPOQUE) return;
+    if(E && typeof E.v === 'number'){
+      if(genAutre(E.gen)) return syncLit(true, ep);
+      var et = E.tables || {}, gardee = false;
+      for(var r in SYNC_OMBRE.tables){
+        if(S.tables[r] || !et[r]) continue;
+        var vieux = null; try{ vieux = JSON.parse(SYNC_OMBRE.tables[r]); }catch(e){}
+        if(!vieux || (et[r].ts||0) !== (vieux.ts||0)){ delete SYNC_OMBRE.tables[r]; gardee = true; }
+      }
+      if(gardee) confEcris();
+    }
+    return syncEnvoieD(vLue, ep);
+  });
+}
+function syncEnvoieD(vLue, ep){
+  var d = syncDiff(SYNC_OMBRE, false);
+  if(!d){ SYNCV = -1; return syncLit(false, ep); }
   d.jour = S.jour; d.appareil = APPAREIL; if(S.syncGen !== undefined) d.gen = S.syncGen;
   var envoi = ombreDe(), connu = (vLue === SYNCV);
   ecrisLocal();   /* les mod posés par syncDiff */
@@ -805,7 +827,7 @@ function metsDeCote(){
        a.push({ noteLe:Date.now(), jour:S.jour, gen:S.syncGen, ventes:v, tables:t, journal:j });
        localStorage.setItem('phx_hors_z', JSON.stringify(a.slice(-30))); }catch(e){}
   if(v.length || t.length) PHXtoast((v.length ? v.length + ' vente(s)' : '') + (v.length && t.length ? ' et ' : '') + (t.length ? t.length + ' table(s) ouverte(s)' : '')
-    + ' faites ici hors ligne ne sont pas dans le Z fait sur l\'autre tablette — préviens Bastien');
+    + ' faites ici hors ligne sont peut-être absentes du Z fait sur l\'autre tablette : vérifie sur le ticket Z avant de ressaisir, et préviens Bastien');
 }
 function syncApplique(E){
   SYNCV = E.v;
