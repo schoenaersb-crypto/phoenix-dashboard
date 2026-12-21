@@ -624,7 +624,7 @@ function charge(){
 }
 var sauveT = null;
 function sauve(){
-  clearTimeout(sauveT);
+  clearTimeout(sauveT); SYNC_DOIT = true;
   sauveT = setTimeout(function(){ ecrisLocal(); syncPousse(); }, 120);
 }
 function ecrisLocal(){
@@ -648,6 +648,10 @@ function id(){ S.seq++; return S.seq; }
 var SYNC_OK = (location.protocol === 'http:');
 var SYNC_URL = location.origin;
 var SYNCV = -1, SYNC_OMBRE = null;
+/* Changement local pas encore accepté par le relais (chantier wq7t3kz9mv) : tant qu'il
+   y en a un, on ENVOIE avant de lire, sinon la lecture le croirait déjà parti et
+   une vente faite pendant une coupure de wifi n'arriverait jamais au relais. */
+var SYNC_DOIT = false, SYNC_ENVOI = 0;
 function jsonSans(o){ return JSON.stringify(o, function(k,v){ return k==='mod' ? undefined : v; }); }
 function ombreVide(){ return { tables:{}, tickets:{}, nV:0, nJ:0, rupture:'{}' }; }
 function ombreDe(){
@@ -675,13 +679,15 @@ function syncPousse(){
   if(S.ventes.length > o.nV) D().ventes = S.ventes.slice(o.nV);
   if(S.journal.length > o.nJ) D().journal = S.journal.slice(o.nJ);
   if(JSON.stringify(S.rupture||{}) !== o.rupture) D().rupture = { map:S.rupture, ts:Date.now() };
-  if(!d) return Promise.resolve();
-  var ombreEnvoi = SYNC_OMBRE = ombreDe();
+  if(!d){ if(!SYNC_ENVOI) SYNC_DOIT = false; return Promise.resolve(); }
+  var ombreEnvoi = SYNC_OMBRE = ombreDe(); SYNC_ENVOI++;
   return fetch(SYNC_URL + '/sync/maj', { method:'POST', cache:'no-store',
       headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(d) })
     .then(function(x){ return x.json(); })
     .then(function(j){
+      SYNC_ENVOI--;
       if(!j || typeof j.v !== 'number') return;
+      if(!SYNC_ENVOI) SYNC_DOIT = false;
       if(typeof j.gen === 'number' && S.syncGen === undefined) S.syncGen = j.gen;
       var avant = SYNCV; SYNCV = j.v;
       /* Le serveur n'a rien changé alors qu'on lui a envoyé quelque
@@ -695,6 +701,7 @@ function syncPousse(){
       if(avant < 0 || j.v !== avant + 1){ SYNCV = -1; return syncTire(); }
     })
     .catch(function(){
+      SYNC_ENVOI = Math.max(0, SYNC_ENVOI - 1); SYNC_DOIT = true;
       /* Échec : on revient à l'ombre d'avant l'envoi, seules les vraies
          différences repartiront. (Tout renvoyer comme neuf faisait
          revenir une table soldée entre-temps sur une autre tablette.) */
@@ -815,13 +822,16 @@ function garderAvance(loc, srv){
 }
 function syncTire(){
   if(!SYNC_OK) return Promise.resolve();
+  /* Un envoi a échoué (coupure) ou attend : on le refait d'abord, tout seul. */
+  if(SYNC_ENVOI) return Promise.resolve();
+  if(SYNC_DOIT) return syncPousse();
   return fetch(SYNC_URL + '/sync/version', { cache:'no-store' })
     .then(function(x){ return x.json(); })
     .then(function(j){
       if(!j || j.v === SYNCV) return;
       return fetch(SYNC_URL + '/sync/etat', { cache:'no-store' })
         .then(function(x){ return x.json(); })
-        .then(function(E){ if(E) syncApplique(E); });
+        .then(function(E){ if(E && !SYNC_DOIT && !SYNC_ENVOI) syncApplique(E); });
     })
     .catch(function(){});
 }
