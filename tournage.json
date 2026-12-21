@@ -1,6 +1,6 @@
 {
   "_commentaire": "Reels à filmer, recopiés du mail « Phoenix Studio — Pack reels » du lundi (plans mot pour mot, consignes résumées). Affichés dans QG > Journée. Rien n'est publié d'ici. Jamais lu par la caisse. Règles de mise à jour : QG.md.",
-  "maj": "2026-12-16",
+  "maj": "2026-12-21",
   "reels": [
     {
       "id": "2026-12-17-1",
@@ -10,7 +10,13 @@
       "heure": "11 h 30",
       "fin": "2026-12-22",
       "note": "Téléphone vertical, pendant la mise en place.",
-      "lunch": { "au": "2026-12-22", "mots": ["raviole"], "plat": "la raviole ouverte aux champignons" },
+      "lunch": {
+        "au": "2026-12-22",
+        "mots": [
+          "raviole"
+        ],
+        "plat": "la raviole ouverte aux champignons"
+      },
       "plans": [
         "Mains posées sur le pâton au persil, silence (1,5 s)",
         "Les mains pétrissent, un chant de Noël démarre (2 s)",
@@ -51,7 +57,14 @@
       "heure": "11 h 30",
       "fin": "2026-12-22",
       "note": "À monter ensuite à l'envers. Si du pageot remplace la lotte, filmer le poisson réellement servi et adapter la légende.",
-      "lunch": { "au": "2026-12-22", "mots": ["lotte", "pageot"], "plat": "la lotte (ou le pageot)" },
+      "lunch": {
+        "au": "2026-12-22",
+        "mots": [
+          "lotte",
+          "pageot"
+        ],
+        "plat": "la lotte (ou le pageot)"
+      },
       "plans": [
         "Assiette finie en plongée, vapeur (2 s)",
         "Jus de galeras nappé à la cuillère, gros plan au ralenti (2 s)",
@@ -62,6 +75,82 @@
         "Retour à l'assiette posée sur une table de la salle (2 s)"
       ],
       "dossier": "https://drive.google.com/drive/folders/1U2K8bv9IOGqv21DTlozqyPe_X1QqVtKO",
+      "recu": ""
+    },
+    {
+      "id": "2026-12-24-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 24/12",
+      "titre": "Le dessert de Noël belge, version Torrevieja",
+      "jour": "2026-12-24",
+      "heure": "11 h 30",
+      "fin": "2026-12-29",
+      "note": "Téléphone, 10 min, lumière du jour près d'une fenêtre. Musique douce, pas de voix off.",
+      "lunch": {
+        "au": "2026-12-29",
+        "mots": [
+          "riz"
+        ],
+        "plat": "le riz au lait, dessert du lunch"
+      },
+      "plans": [
+        "Grenade Mollar d'Elche coupée en deux, grains qui tombent — macro, 2 s",
+        "Riz de Calasparra versé dans le lait vanillé, casserole vue de dessus — 2 s",
+        "Granité de grenade gratté à la fourchette — gros plan, 2 s",
+        "Caramel tiède au miel de romarin versé en filet — ralenti, 2 s",
+        "Dressage : riz au lait, granité, grains, tuile posée — vue de dessus, 3 s",
+        "Assiette posée sur la table en salle — plan à 45°, 2 s",
+        "Coup de cuillère final — macro, 2 s"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1hcOiW-M0jO3vNNhvJ1g2hG7wF7jNkYkL",
+      "recu": ""
+    },
+    {
+      "id": "2026-12-26-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 24/12",
+      "titre": "Un bout de Belgique à Torrevieja",
+      "jour": "2026-12-26",
+      "heure": "18 h 30",
+      "fin": "2026-12-29",
+      "note": "Pendant le service du soir, son direct. Mains seulement, pas de visage.",
+      "plans": [
+        "Pierre qui fume — macro, 2 s",
+        "Pierre posée devant le client (mains seulement, pas de visage) — 2,5 s",
+        "Viande qui saisit — plan serré, 2,5 s",
+        "Sauce Phoenix versée dans le ramequin — ralenti, 2 s",
+        "Coupe de la viande, rosé visible — macro, 2 s",
+        "Détails de salle : lumières, verres — travelling lent, 2 s",
+        "Salle en service — plan large, 2 s"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1SFTQ6L9oG0sYErHuhbx9HdrCT_s1Pgi1",
+      "recu": ""
+    },
+    {
+      "id": "2026-12-28-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 24/12",
+      "titre": "Le chalumeau du midi",
+      "jour": "2026-12-28",
+      "heure": "11 h 30",
+      "fin": "2026-12-29",
+      "note": "Pendant la mise en place, 10 min.",
+      "lunch": {
+        "au": "2026-12-29",
+        "mots": [
+          "maquereau",
+          "merlu",
+          "secreto"
+        ],
+        "plat": "le maquereau flambé, le merlu ou le secreto ibérique"
+      },
+      "plans": [
+        "Chalumeau sur le maquereau mariné — macro, 2 s",
+        "Chou rouge en pickles déposé, jus acidulé versé — 2 s",
+        "Ajo blanco d'amande Marcona en virgule — vue de dessus, 2 s",
+        "Merlu de Santa Pola nacré, beurre blanc au safran nappé — ralenti, 2,5 s",
+        "Artichaut de la Vega Baja dressé à la pince — gros plan, 2 s",
+        "Secreto ibérique tranché — macro, 2 s",
+        "Trois assiettes alignées au passe — plan large, 2 s"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1BrXDuIPsFBb5nES60NXnrE-tvUFKNvde",
       "recu": ""
     }
   ]
