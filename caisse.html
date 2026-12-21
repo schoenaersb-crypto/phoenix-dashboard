@@ -624,8 +624,8 @@ function charge(){
 }
 var sauveT = null;
 function sauve(){
-  clearTimeout(sauveT);
-  sauveT = setTimeout(function(){ ecrisLocal(); syncPousse(); }, 120);
+  clearTimeout(sauveT); marqueGestes();
+  sauveT = setTimeout(function(){ ecrisLocal(); syncCycle(true); }, 120);
 }
 function ecrisLocal(){
   try{ localStorage.setItem(CLE, JSON.stringify(S)); }
@@ -647,59 +647,162 @@ function id(){ S.seq++; return S.seq; }
    ═════════════════════════════════════════════════════════════════ */
 var SYNC_OK = (location.protocol === 'http:');
 var SYNC_URL = location.origin;
-var SYNCV = -1, SYNC_OMBRE = null;
+/* SYNC_OMBRE = ce que le relais a CONFIRMÉ avoir reçu de cette tablette (ou lui a donné).
+   Tout ce qui en diffère est « en attente » et repart tant que le relais n'a pas répondu
+   avec une version (chantier wq7t3kz9mv). Gardée sur la tablette (phx_sync_conf) : un
+   rechargement pendant une coupure ne perd rien. Une seule requête à la fois ; on
+   n'adopte jamais l'état du relais tant qu'un geste local n'est pas parti. */
+var SYNCV = -1, SYNC_OMBRE = null, SYNC_CLE = 'phx_sync_conf', SYNC_VOL = false, SYNC_ENCORE = false, SYNC_DELAI = 8000;
+/* SYNC_EPOQUE change à chaque Z local : une réponse d'avant le Z est ignorée. SYNC_Z : Z en cours, rien d'autre ne part. */
+var SYNC_EPOQUE = 0, SYNC_Z = false;
+/* Heure de modification d'une table = heure du GESTE, pas de l'envoi : une table touchée hors
+   ligne puis soldée ailleurs ne doit pas battre la pierre tombale au retour du wifi. */
+var SYNC_VU = null;
+function vuDe(){ var m = {}; for(var r in S.tables) m[r] = jsonSans(S.tables[r]); return m; }
+function marqueGestes(){
+  if(!SYNC_VU){ SYNC_VU = vuDe(); return; }
+  for(var r in S.tables){ var js = jsonSans(S.tables[r]);
+    if(SYNC_VU[r] !== js){ S.tables[r].mod = Math.max(Date.now(), (S.tables[r].mod||0) + 1); SYNC_VU[r] = js; } }
+  for(r in SYNC_VU){ if(!S.tables[r]) delete SYNC_VU[r]; }
+}
 function jsonSans(o){ return JSON.stringify(o, function(k,v){ return k==='mod' ? undefined : v; }); }
-function ombreVide(){ return { tables:{}, tickets:{}, nV:0, nJ:0, rupture:'{}' }; }
+function clefJ(e){ return [e.ts,e.qui,e.type,e.detail,e.montant].join('|'); }
+function ombreVide(){ return { tables:{}, tickets:{}, ventes:{}, journal:{}, rupture:'{}' }; }
 function ombreDe(){
-  var o = { tables:{}, tickets:{}, nV:S.ventes.length, nJ:S.journal.length,
-            rupture: JSON.stringify(S.rupture||{}) };
+  var o = ombreVide(); o.rupture = JSON.stringify(S.rupture||{});
   for(var r in S.tables) o.tables[r] = jsonSans(S.tables[r]);
   S.tickets.forEach(function(k){ o.tickets[k.id] = !!k.fait; });
+  S.ventes.forEach(function(v){ o.ventes[v.no] = 1; });
+  S.journal.forEach(function(e){ o.journal[clefJ(e)] = 1; });
   return o;
 }
-function syncPousse(){
-  if(!SYNC_OK) return Promise.resolve();
-  var o = SYNC_OMBRE || ombreVide();
+/* Ombre après une lecture : seulement ce que le relais A VRAIMENT (E), jamais ce que la
+   tablette a seule. Ce qui manque au relais reste en attente et repart. */
+function ombreDeE(E){
+  var o = ombreVide(), et = E.tables || {}; o.rupture = JSON.stringify(S.rupture||{});
+  for(var r in S.tables){ if(et[r] && jsonSans(et[r]) === jsonSans(S.tables[r])) o.tables[r] = jsonSans(S.tables[r]); }
+  (E.tickets||[]).forEach(function(k){ o.tickets[k.id] = !!k.fait; });
+  (E.ventes||[]).forEach(function(v){ o.ventes[v.no] = 1; });
+  (E.journal||[]).forEach(function(e){ o.journal[clefJ(e)] = 1; });
+  return o;
+}
+function confEcris(){ try{ localStorage.setItem(SYNC_CLE, JSON.stringify({ gen:S.syncGen, o:SYNC_OMBRE })); }catch(e){} }
+function confLit(){
+  try{ var c = JSON.parse(localStorage.getItem(SYNC_CLE) || 'null');
+       if(c && c.o && c.o.ventes && c.o.journal && c.gen !== undefined && c.gen === S.syncGen) return c.o; }catch(e){}
+  return null;
+}
+/* Requête au relais avec un délai : une requête qui traîne ne bloque jamais la suite. */
+function syncFetch(chemin, corps){
+  var ac = (typeof AbortController === 'function') ? new AbortController() : null;
+  var opt = { cache:'no-store' };
+  if(corps){ opt.method = 'POST'; opt.headers = {'Content-Type':'text/plain;charset=utf-8'}; opt.body = JSON.stringify(corps); }
+  if(ac) opt.signal = ac.signal;
+  var tm = null;
+  var minuterie = new Promise(function(ok, ko){ tm = setTimeout(function(){ if(ac) ac.abort(); ko(new Error('délai')); }, SYNC_DELAI); });
+  var req = fetch(SYNC_URL + chemin, opt).then(function(x){ return x.json(); });
+  return Promise.race([req, minuterie]).then(function(j){ clearTimeout(tm); return j; }, function(e){ clearTimeout(tm); throw e; });
+}
+/* Ce qui diffère de l'ombre confirmée. sec = true : simple question, rien n'est touché. */
+function syncDiff(o, sec){
   var d = null, r, js;
-  function D(){ return d = d || { jour:S.jour, appareil:APPAREIL }; }
+  function D(){ return d = d || {}; }
   for(r in S.tables){
     js = jsonSans(S.tables[r]);
-    if(o.tables[r] !== js){ S.tables[r].mod = Math.max(Date.now(), (S.tables[r].mod||0) + 1); (D().tables = D().tables || {})[r] = S.tables[r]; }
+    if(o.tables[r] !== js){ if(sec) return true;
+      if(!S.tables[r].mod) S.tables[r].mod = Math.max(S.tables[r].ts||0, 1);
+      (D().tables = D().tables || {})[r] = S.tables[r]; }
   }
-  for(r in o.tables){ if(!S.tables[r]) (D().supprime = D().supprime || {})[r] = Date.now(); }
+  for(r in o.tables){ if(!S.tables[r]){ if(sec) return true; (D().supprime = D().supprime || {})[r] = Date.now(); } }
   var neufs = S.tickets.filter(function(k){ return !(k.id in o.tickets); });
-  if(neufs.length) D().tickets = neufs;
+  if(neufs.length){ if(sec) return true; D().tickets = neufs; }
   var faits = S.tickets.filter(function(k){ return (k.id in o.tickets) && k.fait && !o.tickets[k.id]; })
                        .map(function(k){ return k.id; });
-  if(faits.length) D().ticketsFait = faits;
-  if(S.ventes.length > o.nV) D().ventes = S.ventes.slice(o.nV);
-  if(S.journal.length > o.nJ) D().journal = S.journal.slice(o.nJ);
-  if(JSON.stringify(S.rupture||{}) !== o.rupture) D().rupture = { map:S.rupture, ts:Date.now() };
-  if(!d) return Promise.resolve();
-  var ombreEnvoi = SYNC_OMBRE = ombreDe();
-  return fetch(SYNC_URL + '/sync/maj', { method:'POST', cache:'no-store',
-      headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(d) })
-    .then(function(x){ return x.json(); })
-    .then(function(j){
-      if(!j || typeof j.v !== 'number') return;
-      if(typeof j.gen === 'number' && S.syncGen === undefined) S.syncGen = j.gen;
-      var avant = SYNCV; SYNCV = j.v;
-      /* Le serveur n'a rien changé alors qu'on lui a envoyé quelque
-         chose : il a refusé (table déjà soldée ailleurs, Z passé…).
-         On rapatrie son état pour se remettre d'accord. */
-      if(j.v === avant){ SYNCV = -1; return syncTire(); }
-      /* Le relais avance d'un cran par envoi accepté. S'il a fait plus
-         d'un pas, une autre tablette a travaillé entre-temps (souvent
-         pendant une coupure de wifi) : on rapatrie, sinon ses ventes
-         n'arriveraient jamais ici et manqueraient au Z. */
-      if(avant < 0 || j.v !== avant + 1){ SYNCV = -1; return syncTire(); }
-    })
-    .catch(function(){
-      /* Échec : on revient à l'ombre d'avant l'envoi, seules les vraies
-         différences repartiront. (Tout renvoyer comme neuf faisait
-         revenir une table soldée entre-temps sur une autre tablette.) */
-      if(SYNC_OMBRE === ombreEnvoi) SYNC_OMBRE = o;
-    });
+  if(faits.length){ if(sec) return true; D().ticketsFait = faits; }
+  var ventes = S.ventes.filter(function(v){ return !o.ventes[v.no]; });
+  if(ventes.length){ if(sec) return true; D().ventes = ventes; }
+  var journal = S.journal.filter(function(e){ return !o.journal[clefJ(e)]; });
+  if(journal.length){ if(sec) return true; D().journal = journal; }
+  if(JSON.stringify(S.rupture||{}) !== o.rupture){ if(sec) return true; D().rupture = { map:S.rupture, ts:Date.now() }; }
+  return sec ? false : d;
+}
+function syncAttente(){ return !!(SYNC_OMBRE && syncDiff(SYNC_OMBRE, true)); }
+/* Point d'entrée unique, une requête à la fois. geste = true après un changement local :
+   s'il arrive pendant une requête, un tour de plus est fait juste après. */
+function syncCycle(geste){
+  if(!SYNC_OK) return Promise.resolve();
+  if(SYNC_VOL || SYNC_Z){ if(geste) SYNC_ENCORE = true; return Promise.resolve(); }
+  SYNC_VOL = true; SYNC_ENCORE = false;
+  return syncEtape(SYNC_EPOQUE).catch(function(){}).then(function(){
+    SYNC_VOL = false;
+    if(SYNC_ENCORE){ SYNC_ENCORE = false; return syncCycle(true); }
+  });
+}
+function genAutre(g){ return typeof g === 'number' && S.syncGen !== undefined && g !== S.syncGen; }
+function syncEtape(ep){
+  /* Jamais confirmé (premier lancement) : on part de l'état du relais, comme avant. */
+  if(!SYNC_OMBRE) return syncLit(true, ep);
+  return syncFetch('/sync/version').then(function(j){
+    if(ep !== SYNC_EPOQUE || !j || typeof j.v !== 'number') return;
+    /* Un Z a été fait ailleurs : on n'envoie RIEN dans la nouvelle journée. */
+    if(genAutre(j.gen)) return syncLit(true, ep);
+    if(syncAttente()) return syncEnvoie(j.v, ep);
+    if(j.v !== SYNCV) return syncLit(false, ep);
+  });
+}
+function syncEnvoie(vLue, ep){
+  var d = syncDiff(SYNC_OMBRE, false); if(!d) return Promise.resolve();
+  d.jour = S.jour; d.appareil = APPAREIL; if(S.syncGen !== undefined) d.gen = S.syncGen;
+  var envoi = ombreDe(), connu = (vLue === SYNCV);
+  ecrisLocal();   /* les mod posés par syncDiff */
+  return syncFetch('/sync/maj', d).then(function(j){
+    /* Seule une réponse avec une version vaut accusé de réception. */
+    if(ep !== SYNC_EPOQUE || !j || typeof j.v !== 'number') return;
+    if(genAutre(j.gen)){
+      /* Un Z s'est glissé entre la lecture de la version et l'envoi : le relais a rangé
+         l'envoi dans la nouvelle journée. Rien n'est mis de côté (ce serait un double). */
+      SYNC_OMBRE = envoi; SYNCV = -1;
+      PHXtoast('Un Z a été fait sur l\'autre tablette pendant l\'envoi : vérifie les dernières ventes avec Bastien');
+      return syncLit(true, ep);
+    }
+    if(typeof j.gen === 'number' && S.syncGen === undefined){ S.syncGen = j.gen; ecrisLocal(); }
+    SYNCV = -1;
+    /* Rien n'a bougé au relais : refus (journée différente) ou doublons. On ne confirme
+       que ce que le relais montre à la relecture. */
+    if(j.v === vLue) return syncLit(true, ep, JSON.stringify(envoi));
+    SYNC_OMBRE = envoi; confEcris();
+    /* Accepté et personne d'autre n'a travaillé : rien à relire. Sinon on relit. */
+    if(connu && j.v === vLue + 1){ SYNCV = j.v; return; }
+    return syncLit(false, ep);
+  });
+}
+/* force = true : on adopte l'état du relais même si un geste attend (premier lancement,
+   nouvelle journée après un Z ailleurs). */
+function syncLit(force, ep, refus){
+  return syncFetch('/sync/etat').then(function(E){
+    if(ep !== SYNC_EPOQUE || !E || typeof E.v !== 'number') return;
+    if(!force && syncAttente()) return;   /* un geste pendant la lecture : il part d'abord */
+    if(SYNC_OMBRE && genAutre(E.gen)) metsDeCote();
+    /* Après un envoi sans effet (tout était déjà là, ou refusé : pierre tombale, copie plus
+       récente au relais) le relais a raison ; mais pas par-dessus un geste fait depuis. */
+    else if(refus && JSON.stringify(ombreDe()) !== refus) return;
+    syncApplique(E);
+  });
+}
+/* Ventes encaissées ici hors ligne, jamais arrivées au relais, alors qu'un Z a été fait sur
+   une autre tablette : elles ne sont pas dans ce Z et n'entrent pas dans la nouvelle journée.
+   On les garde à part (phx_hors_z) et on prévient. */
+function metsDeCote(){
+  var o = SYNC_OMBRE || ombreVide();
+  var v = S.ventes.filter(function(x){ return !o.ventes[x.no]; });
+  var t = [], r; for(r in S.tables){ if(o.tables[r] !== jsonSans(S.tables[r])) t.push(S.tables[r]); }
+  var j = S.journal.filter(function(e){ return !o.journal[clefJ(e)]; });
+  if(!v.length && !t.length && !j.length) return;
+  try{ var a = JSON.parse(localStorage.getItem('phx_hors_z') || '[]');
+       a.push({ noteLe:Date.now(), jour:S.jour, gen:S.syncGen, ventes:v, tables:t, journal:j });
+       localStorage.setItem('phx_hors_z', JSON.stringify(a.slice(-30))); }catch(e){}
+  if(v.length || t.length) PHXtoast((v.length ? v.length + ' vente(s)' : '') + (v.length && t.length ? ' et ' : '') + (t.length ? t.length + ' table(s)' : '')
+    + ' faites ici hors ligne ne sont pas dans le Z fait sur l\'autre tablette — préviens Bastien');
 }
 function syncApplique(E){
   SYNCV = E.v;
@@ -714,7 +817,7 @@ function syncApplique(E){
       S.tables = E.tables || {}; S.tickets = E.tickets || [];
       S.ventes = E.ventes || []; S.journal = E.journal || [];
       S.rupture = E.rupture || {}; S.ruptureTs = E.ruptureTs || 0;
-      TREF = null; SYNC_OMBRE = ombreDe(); ecrisLocal();
+      TREF = null; SYNC_OMBRE = ombreDe(); SYNC_VU = vuDe(); confEcris(); ecrisLocal();
       if(VUE==='table' || VUE==='add') aller('plan');
       renderPlan(); majBadge(); if(VUE==='ecran') renderEcran();
       return;
@@ -765,11 +868,12 @@ function syncApplique(E){
   if(E.rupture && (E.ruptureTs||0) > (S.ruptureTs||0)){
     S.rupture = E.rupture; S.ruptureTs = E.ruptureTs; change = true;
   }
-  SYNC_OMBRE = ombreDe();
+  SYNC_OMBRE = ombreDeE(E); SYNC_VU = vuDe();
   /* Tables corrigées par garderAvance : le serveur a encore l'ancienne
      version, on la lui renvoie. */
   var aRenvoyer = Object.keys(repousse);
   aRenvoyer.forEach(function(x){ SYNC_OMBRE.tables[x] = repousse[x]; });
+  confEcris();
   if(aRenvoyer.length) sauve();
   if(change){
     ecrisLocal();
@@ -813,34 +917,25 @@ function garderAvance(loc, srv){
   if(corrige) srv.mod = Math.max(Date.now(), (srv.mod||0) + 1);
   return corrige;
 }
-function syncTire(){
-  if(!SYNC_OK) return Promise.resolve();
-  return fetch(SYNC_URL + '/sync/version', { cache:'no-store' })
-    .then(function(x){ return x.json(); })
-    .then(function(j){
-      if(!j || j.v === SYNCV) return;
-      return fetch(SYNC_URL + '/sync/etat', { cache:'no-store' })
-        .then(function(x){ return x.json(); })
-        .then(function(E){ if(E) syncApplique(E); });
-    })
-    .catch(function(){});
-}
 function syncRaz(){
   if(!SYNC_OK) return Promise.resolve();
-  SYNC_OMBRE = ombreDe();
-  return fetch(SYNC_URL + '/sync/maj', { method:'POST', cache:'no-store',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body: JSON.stringify({ z:true, jour:S.jour, appareil:APPAREIL }) })
-    .then(function(x){ return x.json(); })
+  /* Le Z attend la fin de la requête en cours (8 s au plus) et passe seul : une réponse
+     d'avant le Z ne doit rien remettre dans la nouvelle journée. */
+  SYNC_EPOQUE++; SYNC_Z = true; SYNC_OMBRE = ombreDe(); SYNC_VU = vuDe(); confEcris();
+  var corps = { z:true, jour:S.jour, appareil:APPAREIL };
+  return new Promise(function(ok){ (function t(){ if(!SYNC_VOL){ SYNC_VOL = true; ok(); } else setTimeout(t, 100); })(); })
+    .then(function(){ return syncFetch('/sync/maj', corps); })
     .then(function(j){ if(j && typeof j.v === 'number'){ SYNCV = j.v;
-      if(typeof j.gen === 'number') S.syncGen = j.gen; } })
-    .catch(function(){});
+      if(typeof j.gen === 'number'){ S.syncGen = j.gen; ecrisLocal(); confEcris(); } } })
+    .catch(function(){})
+    .then(function(){ SYNC_VOL = false; SYNC_Z = false; });
 }
 function syncDemarre(){
   if(!SYNC_OK) return;
-  syncTire().then(function(){ SYNC_OMBRE = SYNC_OMBRE || ombreVide(); return syncPousse(); });
-  setInterval(function(){ if(!document.hidden) syncTire(); }, 2500);
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden) syncTire(); });
+  SYNC_OMBRE = confLit(); SYNC_VU = vuDe();
+  syncCycle(false);
+  setInterval(function(){ if(!document.hidden) syncCycle(false); }, 2500);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) syncCycle(false); });
 }
 
 /* ─────────────────────────────────────────────────────────────────
