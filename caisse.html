@@ -682,6 +682,9 @@ function ombreDeE(E){
   var o = ombreVide(), et = E.tables || {}; o.rupture = JSON.stringify(S.rupture||{});
   for(var r in S.tables){ if(et[r] && jsonSans(et[r]) === jsonSans(S.tables[r])) o.tables[r] = jsonSans(S.tables[r]); }
   (E.tickets||[]).forEach(function(k){ o.tickets[k.id] = !!k.fait; });
+  /* Au-delà de 400 bons, le relais retire ceux qui sont faits : un bon fait, ou déjà confirmé,
+     absent du relais n'est jamais renvoyé comme neuf (il reviendrait en cuisine). */
+  S.tickets.forEach(function(k){ if(!(k.id in o.tickets) && (k.fait || (SYNC_OMBRE && (k.id in SYNC_OMBRE.tickets)))) o.tickets[k.id] = !!k.fait; });
   (E.ventes||[]).forEach(function(v){ o.ventes[v.no] = 1; });
   (E.journal||[]).forEach(function(e){ o.journal[clefJ(e)] = 1; });
   return o;
@@ -801,7 +804,7 @@ function metsDeCote(){
   try{ var a = JSON.parse(localStorage.getItem('phx_hors_z') || '[]');
        a.push({ noteLe:Date.now(), jour:S.jour, gen:S.syncGen, ventes:v, tables:t, journal:j });
        localStorage.setItem('phx_hors_z', JSON.stringify(a.slice(-30))); }catch(e){}
-  if(v.length || t.length) PHXtoast((v.length ? v.length + ' vente(s)' : '') + (v.length && t.length ? ' et ' : '') + (t.length ? t.length + ' table(s)' : '')
+  if(v.length || t.length) PHXtoast((v.length ? v.length + ' vente(s)' : '') + (v.length && t.length ? ' et ' : '') + (t.length ? t.length + ' table(s) ouverte(s)' : '')
     + ' faites ici hors ligne ne sont pas dans le Z fait sur l\'autre tablette — préviens Bastien');
 }
 function syncApplique(E){
