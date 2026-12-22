@@ -102,6 +102,7 @@ v('boutons lisibles sans fond : aucun fond, aucun texte blanc, bordure et soulig
 v('aucune adresse personnelle (tous les mails)', tous.every(h => (decodeURIComponent(h).match(/[\w.]+@[\w.]+/g) || []).every(x => x === 'brasseriephoenixrestaurant@gmail.com')));
 for (const m of ['2026-12-14T13:17', '2026-12-15T13:17', '2026-12-16T13:17']) { const x = d(m, {}, P, { surprise: true, semaine: 'lunch surprise du chef', plats: P.plats }); v('lunch surprise → aucun mail ' + m, !x.envoyer && /surprise/.test(x.raison)); }
 v('lunch surprise : aucun mail même si le site diffère', !decider(P, { surprise: true, semaine: 'lunch surprise du chef', plats: P.plats }, '2026-12-17T13:17', { site: path.join(__dirname, 'x-inexistant.json') }).envoyer);
+v('lunch surprise : aucune demande de mise à jour même si la proposition est périmée', /surprise/.test(d('2026-12-28T13:17', {}, P, { surprise: true, semaine: 'lunch surprise du chef', plats: P.plats }).raison));
 v('surprise:"oui" (texte) ne compte pas', d('2026-12-15T13:17', {}, P, { surprise: 'oui', semaine: 'du 10 au 15 décembre 2026' }).envoyer);
 const doc = fs.readFileSync(path.join(__dirname, '..', 'QG.md'), 'utf8');
 v('QG.md cite les objets et réponses exacts des mails', [r.objet.replace(V.semaine, '<semaine>'), gs.o.replace(V.semaine, '<semaine>'), 'je prends le menu du dossier', 'Choix de Bastien depuis le QG'].every(x => doc.includes(x)) && /je prends le menu du dossier/.test(r.html));
