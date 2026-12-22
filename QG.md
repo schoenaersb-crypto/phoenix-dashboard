@@ -13,8 +13,11 @@ Un seul écran, cinq blocs au plus, un bouton par ligne. Les autres onglets rest
 - **À décider** : le lunch à valider et la première mission bloquée. **Recette** : le vrai Z, sinon une estimation (carte + espèces notées en
   caisse), affichée comme telle et jamais écrite dans Ventes. **Avis à lire** : 3 étoiles ou moins, 30 jours, sans réponse.
   **Factures à payer** : statut « Impayée » seulement, jamais « À vérifier ».
+- **Recettes à confirmer** (remplace le bloc Recette quand il y en a) : les jours des trois dernières semaines sans clôture. La carte vient de la
+  banque, les espèces de la caisse, les deux se corrigent. Un jour ou tous d'un coup, toujours en deux appuis ; « tout » n'apparaît qu'une fois
+  tous les jours affichés. Action `recette_valide` : la ligne `CB` est remplacée, un vrai Z n'est jamais touché. Moteur plus ancien : l'estimation d'avant.
 - Données : `VILLAGE.matin`, rempli par le moteur (`vlgMatin_`), et l'onglet `Reponses` du classeur. Actions : `reponse_envoi`,
-  `reponse_consigne`, `reponse_ecarte`, `facture_payee`. Avec un moteur plus ancien, seuls les clients, le lunch et les questions s'affichent.
+  `reponse_consigne`, `reponse_ecarte`, `facture_payee`, `recette_valide`. Avec un moteur plus ancien, seuls les clients, le lunch et les questions s'affichent.
 - Règles : rien ne part sans les deux appuis ; le texte envoyé est celui de l'écran ; ne pas ajouter de sixième bloc.
 - Scanner : une facture sans mention de paiement est proposée « À vérifier », plus « Impayée ».
 

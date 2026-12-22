@@ -190,6 +190,10 @@ body:not(.vue-village) .dock, body:not(.vue-village) .top .stats, body:not(.vue-
 .mat .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .mat .gros{font:700 30px 'Cormorant Garamond',Georgia,serif;color:var(--navy)}
 .mat .rouge{color:#a33a2a}
+.mat .rec{display:flex;gap:8px;align-items:flex-end;margin-top:8px;flex-wrap:wrap}
+.mat .rec label{flex:1 1 90px;min-width:0;font-size:13px;color:var(--ink2)}
+.mat .rec input{display:block;width:100%;box-sizing:border-box;min-height:44px;font:inherit;font-size:16px;color:var(--navy);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:2px;background:#fff}
+.mat .rec .btn{flex:0 0 auto}
 .seg{display:flex;margin-top:12px;background:#f3eee3;border-radius:11px;padding:3px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px;font:600 14px Jost,sans-serif;color:#8a8478;cursor:pointer}
 .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.1)}
@@ -2044,7 +2048,7 @@ function blocBesoin(){
     var qui=esc(e.agent)+(e.agent?' · ':'')+esc(besoinDepuis(e.t));
     var ech=e.ech?'<small class="ech">'+esc(besoinEcheanceTxt(e.ech))+'</small>':'';
     if(e.type==='tache'){
-      var go = e.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : e.action==='makro' ? '<button class="btn p mini" data-act="makro">Voir Makro</button>' : '';
+      var go = e.action==='matin' ? '<button class="btn p mini" data-go="matin">Confirmer</button>' : e.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : e.action==='makro' ? '<button class="btn p mini" data-act="makro">Voir Makro</button>' : '';
       return '<div class="besoin" data-bi="'+i+'"><b>'+esc(e.question)+'</b>'+ech+(e.detail?'<small>'+esc(e.detail)+'</small>':'')+'<small>Tâche · '+qui+'</small>'
         +'<div class="btns">'+go+'<button class="btn s mini" data-t="'+esc(e.id)+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+esc(e.id)+'" data-st="ignorée">Écarter</button></div></div>';
     }
@@ -2274,7 +2278,7 @@ function rendJournee(){
     {titre:'Tâches que les agents te confient', detail:'onglet À faire', action:'taches'}];
   h+='<h4>Ce que j\'attends de toi aujourd\'hui</h4><div class="check">'+check.map(function(c){
     return '<div class="ck'+(c.fait?' fait':'')+'"><i>'+(c.fait?'✓':'')+'</i><div><b>'+esc(c.titre)+(c.optionnel?' <em>si besoin</em>':'')+'</b><small>'+esc(c.detail||'')+'</small></div>'
-      +(!c.fait && c.action==='scanner'?'<button class="btn p mini" data-go="scanner">Scanner</button>':'')+(!c.fait && c.action==='taches'?'<button class="btn s mini" data-go="todo">Voir</button>':'')+'</div>'; }).join('')+'</div>';
+      +(!c.fait && c.action==='matin'?'<button class="btn p mini" data-go="matin">Confirmer</button>':'')+(!c.fait && c.action==='scanner'?'<button class="btn p mini" data-go="scanner">Scanner</button>':'')+(!c.fait && c.action==='taches'?'<button class="btn s mini" data-go="todo">Voir</button>':'')+'</div>'; }).join('')+'</div>';
   h+='<p class="note">C\'est tout. Le reste — saisie, rangement, relances, envoi à Nati sur ton feu vert, stock, idées — les agents s\'en chargent.</p>';
   if(VILLAGE && VILLAGE.semaine) h+='<h4>Ta semaine</h4><div class="kpis"><div class="kpi"><b>'+VILLAGE.semaine.z+'/'+VILLAGE.semaine.ouverts+'</b><small>tickets Z saisis (7 derniers jours ouverts)</small></div><div class="kpi"><b>'+VILLAGE.semaine.scans+'</b><small>pièces scannées</small></div></div>';
   h+=blocRappels();
@@ -2334,7 +2338,7 @@ document.getElementById('p-journee').addEventListener('click', function(e){
    VILLAGE.matin vient du moteur : réponses aux clients déjà rédigées, recette (Z, sinon estimation carte + espèces), avis à 3 étoiles ou moins,
    factures vraiment impayées. Avec un moteur plus ancien, seuls les clients (tâches « mail- »), le lunch et les questions s'affichent.
    Rien ne part sans deux appuis de Bastien, et le texte envoyé est toujours celui qu'il voit. */
-var MATIN_OUVERT='', MATIN_TXT={}, MATIN_CONS={}, MATIN_OCC={}, MATIN_SUR='';  /* MATIN_SUR : premier appui fait, on attend la confirmation */
+var MATIN_OUVERT='', MATIN_TXT={}, MATIN_CONS={}, MATIN_OCC={}, MATIN_REC={}, MATIN_REC_TOUT=false, MATIN_SUR='';  /* MATIN_SUR : premier appui fait, on attend la confirmation */
 function matinClients(){
   if(!VILLAGE) return [];
   if(VILLAGE.matin) return VILLAGE.matin.clients||[];
@@ -2344,7 +2348,7 @@ function matinClients(){
 function matinQuestion(){ return besoinElements().liste.filter(function(e){ var n=besoinEnvoyes()[e.k]; return e.type==='mission' && !(n && n.etat==='envoye'); })[0]||null; }
 function matinNb(){
   if(!VILLAGE || !ADMIN) return 0; var m=VILLAGE.matin||{};
-  return matinClients().length+(m.avis||[]).length+(m.factures||[]).length+(lunchAValider()?1:0);
+  return matinClients().length+(m.avis||[]).length+(m.factures||[]).length+((m.recettes||[]).length?1:0)+(lunchAValider()?1:0);
 }
 function matinCleF(f){ return 'f:'+[f.fournisseur,f.numero,f.montant].join('|'); }
 function matinJour(iso){ return dateOk(iso) ? besoinJourTxt(iso) : ''; }
@@ -2373,8 +2377,34 @@ function matinRecette(r){
   return h+'<small>Estimation : '+EUR2.format(r.carte)+' par carte + '+EUR2.format(r.especes)+' en espèces notés en caisse.</small>'
     +'<small class="rouge">'+(r.dernierZ?'Dernière clôture reçue : '+esc(matinJour(r.dernierZ))+'. ':'')+'Sans clôture, les espèces peuvent manquer.</small></div>';
 }
+/* Les jours sans clôture : la carte vient de la banque, les espèces de la caisse. Bastien corrige si besoin, puis confirme. */
+function matinMontant(t){ t=String(t==null?'':t).trim(); return /^\d[\d\s.,]*\s*€?$/.test(t) ? Math.round(num(t)*100)/100 : NaN; }
+function matinRec(r){ var x=MATIN_REC[r.jour]||{}, f=function(v){ return String(v).replace('.',','); }, c=x.carte!=null?x.carte:f(r.carte), e=x.especes!=null?x.especes:f(r.especes), a=matinMontant(c), b=matinMontant(e);
+  return {jour:r.jour, tc:c, te:e, carte:a, especes:b, total:a+b, bon:a+b>0, cle:'r:'+r.jour+'|'+a+'|'+b}; }
+function matinRecettes(l){
+  var tout=MATIN_REC_TOUT || l.length<=2, vis=tout?l:l.slice(0,2), x=l.map(matinRec), bons=x.every(function(y){ return y.bon; }), cle='rt:'+x.map(function(y){ return y.cle; }).join(), occ=MATIN_OCC.recettes, dis=occ?' disabled':'';
+  return '<div class="mat" data-bloc="recettes"><h4>Recettes à confirmer · '+l.length+'</h4>'
+    +vis.map(function(r){ var y=matinRec(r);
+      return '<div class="l"><b>'+esc(matinJour(r.jour))+(y.bon?' · '+EUR2.format(y.total):'')+'</b>'
+        +(r.tickets?'':'<small class="rouge">Aucun ticket reçu de la caisse ce jour-là : ajoute les espèces.</small>')
+        +(r.banque===false?'<small class="rouge">Rien reçu de la banque ce jour-là : vérifie la carte.</small>':'')
+        +'<div class="rec"><label>Carte €<input inputmode="decimal" data-mrec="'+r.jour+'" data-mch="carte" value="'+esc(y.tc)+'"'+dis+'></label><label>Espèces €<input inputmode="decimal" data-mrec="'+r.jour+'" data-mch="especes" value="'+esc(y.te)+'"'+dis+'></label>'
+        +'<button class="btn '+(MATIN_SUR===y.cle?'p':'s')+' mini" data-mrok="'+r.jour+'"'+dis+'>'+(MATIN_SUR===y.cle?'Confirmer':'C\'est bon')+'</button></div></div>'; }).join('')
+    +'<div class="btns">'+(tout ? (l.length>1 ? '<button class="btn p mini" data-mrtout'+(bons&&!occ?'':' disabled')+'>'+(occ?'Enregistrement…':MATIN_SUR===cle?'Confirmer les '+l.length+' jours':'Tout est bon : '+EUR2.format(x.reduce(function(s,y){ return s+(y.bon?y.total:0); },0)))+'</button>' : '')
+      : '<button class="btn s mini" data-mrvoir>Voir les '+l.length+' jours</button>')+'</div></div>';
+}
+function matinRecEnvoie(l, cle){
+  if(!l.every(function(y){ return y.bon; })) return toast('Écris la carte et les espèces en euros');
+  if(MATIN_SUR!==cle){ MATIN_SUR=cle; return matinRelache(); }
+  MATIN_SUR=''; MATIN_OCC.recettes=1; matinRelache();
+  api({action:'recette_valide', jours:l.map(function(y){ return {jour:y.jour, carte:y.carte, especes:y.especes}; })}).then(function(j){
+    delete MATIN_OCC.recettes; var f=(j&&j.faits)||[], nr=((j&&j.refus)||[]).length;
+    f.forEach(function(d){ delete MATIN_REC[d]; }); if(VILLAGE.matin) VILLAGE.matin.recettes=(VILLAGE.matin.recettes||[]).filter(function(r){ return f.indexOf(r.jour)<0; });
+    toast(f.length ? (f.length>1?f.length+' recettes enregistrées':'Recette enregistrée')+(nr?', '+nr+' refusée'+(nr>1?'s':'')+' : '+esc(j.refus[0].raison):'') : 'Pas fait : '+esc((j&&j.error)||'?')); matinRelache(); majBadges(); chargeVillage();
+  }, function(){ delete MATIN_OCC.recettes; toast('Connexion coupée. La liste se met à jour, vérifie avant de recommencer'); matinRelache(); chargeVillage(); });
+}
 function rendMatin(){
-  var a=document.activeElement; if(BESOIN_APPUI || (a && a.tagName==='TEXTAREA' && a.closest && a.closest('#p-matin'))){ return; }
+  var a=document.activeElement; if(BESOIN_APPUI || (a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && a.closest && a.closest('#p-matin'))){ return; }
   var el=document.getElementById('p-matin'), d=new Date(), dm=new Date(d); dm.setDate(d.getDate()+1);
   var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':dm.getDay()===3?' · demain fermé':'')+'</p>'+bandeauEtat();
   if(!ADMIN || !VILLAGE){ el.innerHTML=h+(ADMIN && !VILLAGE?'<p class="note">Lecture du classeur…</p>':''); return; }
@@ -2382,7 +2412,7 @@ function rendMatin(){
   if(cl.length) h+='<div class="mat" data-bloc="clients"><h4>Clients qui attendent une réponse · '+cl.length+'</h4>'+cl.slice(0,3).map(matinClient).join('')+matinPlus(cl.length-3)+'</div>';
   if(lu || q) h+='<div class="mat" data-bloc="decider"><h4>À décider</h4>'+(lu?matinLigne('Lunch '+lu.semaine,'Pas encore validé','<button class="btn p mini" data-mva="lunchv">Choisir</button>'):'')
     +(q?matinLigne(q.question, q.agent+' attend ta réponse','<button class="btn p mini" data-mva="besoin">Répondre</button>'):'')+'</div>';
-  h+=matinRecette(m.recette);
+  h+=(m.recettes||[]).length ? matinRecettes(m.recettes) : matinRecette(m.recette);
   if(av.length) h+='<div class="mat" data-bloc="avis"><h4>Avis à lire · '+av.length+'</h4>'+av.slice(0,2).map(function(x,i){
     var k='a:'+x.jour+x.auteur+i, o=MATIN_OUVERT===k;
     return matinLigne(x.note+' étoile'+(x.note>1?'s':'')+', '+(x.auteur||'Anonyme')+', '+x.plateforme, x.extrait, '<button class="btn s mini" data-mo="'+esc(k)+'">'+(o?'Fermer':'Réponse')+'</button>',
@@ -2395,7 +2425,8 @@ function rendMatin(){
   el.innerHTML=h+'<p class="note" style="text-align:center">C\'est tout pour ce matin.</p>';
 }
 function matinRelache(){ var a=document.activeElement; if(a && a.blur && a!==document.body) a.blur(); BESOIN_APPUI=false; rendMatin(); }
-document.addEventListener('input', function(e){ var t=e.target; if(!t || !t.dataset) return; if(t.dataset.mtxt) MATIN_TXT[t.dataset.mtxt]=t.value; if(t.dataset.mcons) MATIN_CONS[t.dataset.mcons]=t.value; });
+document.addEventListener('input', function(e){ var t=e.target; if(!t || !t.dataset) return; if(t.dataset.mtxt) MATIN_TXT[t.dataset.mtxt]=t.value; if(t.dataset.mcons) MATIN_CONS[t.dataset.mcons]=t.value;
+  if(t.dataset.mrec) (MATIN_REC[t.dataset.mrec]=MATIN_REC[t.dataset.mrec]||{})[t.dataset.mch]=t.value; });
 document.addEventListener('focusout', function(e){ if(e.target && e.target.closest && e.target.closest('#p-matin')) setTimeout(function(){ if(ONGLET==='matin') rendMatin(); }, 120); });
 function matinFini(id, msg){ delete MATIN_TXT[id]; delete MATIN_CONS[id]; delete MATIN_OCC[id]; MATIN_OUVERT=''; toast(msg);
   if(VILLAGE.matin) VILLAGE.matin.clients=(VILLAGE.matin.clients||[]).filter(function(c){ return c.id!==id; }); matinRelache(); majBadges(); chargeVillage(); }
@@ -2420,6 +2451,9 @@ document.getElementById('p-matin').addEventListener('click', function(e){
   }
   if(x=e.target.closest('[data-mecart]')){ id=x.dataset.mecart; MATIN_OCC[id]='ecarte'; matinRelache();
     return api({action:'reponse_ecarte', id:id}).then(function(j){ if(j && j.ok) matinFini(id,'Retiré de la liste'); else matinRate(id,j); }, function(){ matinRate(id); }); }
+  if(e.target.closest('[data-mrvoir]')){ MATIN_REC_TOUT=true; return matinRelache(); }
+  if(x=e.target.closest('[data-mrok]')){ id=x.dataset.mrok; var rj=(VILLAGE.matin.recettes||[]).filter(function(r){ return r.jour===id; })[0]; if(!rj) return; rj=matinRec(rj); return matinRecEnvoie([rj], rj.cle); }
+  if(e.target.closest('[data-mrtout]')){ var rl=(VILLAGE.matin.recettes||[]).map(matinRec); return matinRecEnvoie(rl, 'rt:'+rl.map(function(y){ return y.cle; }).join()); }
   if(x=e.target.closest('[data-mpay]')){
     var f=(VILLAGE.matin.factures||[])[+x.dataset.mpay]; if(!f) return;
     if(MATIN_SUR!==matinCleF(f)){ MATIN_SUR=matinCleF(f); return matinRelache(); }
@@ -2460,7 +2494,7 @@ function rendTodo(){
 }
 function carteTache(t){
   var a=AGN[norm(t.agent)], p=PM[t.pole]||PM.dir;
-  var go = t.action==='makro' ? '<button class="btn p mini" data-mkgo>Voir Makro</button>' : t.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : t.action==='gestora' ? '<button class="btn p mini" data-act="gestora">Envoyer</button>' : (/^\s*valider le lunch/i.test(String(t.titre||'')) && lunchAValider()) ? '<button class="btn p mini" data-lgo>Voir et '+(lunchSite().etat==='ecart'?'choisir':'valider')+'</button>' : '';
+  var go = t.action==='matin' ? '<button class="btn p mini" data-go="matin">Confirmer</button>' : t.action==='makro' ? '<button class="btn p mini" data-mkgo>Voir Makro</button>' : t.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : t.action==='gestora' ? '<button class="btn p mini" data-act="gestora">Envoyer</button>' : (/^\s*valider le lunch/i.test(String(t.titre||'')) && lunchAValider()) ? '<button class="btn p mini" data-lgo>Voir et '+(lunchSite().etat==='ecart'?'choisir':'valider')+'</button>' : '';
   return '<div class="tache'+(t.priorite==='haute'?' haute':'')+'"><div class="t-hd">'+(a?'<canvas width="28" height="42" data-av="'+a.d.id+'"></canvas>':'')+'<div><b>'+esc(t.titre)+'</b><small>'+esc((a?a.d.n:t.agent)+' · '+p.nom)+'</small></div></div>'
     +(t.detail?'<p class="note">'+esc(t.detail)+'</p>':'')
     +'<div class="btns">'+go+'<button class="btn s mini" data-t="'+t.id+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+t.id+'" data-st="ignorée">Écarter</button></div></div>';
