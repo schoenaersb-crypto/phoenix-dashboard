@@ -1,16 +1,17 @@
 {
-  "_commentaire": "Lunch de la semaine lu par la caisse. Mis à jour chaque semaine à partir du Dossier production validé par Bastien. Prix fixes : lunch 17,90 €, formules entrée+plat et plat+dessert 15 €.",
-  "semaine": "du 17 au 22 décembre 2026",
-  "entree": "toast aux champignons",
+  "_commentaire": "Lunch de la semaine lu par la caisse. Depuis le 22/12/2026 (décision de Bastien) : lunch surprise, le chef compose chaque jour entrée, poisson ou viande, dessert ; plus de menu à valider. Champ surprise:true = le QG n'affiche plus « Lunch à valider » et aucun mail de validation ne part. Prix fixes : lunch 17,90 €, formules entrée+plat et plat+dessert 15 €.",
+  "surprise": true,
+  "semaine": "lunch surprise du chef",
+  "entree": "entrée surprise du chef",
   "plats": [
     {
       "type": "Poisson",
-      "nom": "waterzooi de bar"
+      "nom": "poisson surprise du chef"
     },
     {
       "type": "Viande",
-      "nom": "carbonnade de bœuf à la Chouffe"
+      "nom": "viande surprise du chef"
     }
   ],
-  "dessert": "mousse au fromage frais et au miel de fleur d'oranger, orange brûlée"
+  "dessert": "dessert surprise du chef"
 }

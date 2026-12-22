@@ -33,6 +33,7 @@ function decider(p, lunch, maintenant, o) {
   site = lireSite(o.site, p);
   // le menu du site est déjà celui de la caisse : plus rien à signaler
   if (caisse && caisse.au >= p.au && Array.isArray(lunch.plats) && lunch.plats.length === 2 && lireSite(o.site, Object.assign({}, lunch, caisse)).etat === 'meme') regle = true;
+  if (lunch && lunch.surprise === true) return { envoyer: false, type: null, raison: 'lunch surprise : plus de menu à valider (décision de Bastien du 22/12)', site };
   if (caisse && caisse.au >= p.au) return non('lunch déjà en caisse');
   if (o.choixSite) return non('Bastien a gardé le menu du site');
   if (o.valide) return non('déjà validé par Bastien');
