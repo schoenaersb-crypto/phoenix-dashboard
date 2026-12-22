@@ -1143,7 +1143,7 @@ var FILE = [];
 try{ FILE = JSON.parse(localStorage.getItem('phx_caisse_file')||'[]'); }catch(e){ FILE=[]; }
 function fileSauve(){ try{ localStorage.setItem('phx_caisse_file', JSON.stringify(FILE)); }catch(e){} }
 function envoiDiffere(p){ FILE.push({ p:p, essais:0 }); fileSauve(); videFile(); }
-var enVidage = false;
+var enVidage = false, FILE_REFUS = 0;
 function videFile(){
   if(enVidage || !FILE.length || !API || API.indexOf('http')!==0) return;
   if(!navigator.onLine){ majHors(); return; }
@@ -1152,7 +1152,20 @@ function videFile(){
   fetch(API, {method:'POST', cache:'no-store',
     headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(it.p)})
    .then(function(r){ return r.json(); })
-   .then(function(){ FILE.shift(); fileSauve(); enVidage=false; majHors(); if(FILE.length) videFile(); })
+   .then(function(j){
+     /* Un refus du classeur ({ok:false}, erreur, quota…) n'est PAS une
+        réussite : avant le 22/12 la vente partait quand même de la file et
+        n'arrivait jamais dans « Ventes caisse ». Elle reste gardée, passe
+        en fin de file (les suivantes ne sont pas bloquées) et repart plus tard. */
+     if(j && j.ok !== false && !j.erreur && !j.error){ FILE.shift(); FILE_REFUS = 0; }
+     else { it.essais++; it.refus = String((j && (j.erreur || j.error || j.message)) || 'réponse vide').slice(0, 120);
+            FILE.shift(); FILE_REFUS++;
+            /* Une vente n'est jamais abandonnée ; un pointage refusé 10 fois, si. */
+            if(it.p.action === 'caisse_vente' || it.essais < 10) FILE.push(it); }
+     fileSauve(); enVidage=false; majHors();
+     /* Tant qu'il reste des envois pas encore essayés dans ce tour, on enchaîne ;
+        quand tout ce qui reste a été refusé, on attend (3 s, 6 s… jusqu'à 1 min). */
+     if(FILE.length) setTimeout(videFile, FILE_REFUS >= FILE.length ? Math.min(60000, 3000*FILE_REFUS) : 0); })
    .catch(function(){ it.essais++; enVidage=false; majHors();
                       setTimeout(videFile, Math.min(60000, 3000*it.essais)); });
 }
@@ -2551,10 +2564,19 @@ function ventileTVA(lignes, remise, brut){
   var par = {};
   lignes.forEach(function(l){
     if(l.offert) return;
-    var r = l.tva || 10, ttc = l.pu*l.qte;
-    if(remise && brut) ttc -= Math.round(remise*ttc/brut);
-    par[r] = (par[r]||0) + ttc;
+    var r = l.tva || 10;
+    par[r] = (par[r]||0) + l.pu*l.qte;
   });
+  /* La remise est répartie par taux, pas ligne à ligne : arrondie ligne
+     à ligne, la somme des TVA s'écartait du total du ticket d'un centime
+     ou plus. Le dernier taux prend le reste : TTC des taux = total payé. */
+  if(remise && brut){
+    var taux = Object.keys(par), reste = remise;
+    taux.forEach(function(r, i){
+      var part = (i === taux.length - 1) ? reste : Math.round(remise * par[r] / brut);
+      par[r] -= part; reste -= part;
+    });
+  }
   var out = {};
   for(var r in par){
     var ttc = par[r], base = Math.round(ttc/(1+(+r)/100));
@@ -2961,6 +2983,28 @@ function calculeJour(){
 function duree(ms){
   var m = Math.round(ms/60000); return Math.floor(m/60)+' h '+('0'+(m%60)).slice(-2);
 }
+/* Deux choses que personne ne voyait (22/12) : une journée restée ouverte
+   plusieurs jours sans Z, et des ventes coincées dans la file d'envoi vers
+   le classeur. Lecture seule : aucun geste n'est fait à la place de l'équipe. */
+function alertesJour(){
+  var h = '', auj = jourService(), deb = jourDebut(auj);
+  var st = 'margin:0 0 12px;padding:11px 13px;border-radius:12px;font-size:14px;line-height:1.45;';
+  if(deb < auj){
+    var nj = Math.round((new Date(auj+'T12:00') - new Date(deb+'T12:00')) / 86400000) + 1;
+    h += '<div class="alz" style="'+st+'background:rgba(196,99,63,.14);border:1px solid rgba(196,99,63,.6);color:#F2C4B0">'
+       + '⚠ Journée ouverte depuis le '+esc(deb.slice(8,10)+'/'+deb.slice(5,7))+' ('+nj+' jours) : faire le Z ce soir. '
+       + '<span style="opacity:.8">· Jornada abierta desde el '+esc(deb.slice(8,10)+'/'+deb.slice(5,7))+' : hacer el cierre Z esta noche.</span></div>';
+  }
+  var ventesFile = FILE.filter(function(x){ return x.p && x.p.action==='caisse_vente'; });
+  if(ventesFile.length){
+    var refus = ventesFile.filter(function(x){ return x.refus; })[0];
+    h += '<div class="alz" style="'+st+'background:rgba(212,168,67,.12);border:1px solid rgba(212,168,67,.5);color:#E8CD8E">'
+       + '⏳ '+ventesFile.length+' ticket(s) pas encore arrivés dans le classeur (gardés ici, renvoyés tout seuls)'
+       + (refus ? '<br><span style="opacity:.8">Refus du classeur : '+esc(refus.refus)+' — prévenir Bastien</span>' : '')
+       + '</div>';
+  }
+  return h;
+}
 function renderJour(){
   var z = calculeJour();
   el('titre').textContent = t('journee');
@@ -2968,6 +3012,7 @@ function renderJour(){
   el('kpi1').textContent = z.nb; el('kpi1l').textContent = t('nb_tickets');
 
   var h = '<div class="hero"><b>'+eur(z.ca)+'</b><span>'+t('ca_ttc')+'</span></div>';
+  h += alertesJour();
   h += '<div class="blocz"><h4>'+t('journee')+'</h4>'
      + '<div class="zl"><span>'+t('nb_tickets')+'</span><b>'+z.nb+'</b></div>'
      + '<div class="zl"><span>'+t('couverts')+'</span><b>'+z.couverts+'</b></div>'
@@ -3202,7 +3247,10 @@ function faitZ(){
                            appareil:APPAREIL, texte:lignes.join('\n') })})
    .then(function(r){ return r.json(); })
    .then(function(j){
-     if(j && j.ok) conclut();
+     if(j && j.ok){ conclut();
+       /* Le moteur répond plusieursJours quand le Z couvre plusieurs journées :
+          il les fait confirmer une à une dans « Ce matin » du QG. */
+       if(j.plusieursJours > 1) setTimeout(function(){ PHXtoast('Z sur ' + j.plusieursJours + ' jours : Bastien confirme chaque jour dans le QG (Ce matin)', 9000); }, 1900); }
      else { PHXtoast(t('mauvais_code'));
             if(bt){ bt.disabled=false; bt.textContent=t('faire_z'); } } })
    .catch(function(){ PHXtoast(t('hors_ligne'));
@@ -3343,7 +3391,7 @@ function feuilleMoi(){
   el('sheet').classList.add('on');
 }
 
-function PHXtoast(msg){
+function PHXtoast(msg, ms){
   var d = document.createElement('div');
   d.textContent = msg;
   d.style.cssText = 'position:fixed;left:50%;bottom:calc(132px + var(--safe));transform:translateX(-50%);'
@@ -3351,7 +3399,7 @@ function PHXtoast(msg){
     + 'border-radius:999px;font-size:13px;z-index:950;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:88vw;text-align:center';
   document.body.appendChild(d);
   setTimeout(function(){ d.style.transition='opacity .3s'; d.style.opacity=0;
-                         setTimeout(function(){ d.remove(); }, 320); }, 1700);
+                         setTimeout(function(){ d.remove(); }, 320); }, ms || 1700);
 }
 
 /* ═════════════════════════════════════════════════════════════════
@@ -3995,12 +4043,16 @@ syncDemarre();
     var d = document.createElement('div');
     d.innerHTML = '<button class="go" id="btnDispo">📋 Dispo du jour — ce qu’on n’a pas</button>'
                 + '<button class="go sec" id="gxPhotos">📷 Envoyer les photos du jour (QR)</button>'
-                + '<button class="go sec" id="gxGerant">⚙︎ Mode gérant — carte, prix, équipe</button>';
+                + '<button class="go sec" id="gxGerant">⚙︎ Mode gérant — carte, prix, équipe</button>'
+                + '<button class="go sec" id="gxCheck">✅ Ouverture / fermeture, températures · Apertura / cierre</button>';
     fin.parentNode.insertBefore(d, fin);
   };
   document.addEventListener('click', function(ev){
     var b = ev.target.closest && ev.target.closest('button'); if(!b) return;
     if(b.id==='gxGerant'){ fermerFeuille(); ONG='carte'; ouvre(); }
+    /* La checklist vit sur GitHub Pages (le relais ne sert pas les sous-dossiers) :
+       elle s'ouvre à côté, la caisse reste ouverte et ne dépend jamais d'elle. */
+    if(b.id==='gxCheck'){ fermerFeuille(); try{ window.open('https://schoenaersb-crypto.github.io/phoenix-dashboard/labo/checklist/index.html', '_blank', 'noopener'); }catch(e){} }
     if(b.id==='gxPhotos'){ fermerFeuille(); ONG='photos'; ouvre(); }
   });
 
