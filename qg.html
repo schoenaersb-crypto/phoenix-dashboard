@@ -175,6 +175,21 @@ body:not(.vue-village) .dock, body:not(.vue-village) .top .stats, body:not(.vue-
 .lab input,.lab select{display:block;width:100%;margin-top:3px;border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;font:500 15px Jost,sans-serif;color:var(--navy);background:#fffdf8}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
 .calc{font-size:13px;color:var(--ink2);margin-top:8px}
+.mat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.mat h4{margin:0 0 4px;color:#7d5a2a}
+.mat .l{border-top:1px solid var(--line);padding:10px 0}
+.mat .lh{display:flex;gap:10px;align-items:center}
+.mat .lh>div{flex:1;min-width:0}
+.mat b{display:block;font-size:15px;overflow-wrap:anywhere}
+.mat small{display:block;color:var(--ink2);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
+.mat .btn{min-height:44px}
+.mat a.btn{display:inline-flex;align-items:center;justify-content:center}
+.mat .lh .btn{flex:none;width:auto;margin:0}
+.mat textarea{display:block;width:100%;box-sizing:border-box;min-height:150px;margin-top:10px;font:inherit;font-size:16px;line-height:1.4;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}
+.mat textarea.court{min-height:64px}
+.mat .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.mat .gros{font:700 30px 'Cormorant Garamond',Georgia,serif;color:var(--navy)}
+.mat .rouge{color:#a33a2a}
 .seg{display:flex;margin-top:12px;background:#f3eee3;border-radius:11px;padding:3px}
 .seg button{flex:1;border:0;background:none;border-radius:9px;padding:9px;font:600 14px Jost,sans-serif;color:#8a8478;cursor:pointer}
 .seg button.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.1)}
@@ -247,15 +262,17 @@ ol.guide code{background:#f3eee3;padding:1px 5px;border-radius:5px;font-size:12.
   </form>
 </div>
 
+<section class="panel" id="p-matin"></section>
 <section class="panel" id="p-scanner"></section>
 <section class="panel" id="p-journee"></section>
 <section class="panel" id="p-todo"></section>
 <section class="panel" id="p-makro"></section>
 <nav class="nav">
-  <button data-o="village" class="on"><span>🏘️</span>Village</button>
+  <button data-o="matin"><span>☕</span>Ce matin<i id="bdgMatin" style="display:none"></i></button>
   <button data-o="journee"><span>☀️</span>Journée<i id="bdgJour" style="display:none"></i></button>
   <button data-o="scanner" class="scan"><span>📷</span>Scanner</button>
   <button data-o="todo"><span>📥</span>À faire<i id="bdgTodo" style="display:none"></i></button>
+  <button data-o="village" class="on"><span>🏘️</span>Village</button>
 </nav>
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -786,7 +803,7 @@ function rafraichir(){
     if(j && j.ok===false && /code/i.test(j.error||'')){ ADMIN=''; try{localStorage.removeItem('phx_admin');}catch(_){} toast('Code refusé'); majStats(); return; }
     if(!j || j.ok===false) throw new Error(j&&j.error||'réponse invalide');
     DATA=j; try{ localStorage.setItem('phx_pilotage_data', JSON.stringify(j)); }catch(_){}
-    log('🔄','Données du classeur synchronisées'); majStats(); if(ONGLET==='journee') rendJournee();
+    log('🔄','Données du classeur synchronisées'); majStats(); if(ONGLET==='journee') rendJournee(); else if(ONGLET==='matin') rendMatin();
   }).catch(function(e){ log('⚠️','Synchro impossible : '+e.message); });
 }
 
@@ -1459,6 +1476,7 @@ function majBadges(){
   var n = VILLAGE ? (VILLAGE.taches||[]).filter(function(t){ return t.pour==='Bastien'; }).length + (VILLAGE.evolutions||[]).filter(function(e){ return e.statut==='proposée'; }).length : 0;
   var b=document.getElementById('bdgTodo'); b.textContent=n; b.style.display=n?'':'none';
   var c = VILLAGE ? (VILLAGE.checklist||[]).filter(function(x){ return !x.fait && !x.optionnel && !x.plusTard; }).length : 0;
+  var nm=matinNb(), bm=document.getElementById('bdgMatin'); bm.textContent=nm; bm.style.display=nm?'':'none';
   var b2=document.getElementById('bdgJour'); b2.textContent=c; b2.style.display=c?'':'none';
   var lv=document.getElementById('lvl'); if(VILLAGE && VILLAGE.niveau){ lv.textContent='niv. '+VILLAGE.niveau.niveau; lv.style.display=''; }
 }
@@ -1473,7 +1491,8 @@ function onglet(o){
 }
 document.querySelector('.nav').addEventListener('click', function(e){ var b=e.target.closest('button'); if(b) onglet(b.dataset.o); });
 function rendOnglet(){
-  if(ONGLET==='scanner') rendScanner();
+  if(ONGLET==='matin') rendMatin();
+  else if(ONGLET==='scanner') rendScanner();
   else if(ONGLET==='journee') rendJournee();
   else if(ONGLET==='todo') rendTodo();
 }
@@ -1646,9 +1665,9 @@ function formType(p){
     var dep=p.type==='depense';
     h+=champ(dep?'Commerce':'Fournisseur', dep?'commerce':'fournisseur', dep?v(b,'commerce'):v(b,'fournisseur'))+(dep?champ('Objet','objet',v(b,'objet')):champ('Numéro','numero',v(b,'numero')))
       +champ('Date','date',v(b,'date')||aujourdhui())+champ('Montant TTC €','ttc',v(b,'ttc'),'decimal')+'</div>';
-    var payee = dep ? b.payee!==false : b.payee===true;
-    h+='<div class="seg" data-f="payee" data-v="'+(payee?'1':'0')+'"><button data-v="1" class="'+(payee?'on':'')+'">Payée</button><button data-v="0" class="'+(!payee?'on':'')+'">Impayée</button></div>';
-    h+='<p class="note">Une facture impayée ne part jamais chez Nati : elle reste dans la liste des impayés. Le rapprochement avec tes extraits bancaires vérifiera ensuite si elle est vraiment payée.</p>';
+    var payee = dep ? (b.payee!==false?'1':'0') : (b.payee===true?'1':'?');  /* pas de mention de paiement : « À vérifier », jamais « Impayée » d'office */
+    h+='<div class="seg" data-f="payee" data-v="'+payee+'">'+[['1','Payée'],['?','À vérifier'],['0','Impayée']].map(function(x){ return '<button data-v="'+x[0]+'" class="'+(payee===x[0]?'on':'')+'">'+x[1]+'</button>'; }).join('')+'</div>';
+    h+='<p class="note">Seule une facture payée part chez Nati. Le rapprochement avec tes extraits bancaires vérifiera ensuite si elle est vraiment payée.</p>';
     var soc = v(b,'societe') || 'Phoenix';
     h+='<label class="lab">Société<select data-f="societe" style="display:block;width:100%;margin-top:4px;padding:10px;border-radius:10px;border:1px solid #ddd2bd;background:#fff;font:15px Jost,sans-serif">'+[['Phoenix','Brasserie Phoenix'],['PP','PP'],['à préciser','À préciser en fin de journée']].map(function(o){ return '<option value="'+o[0]+'"'+(soc===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>';
     if(b.lignes && b.lignes.length) h+='<label class="chk"><input type="checkbox" data-f="stock"'+(!dep?' checked':'')+'> Entrer ses '+b.lignes.length+' produit(s) en stock</label>'+tableLignes(b.lignes, false);
@@ -1695,7 +1714,7 @@ function litForm(el, p){
   var d={}, b=(p.lecture&&p.lecture[p.type])||{};
   el.querySelectorAll('[data-f]').forEach(function(i){
     var f=i.dataset.f; if(f==='type') return;
-    if(i.classList.contains('seg')) d[f]=i.dataset.v==='1';
+    if(i.classList.contains('seg')) d[f]=i.dataset.v==='1' ? true : i.dataset.v==='0' ? 'Impayée' : null;
     else if(i.type==='checkbox') d[f]=i.checked;
     else d[f]=i.value.trim();
   });
@@ -1816,7 +1835,7 @@ function chargeJson_(nom, quand){
   if(!/^https?:$/.test(location.protocol)) return;
   try {
     fetch(nom+'?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; })
-      .then(function(j){ if(!j) return; quand(j); if(ONGLET==='journee') rendJournee(); })
+      .then(function(j){ if(!j) return; quand(j); if(ONGLET==='journee') rendJournee(); else if(ONGLET==='matin'){ rendMatin(); majBadges(); } })
       .catch(function(){});
   } catch(e){}
 }
@@ -2101,7 +2120,7 @@ function lunchSiteCharge(){
     if(!j && (fini || LUNCH_SITE!==undefined)) return;  /* une réponse tardive, après 8 s, compte encore */
     fini=true;
     LUNCH_SITE=j||null;
-    if(ONGLET==='journee') rendJournee(); else if(ONGLET==='todo' && VILLAGE && !BESOIN_APPUI) rendTodo();
+    if(ONGLET==='journee') rendJournee(); else if(ONGLET==='matin') rendMatin(); else if(ONGLET==='todo' && VILLAGE && !BESOIN_APPUI) rendTodo();
   };
   setTimeout(function(){ fin(null); }, 8000);
   try{ fetch(SITE+'data/annonces.json?t='+Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(fin, function(){ fin(null); }); }catch(_){ fin(null); }
@@ -2310,6 +2329,106 @@ document.getElementById('p-journee').addEventListener('click', function(e){
   ({makro:ouvreMakro, inv:ficheInventaire, jr:ficheJournal, reu:function(){ onglet('village'); reunion(); }, code:ficheCode, guide:ficheGuide, recharger:chargeVillage}[a.dataset.act]||function(){})();
 });
 
+/* ─── ce matin : un seul écran, cinq blocs au plus, un bouton par ligne (demande de Bastien, 22/12/2026) ───
+   VILLAGE.matin vient du moteur : réponses aux clients déjà rédigées, recette (Z, sinon estimation carte + espèces), avis à 3 étoiles ou moins,
+   factures vraiment impayées. Avec un moteur plus ancien, seuls les clients (tâches « mail- »), le lunch et les questions s'affichent.
+   Rien ne part sans deux appuis de Bastien, et le texte envoyé est toujours celui qu'il voit. */
+var MATIN_OUVERT='', MATIN_TXT={}, MATIN_CONS={}, MATIN_OCC={}, MATIN_SUR='';  /* MATIN_SUR : premier appui fait, on attend la confirmation */
+function matinClients(){
+  if(!VILLAGE) return [];
+  if(VILLAGE.matin) return VILLAGE.matin.clients||[];
+  return (VILLAGE.taches||[]).filter(function(t){ return /^mail-/.test(t.cle||'') && String(t.detail||'').split(' — ')[0].toLowerCase().indexOf(BESOIN_BOITE)<0; })
+    .map(function(t){ var d=String(t.detail||'').split(' — '); return {id:'', de:d[0].replace(/<.*/,'').replace(/"/g,'').trim()||d[0], resume:d.slice(1).join(' — ')||t.titre, recu:t.creee, fil:t.cle.slice(5)}; });
+}
+function matinQuestion(){ return besoinElements().liste.filter(function(e){ var n=besoinEnvoyes()[e.k]; return e.type==='mission' && !(n && n.etat==='envoye'); })[0]||null; }
+function matinNb(){
+  if(!VILLAGE || !ADMIN) return 0; var m=VILLAGE.matin||{};
+  return matinClients().length+(m.avis||[]).length+(m.factures||[]).length+(lunchAValider()?1:0);
+}
+function matinCleF(f){ return 'f:'+[f.fournisseur,f.numero,f.montant].join('|'); }
+function matinJour(iso){ return dateOk(iso) ? besoinJourTxt(iso) : ''; }
+function matinGmail(fil){ return /^[0-9a-f]{8,20}$/i.test(fil||'') ? 'https://mail.google.com/mail/?authuser='+encodeURIComponent(BESOIN_BOITE)+'#all/'+fil : ''; }
+function matinLigne(titre, sous, bouton, suite){ return '<div class="l"><div class="lh"><div><b>'+esc(titre)+'</b>'+(sous?'<small>'+esc(sous)+'</small>':'')+'</div>'+(bouton||'')+'</div>'+(suite||'')+'</div>'; }
+function matinPlus(n){ return n>0 ? '<small>+ '+n+' autre'+(n>1?'s':'')+', ils remontent dès que ceux-ci sont traités.</small>' : ''; }
+function matinClient(c){
+  var k='c:'+c.id, d=c.recu ? new Date(c.recu) : null, sous=c.resume+(d && !isNaN(d) ? ' · écrit le '+d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'}) : ''), g=matinGmail(c.fil);
+  var gm=g ? '<a class="btn s mini" href="'+esc(g)+'" target="_blank" rel="noopener">Voir son message</a>' : '';
+  if(!c.id) return matinLigne(c.de, sous, gm);
+  var ouv=MATIN_OUVERT===k, occ=MATIN_OCC[c.id], dis=occ?' disabled':'';
+  var b='<button class="btn '+(ouv?'s':'p')+' mini" data-mo="'+esc(k)+'">'+(ouv?'Fermer':c.brouillon?'Lire et envoyer':'Répondre')+'</button>';
+  if(!ouv) return matinLigne(c.de, (c.question?'Léa demande : '+c.question+' · ':'')+sous, b);
+  var txt=MATIN_TXT[c.id]!=null ? MATIN_TXT[c.id] : c.brouillon;
+  return matinLigne(c.de, sous, b,
+    (c.question ? '<small class="rouge">Léa demande : '+esc(c.question)+'</small>' : '')
+    +(txt ? '<textarea data-mtxt="'+esc(c.id)+'" aria-label="Réponse à '+esc(c.de)+'"'+dis+'>'+esc(txt)+'</textarea><small>Part à '+esc(c.a)+' depuis la boîte du restaurant.</small>'
+      +'<div class="btns"><button class="btn p mini" data-menv="'+esc(c.id)+'"'+dis+'>'+(occ==='envoi'?'Envoi…':MATIN_SUR===k+'|'+String(txt).trim()?'Confirmer l\'envoi':'Envoyer')+'</button></div>' : '')
+    +'<textarea class="court" data-mcons="'+esc(c.id)+'" placeholder="Dicte ce que tu veux lui dire, Léa rédige dans sa langue"'+dis+'>'+esc(MATIN_CONS[c.id]||'')+'</textarea>'
+    +'<div class="btns"><button class="btn s mini" data-mred="'+esc(c.id)+'"'+dis+'>'+(occ==='redige'?'Léa rédige…':'Rédiger')+'</button>'+gm+'<button class="btn s mini" data-mecart="'+esc(c.id)+'"'+dis+'>Déjà réglé</button></div>');
+}
+function matinRecette(r){
+  if(!r || !dateOk(r.jour)) return '';
+  var h='<div class="mat" data-bloc="recette"><h4>Recette du '+esc(matinJour(r.jour))+'</h4><div class="gros">'+EUR2.format(r.montant)+'</div>';
+  if(r.source==='z') return h+'<small>Clôture de caisse reçue.</small></div>';
+  return h+'<small>Estimation : '+EUR2.format(r.carte)+' par carte + '+EUR2.format(r.especes)+' en espèces notés en caisse.</small>'
+    +'<small class="rouge">'+(r.dernierZ?'Dernière clôture reçue : '+esc(matinJour(r.dernierZ))+'. ':'')+'Sans clôture, les espèces peuvent manquer.</small></div>';
+}
+function rendMatin(){
+  var a=document.activeElement; if(BESOIN_APPUI || (a && a.tagName==='TEXTAREA' && a.closest && a.closest('#p-matin'))){ return; }
+  var el=document.getElementById('p-matin'), d=new Date(), dm=new Date(d); dm.setDate(d.getDate()+1);
+  var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':dm.getDay()===3?' · demain fermé':'')+'</p>'+bandeauEtat();
+  if(!ADMIN || !VILLAGE){ el.innerHTML=h+(ADMIN && !VILLAGE?'<p class="note">Lecture du classeur…</p>':''); return; }
+  var m=VILLAGE.matin||{}, cl=matinClients(), av=m.avis||[], fa=m.factures||[], lu=lunchAValider(), q=matinQuestion(), n0=h.length;
+  if(cl.length) h+='<div class="mat" data-bloc="clients"><h4>Clients qui attendent une réponse · '+cl.length+'</h4>'+cl.slice(0,3).map(matinClient).join('')+matinPlus(cl.length-3)+'</div>';
+  if(lu || q) h+='<div class="mat" data-bloc="decider"><h4>À décider</h4>'+(lu?matinLigne('Lunch '+lu.semaine,'Pas encore validé','<button class="btn p mini" data-mva="lunchv">Choisir</button>'):'')
+    +(q?matinLigne(q.question, q.agent+' attend ta réponse','<button class="btn p mini" data-mva="besoin">Répondre</button>'):'')+'</div>';
+  h+=matinRecette(m.recette);
+  if(av.length) h+='<div class="mat" data-bloc="avis"><h4>Avis à lire · '+av.length+'</h4>'+av.slice(0,2).map(function(x,i){
+    var k='a:'+x.jour+x.auteur+i, o=MATIN_OUVERT===k;
+    return matinLigne(x.note+' étoile'+(x.note>1?'s':'')+', '+(x.auteur||'Anonyme')+', '+x.plateforme, x.extrait, '<button class="btn s mini" data-mo="'+esc(k)+'">'+(o?'Fermer':'Réponse')+'</button>',
+      o?'<small>'+(x.reponse?esc(x.reponse):'Pas encore de réponse préparée.')+'</small><div class="btns"><a class="btn p mini" href="./" target="_blank" rel="noopener">Ouvrir les avis du Pilotage</a></div>':''); }).join('')+matinPlus(av.length-2)+'</div>';
+  if(fa.length) h+='<div class="mat" data-bloc="factures"><h4>Factures à payer · '+fa.length+'</h4>'+fa.slice(0,3).map(function(x,i){
+    return matinLigne(x.fournisseur+', '+EUR2.format(x.montant), (x.jour?'Facture du '+matinJour(x.jour):'')+(x.numero?' · n° '+x.numero:''), '<button class="btn s mini" data-mpay="'+i+'">'+(MATIN_SUR===matinCleF(x)?'Confirmer':'Payée')+'</button>'); }).join('')+matinPlus(fa.length-3)+'</div>';
+  if(h.length===n0) h+='<div class="mat"><b>Rien ne t\'attend.</b></div>';
+  var hier=d.getTime()-864e5, vus={}, faits=(VILLAGE.journal||[]).filter(function(j){ if(!/^(📨|✍️|✔️|✅|📬|🧾|🛒|📦|🚀|📊)$/.test(j.i) || new Date(j.t).getTime()<hier || vus[j.x]) return false; return vus[j.x]=1; });
+  if(faits.length) h+='<div class="mat" data-bloc="faits"><h4>Fait sans toi depuis hier</h4>'+faits.slice(0,4).map(function(j){ return '<small>'+esc(j.i+' '+j.x)+'</small>'; }).join('')+'</div>';
+  el.innerHTML=h+'<p class="note" style="text-align:center">C\'est tout pour ce matin.</p>';
+}
+function matinRelache(){ var a=document.activeElement; if(a && a.blur && a!==document.body) a.blur(); BESOIN_APPUI=false; rendMatin(); }
+document.addEventListener('input', function(e){ var t=e.target; if(!t || !t.dataset) return; if(t.dataset.mtxt) MATIN_TXT[t.dataset.mtxt]=t.value; if(t.dataset.mcons) MATIN_CONS[t.dataset.mcons]=t.value; });
+document.addEventListener('focusout', function(e){ if(e.target && e.target.closest && e.target.closest('#p-matin')) setTimeout(function(){ if(ONGLET==='matin') rendMatin(); }, 120); });
+function matinFini(id, msg){ delete MATIN_TXT[id]; delete MATIN_CONS[id]; delete MATIN_OCC[id]; MATIN_OUVERT=''; toast(msg);
+  if(VILLAGE.matin) VILLAGE.matin.clients=(VILLAGE.matin.clients||[]).filter(function(c){ return c.id!==id; }); matinRelache(); majBadges(); chargeVillage(); }
+function matinRate(id, j){ delete MATIN_OCC[id]; toast('Pas fait : '+esc((j&&j.error)||'connexion coupée. Vérifie dans Gmail avant de recommencer')); matinRelache(); chargeVillage(); }
+document.getElementById('p-matin').addEventListener('click', function(e){
+  var x, id;
+  if(x=e.target.closest('[data-mo]')){ MATIN_OUVERT = MATIN_OUVERT===x.dataset.mo ? '' : x.dataset.mo; return matinRelache(); }
+  if(x=e.target.closest('[data-mva]')){ onglet('journee'); var c=document.getElementById(x.dataset.mva)||document.querySelector('#p-journee .besoin[data-bi]'); if(c) c.scrollIntoView({block:'center'}); return; }
+  if(x=e.target.closest('[data-menv]')){
+    id=x.dataset.menv; var z=document.querySelector('#p-matin textarea[data-mtxt="'+id+'"]'), t=z?z.value.trim():''; if(!t) return toast('Le texte est vide');
+    MATIN_TXT[id]=t; if(MATIN_SUR!=='c:'+id+'|'+t){ MATIN_SUR='c:'+id+'|'+t; return matinRelache(); }  /* texte retouché après le premier appui : on redemande */
+    MATIN_SUR=''; MATIN_OCC[id]='envoi'; matinRelache();
+    return api({action:'reponse_envoi', id:id, texte:t}).then(function(j){ if(j && j.ok) matinFini(id,'Réponse envoyée'); else matinRate(id,j); }, function(){ matinRate(id); });
+  }
+  if(x=e.target.closest('[data-mred]')){
+    id=x.dataset.mred; var s=String(MATIN_CONS[id]||'').trim(); if(!s) return toast('Dicte d\'abord ce que tu veux lui dire');
+    MATIN_OCC[id]='redige'; matinRelache();
+    return api({action:'reponse_consigne', id:id, consigne:s}).then(function(j){
+      if(!j || !j.ok) return matinRate(id,j);
+      delete MATIN_OCC[id]; delete MATIN_CONS[id]; delete MATIN_TXT[id];
+      (VILLAGE.matin && VILLAGE.matin.clients||[]).forEach(function(c){ if(c.id===id){ c.brouillon=j.brouillon; c.question=''; if(j.a) c.a=j.a; } }); matinRelache(); }, function(){ matinRate(id); });
+  }
+  if(x=e.target.closest('[data-mecart]')){ id=x.dataset.mecart; MATIN_OCC[id]='ecarte'; matinRelache();
+    return api({action:'reponse_ecarte', id:id}).then(function(j){ if(j && j.ok) matinFini(id,'Retiré de la liste'); else matinRate(id,j); }, function(){ matinRate(id); }); }
+  if(x=e.target.closest('[data-mpay]')){
+    var f=(VILLAGE.matin.factures||[])[+x.dataset.mpay]; if(!f) return;
+    if(MATIN_SUR!==matinCleF(f)){ MATIN_SUR=matinCleF(f); return matinRelache(); }
+    MATIN_SUR=''; x.disabled=true;
+    return api({action:'facture_payee', fournisseur:f.fournisseur, numero:f.numero, montant:f.montant}).then(function(j){
+      if(j && j.ok){ toast('Marquée payée'); VILLAGE.matin.factures=VILLAGE.matin.factures.filter(function(y){ return y!==f; }); majBadges(); } else toast('Pas fait : '+esc((j&&j.error)||'?')); matinRelache(); chargeVillage(); }, function(){ toast('Pas de connexion'); matinRelache(); });
+  }
+  var a=e.target.closest('[data-act]'); if(a) ({code:ficheCode, guide:ficheGuide, recharger:chargeVillage}[a.dataset.act]||function(){})();
+});
+
 /* ─── à faire ─── */
 function rendTodo(){
   var el=document.getElementById('p-todo'), h='<h2>À faire</h2><p class="sous">Ce que les agents te demandent, et ce qu\'ils proposent pour faire grandir le village.</p>'+bandeauEtat();
@@ -2498,7 +2617,7 @@ appliqueVillage(); majBadges(); chargeVillage(); setInterval(chargeVillage, 2*60
 document.addEventListener('visibilitychange', function(){ if(!document.hidden){ chargeVillage(); chargeAgenda(); chargeVeille(); } });
 chargeAgenda();
 chargeVeille();
-if(location.hash==='#scanner'||location.hash==='#journee'||location.hash==='#todo') onglet(location.hash.slice(1));
+onglet(/^#(matin|scanner|journee|todo|village)$/.test(location.hash) ? location.hash.slice(1) : 'matin');  /* on arrive sur « Ce matin » */
 requestAnimationFrame(frame);
 </script>
 </body>

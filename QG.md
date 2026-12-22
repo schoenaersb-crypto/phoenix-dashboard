@@ -3,7 +3,22 @@
 `qg.html` est l'application du restaurant : le village des agents IA, installable sur le téléphone
 (`qg.webmanifest`, « Ajouter à l'écran d'accueil »). Un seul fichier, aucune dépendance, servi par GitHub Pages.
 
-## Les quatre onglets
+## « Ce matin » : l'écran d'arrivée (demande de Bastien, 22/12/2026)
+
+Un seul écran, cinq blocs au plus, un bouton par ligne. Les autres onglets restent, ils deviennent secondaires.
+
+- **Clients qui attendent une réponse** : Léa a déjà rédigé la réponse dans la langue du client. Bastien la lit en entier, la corrige s'il veut,
+  appuie sur Envoyer puis sur Confirmer. S'il manque une décision (acompte, place), Léa pose une question ; il dicte, elle rédige, il relit.
+  « Déjà réglé » retire la ligne. Une réponse partie de la boîte autrement referme la demande toute seule.
+- **À décider** : le lunch à valider et la première mission bloquée. **Recette** : le vrai Z, sinon une estimation (carte + espèces notées en
+  caisse), affichée comme telle et jamais écrite dans Ventes. **Avis à lire** : 3 étoiles ou moins, 30 jours, sans réponse.
+  **Factures à payer** : statut « Impayée » seulement, jamais « À vérifier ».
+- Données : `VILLAGE.matin`, rempli par le moteur (`vlgMatin_`), et l'onglet `Reponses` du classeur. Actions : `reponse_envoi`,
+  `reponse_consigne`, `reponse_ecarte`, `facture_payee`. Avec un moteur plus ancien, seuls les clients, le lunch et les questions s'affichent.
+- Règles : rien ne part sans les deux appuis ; le texte envoyé est celui de l'écran ; ne pas ajouter de sixième bloc.
+- Scanner : une facture sans mention de paiement est proposée « À vérifier », plus « Impayée ».
+
+## Les autres onglets
 
 - **Village** — le plateau isométrique : 11 pôles, 34 agents qui travaillent, circulent, se rendent visite. Fiche par agent, missions à Phénix (`@Prénom` pour viser un agent), filtre par outil, inventaire, réunion des chefs. Le décor grandit avec le niveau du village ; les évolutions acceptées apparaissent en chantier (grue).
 - **Scanner** — photo ou PDF d'un ticket Z, d'une facture, d'un bon de livraison, d'un ticket de dépense ou d'une feuille de comptage. Gemini reconnaît la pièce et en sort les chiffres ; Bastien vérifie et valide ; la pièce part à sa place (Ventes, Factures, Stock) et l'image est rangée dans Drive.
