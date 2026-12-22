@@ -2382,7 +2382,7 @@ function matinMontant(t){ t=String(t==null?'':t).trim(); return /^\d[\d\s.,]*\s*
 function matinRec(r){ var x=MATIN_REC[r.jour]||{}, f=function(v){ return String(v).replace('.',','); }, c=x.carte!=null?x.carte:f(r.carte), e=x.especes!=null?x.especes:f(r.especes), a=matinMontant(c), b=matinMontant(e);
   return {jour:r.jour, tc:c, te:e, carte:a, especes:b, total:a+b, bon:a+b>0, cle:'r:'+r.jour+'|'+a+'|'+b}; }
 function matinRecettes(l){
-  var tout=MATIN_REC_TOUT || l.length<=2, vis=tout?l:l.slice(0,2), x=l.map(matinRec), bons=x.every(function(y){ return y.bon; }), cle='rt:'+x.map(function(y){ return y.cle; }).join(), occ=MATIN_OCC.recettes, dis=occ?' disabled':'';
+  var tout=MATIN_REC_TOUT || l.length<=2, vis=tout?l:l.slice(0,2), x=l.map(matinRec).filter(function(y){ return y.total!==0; }), bons=x.length && x.every(function(y){ return y.bon; }), cle='rt:'+x.map(function(y){ return y.cle; }).join(), occ=MATIN_OCC.recettes, dis=occ?' disabled':'';
   return '<div class="mat" data-bloc="recettes"><h4>Recettes à confirmer · '+l.length+'</h4>'
     +vis.map(function(r){ var y=matinRec(r);
       return '<div class="l"><b>'+esc(matinJour(r.jour))+(y.bon?' · '+EUR2.format(y.total):'')+'</b>'
@@ -2390,7 +2390,7 @@ function matinRecettes(l){
         +(r.banque===false?'<small class="rouge">Rien reçu de la banque ce jour-là : vérifie la carte.</small>':'')
         +'<div class="rec"><label>Carte €<input inputmode="decimal" data-mrec="'+r.jour+'" data-mch="carte" value="'+esc(y.tc)+'"'+dis+'></label><label>Espèces €<input inputmode="decimal" data-mrec="'+r.jour+'" data-mch="especes" value="'+esc(y.te)+'"'+dis+'></label>'
         +'<button class="btn '+(MATIN_SUR===y.cle?'p':'s')+' mini" data-mrok="'+r.jour+'"'+dis+'>'+(MATIN_SUR===y.cle?'Confirmer':'C\'est bon')+'</button></div></div>'; }).join('')
-    +'<div class="btns">'+(tout ? (l.length>1 ? '<button class="btn p mini" data-mrtout'+(bons&&!occ?'':' disabled')+'>'+(occ?'Enregistrement…':MATIN_SUR===cle?'Confirmer les '+l.length+' jours':'Tout est bon : '+EUR2.format(x.reduce(function(s,y){ return s+(y.bon?y.total:0); },0)))+'</button>' : '')
+    +'<div class="btns">'+(tout ? (l.length>1 ? '<button class="btn p mini" data-mrtout'+(bons&&!occ?'':' disabled')+'>'+(occ?'Enregistrement…':MATIN_SUR===cle?(x.length>1?'Confirmer les '+x.length+' jours':'Confirmer'):'Tout est bon : '+EUR2.format(x.reduce(function(s,y){ return s+(y.bon?y.total:0); },0)))+'</button>' : '')
       : '<button class="btn s mini" data-mrvoir>Voir les '+l.length+' jours</button>')+'</div></div>';
 }
 function matinRecEnvoie(l, cle){
@@ -2453,7 +2453,7 @@ document.getElementById('p-matin').addEventListener('click', function(e){
     return api({action:'reponse_ecarte', id:id}).then(function(j){ if(j && j.ok) matinFini(id,'Retiré de la liste'); else matinRate(id,j); }, function(){ matinRate(id); }); }
   if(e.target.closest('[data-mrvoir]')){ MATIN_REC_TOUT=true; return matinRelache(); }
   if(x=e.target.closest('[data-mrok]')){ id=x.dataset.mrok; var rj=(VILLAGE.matin.recettes||[]).filter(function(r){ return r.jour===id; })[0]; if(!rj) return; rj=matinRec(rj); return matinRecEnvoie([rj], rj.cle); }
-  if(e.target.closest('[data-mrtout]')){ var rl=(VILLAGE.matin.recettes||[]).map(matinRec); return matinRecEnvoie(rl, 'rt:'+rl.map(function(y){ return y.cle; }).join()); }
+  if(e.target.closest('[data-mrtout]')){ var rl=(VILLAGE.matin.recettes||[]).map(matinRec).filter(function(y){ return y.total!==0; });  /* un jour encore vide attend ses montants */ return matinRecEnvoie(rl, 'rt:'+rl.map(function(y){ return y.cle; }).join()); }
   if(x=e.target.closest('[data-mpay]')){
     var f=(VILLAGE.matin.factures||[])[+x.dataset.mpay]; if(!f) return;
     if(MATIN_SUR!==matinCleF(f)){ MATIN_SUR=matinCleF(f); return matinRelache(); }
