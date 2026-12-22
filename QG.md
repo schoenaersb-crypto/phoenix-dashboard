@@ -91,6 +91,13 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 
 ## Lunch à valider d'un appui : `lunch-propose.json` (chantier uawrbkkpx3)
 
+- **Depuis le 22/12/2026 : lunch surprise** (décision de Bastien). Le chef compose le lunch chaque jour : toujours 3 services,
+  entrée, plat (un poisson et une viande au choix), dessert, à 17,90 € ; 15 € pour 2 services. **Plus aucun lunch à valider.** `lunch.json` porte
+  `"surprise": true` et des intitulés génériques (« poisson surprise du chef »…), sans date : la caisse n'avertit pas « lunch périmé ».
+  Tant que `surprise` vaut `true` : la carte « Lunch à valider / à choisir » ne s'affiche plus, `outils/relance-lunch.js` ne propose aucun mail,
+  et la **consigne ci-dessous est suspendue** (ne plus mettre à jour `lunch-propose.json`, ne rien envoyer, ne pas mettre à jour `lunch.json`
+  d'après un dossier). Dans toute publication : ne pas dire de quoi le lunch est fait ni comment il est composé.
+  Pour revenir à un lunch validé chaque semaine, Bastien le demande : retirer `surprise` de `lunch.json`.
 - **Journée ▸ Lunch à valider** (tout en haut, si le QG est relié) : les 4 plats du dernier « Dossier production Phoenix » pour la semaine
   du jeudi qui suit, la limite (mercredi 10 h 23), une zone « un changement ? » et **Je valide ce lunch** → mail prêt vers
   brasseriephoenixrestaurant@gmail.com, objet `Je valide le lunch <semaine>[ avec changements] — Dossier production Phoenix`. L'agent

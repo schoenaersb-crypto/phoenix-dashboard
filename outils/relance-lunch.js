@@ -22,6 +22,7 @@ function decider(p, lunch, maintenant, o) {
   o = o || {};
   let regle = !!o.choixSite, site = { etat: 'non-lu' };          // reste « non-lu » tant qu'on n'a pas comparé le bandeau
   const non = raison => ({ envoyer: false, type: null, raison: raison + (site.etat === 'ecart' && !regle ? ' ; ATTENTION, le site affiche un autre menu pour cette semaine : le dire à Bastien dans le compte rendu' : ''), site });
+  if (lunch && lunch.surprise === true) return { envoyer: false, type: null, raison: 'lunch surprise : plus de menu à valider (décision de Bastien du 22/12)', site };
   const jour = maintenant.slice(0, 10), js = jourSemaine(jour);
   const enCours = js === 0 || js > 2;     // mercredi → dimanche : semaine du lunch en cours, on n'écrit que si le site dit autre chose
   const jeudi = plus(jour, js === 0 ? -3 : 4 - js);

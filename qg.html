@@ -2106,6 +2106,7 @@ function lunchAValider(){
   if(!ADMIN || !LUNCH_CAISSE || !L || !dateOk(L.maj) || !dateOk(L.du) || !dateOk(L.au) || L.du>L.au) return null;  /* lunch en caisse pas encore lu : on attend */
   if(!txt(L.semaine) || !txt(L.entree) || !txt(L.dessert) || !Array.isArray(L.plats) || L.plats.length!==2 || !L.plats.every(function(x){ return x && txt(x.type) && txt(x.nom); })) return null;
   if(auj<L.maj || auj>=jourPlus(L.au,-1)) return null;  /* dès le lundi de fin, le dossier suivant prend la place */
+  if(LUNCH_CAISSE.surprise===true) return null;  /* lunch surprise (décision du 22/12) : plus rien à valider */
   if(lunchFinCaisse(LUNCH_CAISSE)>=L.au) return null;
   var plats=[['Entrée',L.entree],[L.plats[0].type,L.plats[0].nom],[L.plats[1].type,L.plats[1].nom],['Dessert',L.dessert]];
   var q=besoinHash(L.semaine+'|'+plats.join('|'));

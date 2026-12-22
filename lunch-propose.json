@@ -1,20 +1,20 @@
 {
-  "_commentaire": "Lunch PROPOSÉ par le dernier dossier de production (semaine du jeudi qui suit), affiché dans QG > Journée pour validation. Textes recopiés mot pour mot du dossier. N'est pas lu par la caisse : le lunch en vente est dans lunch.json.",
+  "_commentaire": "Lunch PROPOSÉ par le dernier dossier de production. Depuis le 22/12/2026 : lunch surprise (lunch.json, surprise:true), plus de menu à valider ; ce fichier n'est plus mis à jour et la carte du QG ne s'affiche plus.",
   "maj": "2026-12-21",
   "dossier": "Dossier production Phoenix — lunchs du 24 au 29 décembre et du 31 décembre au 5 janvier",
   "du": "2026-12-24",
   "au": "2026-12-29",
   "semaine": "du 24 au 29 décembre 2026",
-  "entree": "maquereau mariné et flambé au chalumeau, chou rouge en pickles et en jus acidulé, ajo blanco d'amande Marcona, croûtons à l'huile d'olive",
+  "entree": "entrée surprise du chef",
   "plats": [
     {
       "type": "Poisson",
-      "nom": "dos de merlu de Santa Pola nacré, artichaut de la Vega Baja en trois textures, beurre blanc au safran"
+      "nom": "poisson surprise du chef"
     },
     {
       "type": "Viande",
-      "nom": "secreto ibérique snacké, artichaut de la Vega Baja en trois textures, jus ibérique à la pebrella"
+      "nom": "viande surprise du chef"
     }
   ],
-  "dessert": "riz au lait de Calasparra à la vanille, grenade Mollar d'Elche en granité et en grains, caramel tiède au miel de romarin, tuile dentelle"
+  "dessert": "dessert surprise du chef"
 }
