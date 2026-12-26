@@ -132,6 +132,27 @@ ok(lib.ok && lib.prixRef && Math.abs(lib.prixHT - 30) < 1e-9, 'prix libre + prix
 ok(!C.calculer({ plat: 'libre', prixRef: 'x', lignes: [{ code: '1', qte: 100, unite: 'g' }] }, ix, carte).ok, 'prix de référence illisible refusé');
 ok(/prix de référence/.test(C.calculer({ plat: 'libre', lignes: [{ code: '1', qte: 100, unite: 'g' }] }, ix, carte).erreurs.join()), 'prix libre sans référence : on dit quoi faire');
 
+/* 7 bis. Articles d'autres fournisseurs, saisis à la main */
+var M1 = C.ajouterManuel([], { article: 'Huile test 5L 2x3KG', fournisseur: 'GM Cash', prix: '10,00', contenu: '5', unite: 'l' }, '2026-12-01');
+ok(M1.ok && !M1.maj && M1.liste.length === 1, 'article ajouté');
+var PM = C.prixArticle(M1.liste[0]);
+ok(PM.ok && PM.base === 'l' && PM.parBase === 2 && !PM.doute, 'contenu déclaré, le nom n\'est pas interprété');
+var M2 = C.ajouterManuel(M1.liste, { article: ' HUILE  test 5l 2x3kg ', fournisseur: 'gm cash', prix: '12', contenu: '5', unite: 'l' }, '2026-12-20');
+ok(M2.maj && M2.liste.length === 1 && M2.liste[0].prix === 12 && M2.liste[0].premier === 10, 'même article : prix mis à jour, premier prix gardé');
+ok(C.ajouterManuel(M2.liste, { article: 'Huile test 5L 2x3KG', fournisseur: 'GM Cash', prix: '3', contenu: '1', unite: 'l' }).liste[0].premier === 3, 'contenu changé : pas de fausse hausse');
+ok(C.ajouterManuel(M2.liste, { article: 'Huile test 5L 2x3KG', fournisseur: 'Autre', prix: '9', contenu: '5', unite: 'l' }).liste.length === 2, 'autre fournisseur : article distinct');
+[{ article: '' }, { fournisseur: '' }, { prix: '0' }, { prix: 'abc' }, { contenu: '' }, { unite: 'x' }].forEach(function (o) {
+  ok(!C.ajouterManuel([], Object.assign({ article: 'A', fournisseur: 'B', prix: '1', contenu: '1', unite: 'kg' }, o)).ok, 'refusé : ' + JSON.stringify(o));
+});
+[['g', 500, 'kg', 4], ['cl', 50, 'l', 4], ['ml', 500, 'l', 4], ['piece', 4, 'piece', 0.5]].forEach(function (u) {
+  var p = C.prixArticle(C.ajouterManuel([], { article: 'A', fournisseur: 'B', prix: 2, contenu: u[1], unite: u[0] }).liste[0]);
+  ok(p.base === u[2] && Math.abs(p.parBase - u[3]) < 1e-9, 'unité ' + u[0]);
+});
+var fm = { plat: 'm', lignes: [{ code: M2.liste[0].code, qte: 100, unite: 'ml' }] }, cm = [{ id: 'm', nom: 'M', cat: 'Plats', prix: 11 }];
+var rm = C.calculer(fm, C.indexer(M2.liste), cm);
+ok(rm.fiable && Math.abs(rm.cout - 0.24) < 1e-9 && Math.abs(rm.ecart - 0.04) < 1e-9, 'coût et hausse avec un article manuel');
+ok(/autre fournisseur, gm cash/.test(C.versFichesStock([fm], C.indexer(M2.liste), cm).lignes[0][3]), 'export : pas présenté comme Makro');
+
 /* 8. Volume : 176 plats × 8 lignes */
 var big = []; for (var i = 0; i < 400; i++) big.push({ code: 'b' + i, article: 'ART ' + i + ' 1KG', format: '1 BOLSA', prix: 1 + i % 7 });
 var ixb = C.indexer(big), carteb = [], t0 = Date.now(), tot = 0;

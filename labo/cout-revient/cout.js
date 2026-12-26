@@ -25,6 +25,11 @@
      Le nombre en tête du Format (« 6 PACK », « 5 CAJA ») multiplie la quantité, comme le moteur (vlgMakroQte_). */
   var RX_UNITE = /(\d+(?:[.,]\d+)?)\s*(KG|K|GRS?|G|ML|CL|LT?)(?![A-Z0-9])/g;
   function contenu(article) {
+    /* Article saisi à la main (autre fournisseur) : le contenu est déclaré, on ne devine rien. */
+    if (article.manuel) {
+      var d = article.unite === 'piece' ? { base: 'piece', qte: num(article.contenu) } : versBase(num(article.contenu), article.unite);
+      return d && d.qte > 0 ? { base: d.base, qte: d.qte, sur: 'saisie' } : { base: 'unite', qte: 0, sur: 'saisie' };
+    }
     var a = ' ' + String(article.article || '').toUpperCase().replace(/\s+/g, ' ') + ' ';
     var fmt = String(article.format || '').toUpperCase().trim();
     var mult = (fmt.match(/^(\d+(?:[.,]\d+)?)/) || [0, '1'])[1];
@@ -90,6 +95,26 @@
     return qte * u[1];
   }
 
+  /* Ajoute ou met à jour un article d'un autre fournisseur. Même nom et même fournisseur = nouveau prix,
+     le premier prix connu est gardé pour montrer la hausse. Rend { ok, liste, erreur }. */
+  function sansAccent(t) { return String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); }
+  function ajouterManuel(liste, o, jour) {
+    var nom = String(o.article || '').trim().slice(0, 80), four = String(o.fournisseur || '').trim().slice(0, 40);
+    var prix = num(o.prix), cont = num(o.contenu);
+    if (!nom) return { ok: false, erreur: 'nom vide' };
+    if (!four) return { ok: false, erreur: 'fournisseur vide' };
+    if (!(prix > 0)) return { ok: false, erreur: 'prix illisible' };
+    if (!(cont > 0)) return { ok: false, erreur: 'contenu illisible' };
+    if (['g', 'kg', 'ml', 'cl', 'l', 'piece'].indexOf(o.unite) < 0) return { ok: false, erreur: 'unité inconnue' };
+    var code = 'M:' + sansAccent(four) + ':' + sansAccent(nom), l = (liste || []).slice(), avant = null;
+    l = l.filter(function (a) { if (a.code === code) { avant = a; return false; } return true; });
+    /* contenu changé : l'ancien premier prix ne se compare plus au colis, on repart de zéro */
+    var memeContenu = avant && num(avant.contenu) === cont && avant.unite === o.unite;
+    l.push({ code: code, article: nom, fournisseur: four, prix: prix, premier: memeContenu ? avant.premier : prix, contenu: cont, unite: o.unite,
+      format: four, derniere: jour || '', manuel: true });
+    return { ok: true, liste: l, maj: !!avant };
+  }
+
   function indexer(articles) {
     var ix = {};
     (articles || []).forEach(function (a) { if (a && a.code != null) ix[String(a.code)] = prixArticle(a); });
@@ -110,7 +135,7 @@
       var a = ix[String(l.code)], q = num(l.qte);
       var perte = (l.perte == null || String(l.perte).trim() === '') ? 0 : num(l.perte);
       var L = { n: i + 1, code: String(l.code), qte: q, unite: l.unite, perte: perte };
-      if (!a || !a.ok) { L.erreur = 'article Makro introuvable ou sans prix (code ' + l.code + ')'; }
+      if (!a || !a.ok) { L.erreur = 'article introuvable ou sans prix (code ' + l.code + ')'; }
       else if (!(q > 0)) { L.erreur = 'quantité vide'; }
       else if (!(perte >= 0)) { L.erreur = 'perte illisible'; }
       else if (perte >= 95) { L.erreur = 'perte impossible (' + perte + ' %)'; }
@@ -159,7 +184,7 @@
       if (!r.ok) { refusees.push({ nom: r.nom || ('plat ' + f.plat), raison: r.erreurs[0] }); return; }
       if (r.doutes.length) { refusees.push({ nom: r.nom, raison: 'à vérifier : ' + r.doutes[0] }); return; }
       r.lignes.forEach(function (L) {
-        lignes.push([r.nom, L.article, arrondi(L.qteBase, 4), L.base + ' brut par portion (perte comprise) ; code Makro ' + L.code + (L.perte ? ' ; perte ' + String(L.perte).replace('.', ',') + ' %' : '')]);
+        lignes.push([r.nom, L.article, arrondi(L.qteBase, 4), L.base + ' brut par portion (perte comprise) ; ' + (/^M:/.test(L.code) ? 'autre fournisseur, ' + L.code.split(':')[1] : 'code Makro ' + L.code) + (L.perte ? ' ; perte ' + String(L.perte).replace('.', ',') + ' %' : '')]);
       });
     });
     return { lignes: lignes, refusees: refusees };
@@ -173,7 +198,7 @@
     return 'haut';
   }
 
-  var api = { num: num, contenu: contenu, prixArticle: prixArticle, indexer: indexer, calculer: calculer,
+  var api = { num: num, contenu: contenu, prixArticle: prixArticle, indexer: indexer, ajouterManuel: ajouterManuel, calculer: calculer,
     versFichesStock: versFichesStock, niveau: niveau, quantiteBase: quantiteBase, nomBase: nomBase };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else racine.CoutRevient = api;
 })(this);
