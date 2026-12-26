@@ -163,6 +163,7 @@ function appel(charge){
    .then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} return j; });
 }
 
+var WALLET = false;   /* vrai seulement quand le serveur dit que Google Wallet est prêt */
 var MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août',
   'septembre','octobre','novembre','décembre'];
 
@@ -449,8 +450,17 @@ function vueCarteMembre(){
     + '<div class="cm-numero">'+esc(f.numeroMembre||'—')+'</div>'
     + '<div class="cm-pied">Brasserie Phoenix &middot; Torrevieja</div>'
     + '</div>'
+    + (WALLET ? '<button class="plein" id="wallet" style="margin-top:14px">Ajouter à Google Wallet</button>'
+      + '<div class="cm-pied" id="walletMsg" aria-live="polite">Votre prénom et votre code sont transmis à Google pour créer la carte.</div>' : '')
     + '<button class="plein" id="retourCarte" style="margin-top:14px">Retour à mon espace</button>');
   el('retourCarte').onclick = vueEspace;
+  if(el('wallet')) el('wallet').onclick = function(){
+    var b = el('wallet'); b.disabled = true;
+    var rate = function(){ b.disabled = false; el('walletMsg').textContent = 'Impossible pour le moment. Réessayez dans un instant.'; };
+    appel({ action:'client_wallet', jeton:JETON }).then(function(j){
+      if(j && j.ok && /^https:\/\/pay\.google\.com\/gp\/v\/save\//.test(j.lien)) location.href = j.lien; else rate();
+    }).catch(rate);
+  };
 }
 
 /* ─── le démarrage ─────────────────────────────────────────────── */
@@ -462,6 +472,7 @@ function charge(){
       JETON = null;
       return vueEmail('');
     }
+    WALLET = j.wallet === true;
     FICHE = j.fiche; ANNONCES = j.annonces || []; RESEAUX = j.reseaux || [];
     if(!FICHE.prenom) return vueInscription(FICHE.email);
     vueEspace();
