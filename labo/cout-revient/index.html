@@ -70,9 +70,21 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   <div class="carte">
     <div class="nom">Ingrédients</div>
     <div id="lignes"></div>
-    <label for="cherche">Ajouter un article Makro</label>
+    <label for="cherche">Ajouter un article</label>
     <input id="cherche" placeholder="Chercher (ex. solomillo, nata)" autocomplete="off">
     <div class="choix" id="choix" hidden></div>
+    <details id="autre"><summary>Article d'un autre fournisseur</summary>
+      <label for="mNom">Article</label><input id="mNom" placeholder="ex. Aceite Capicua 5 L" autocomplete="off" maxlength="80">
+      <label for="mFour">Fournisseur</label><input id="mFour" placeholder="ex. GM Cash" autocomplete="off" maxlength="40">
+      <div class="rang">
+        <div><label for="mPrix">Prix HT (€)</label><input id="mPrix" type="text" inputmode="decimal"></div>
+        <div><label for="mCont">Contenu</label><input id="mCont" type="text" inputmode="decimal" placeholder="ex. 5"></div>
+        <div><label for="mUnite">Unité</label><select id="mUnite"><option value="kg">kg</option><option value="g">g</option><option value="l">l</option><option value="cl">cl</option><option value="ml">ml</option><option value="piece">pièce</option></select></div>
+      </div>
+      <div class="btns"><button class="s" id="mAjout">Enregistrer cet article</button></div>
+      <div class="petit" id="mInfo" aria-live="polite">Même article et même fournisseur : le prix est mis à jour.</div>
+      <div class="liste" id="mListe"></div>
+    </details>
   </div>
   <div class="carte">
     <div class="nom">Mes fiches</div>
@@ -80,7 +92,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     <div class="btns"><button class="s" id="export">Télécharger pour « Fiches stock »</button></div>
     <div class="petit" id="exportInfo"></div>
   </div>
-  <footer>Prix Makro hors TVA, prix de carte TTC (TVA de la caisse, 10 % par défaut). Rien n'est envoyé : les fiches restent sur ce téléphone.</footer>
+  <footer>Prix d'achat hors TVA, prix de carte TTC (TVA de la caisse, 10 % par défaut). Rien n'est envoyé : les fiches restent sur ce téléphone.</footer>
 </main>
 <script src="cout.js"></script>
 <script src="donnees-exemple.js"></script>
@@ -89,7 +101,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   'use strict';
   var C = window.CoutRevient;
   var CLE = 'phx_fiches_cout';
-  var ARTS = [], IX = {}, CARTE = [], FICHES = {}, EXEMPLE = false, COURANT = null;
+  var MAKRO = [], MANUELS = [], CLE_ART = 'phx_cout_articles', ARTS = [], IX = {}, CARTE = [], FICHES = {}, EXEMPLE = false, COURANT = null;
   var CATS_BOISSON = /vin|bière|biere|soft|cocktail|gin|café|cafe|digestif|apéritif|aperitif/i;
 
   function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -105,6 +117,29 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     }
     EXEMPLE = true; return window.EXEMPLE_COUT.makro.articles;
   }
+  function reindexer(){ ARTS = MAKRO.concat(MANUELS); IX = C.indexer(ARTS); }
+  function rendreManuels(){
+    document.getElementById('mListe').innerHTML = MANUELS.map(function(a){ var p = IX[a.code]||{};
+      return '<div class="it"><span>'+esc(a.article)+' <small class="petit">'+esc(a.fournisseur)+' · '+(p.ok?eur(p.parBase)+' / '+(p.base==='kg'?'kg':p.base==='l'?'litre':'pièce'):'')+(a.derniere?' · '+esc(a.derniere.split('-').reverse().join('/')):'')+'</small></span><button class="x" data-oubli="'+esc(a.code)+'" aria-label="Supprimer '+esc(a.article)+'">✕</button></div>';
+    }).join('');
+  }
+  function ajouterAutre(){
+    var v = function(id){ return document.getElementById(id).value; }, info = document.getElementById('mInfo');
+    if(EXEMPLE){ info.innerHTML = '<span class="err">Exemple : rien n\'est gardé. Ouvre la page depuis le QG relié.</span>'; return; }
+    var d = new Date(), jour = d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+    var x = C.ajouterManuel(MANUELS, { article:v('mNom'), fournisseur:v('mFour'), prix:v('mPrix'), contenu:v('mCont'), unite:v('mUnite') }, jour);
+    if(!x.ok){ info.innerHTML = '<span class="err">Pas enregistré : '+esc(x.erreur)+'.</span>'; return; }
+    if(!ecrit(CLE_ART, JSON.stringify(x.liste))){ info.innerHTML = '<span class="err">Pas enregistré : ce téléphone refuse le stockage.</span>'; return; }
+    MANUELS = x.liste; reindexer();
+    ['mNom','mPrix','mCont'].forEach(function(id){ document.getElementById(id).value = ''; });
+    info.textContent = x.maj ? 'Prix mis à jour.' : 'Article enregistré : cherche-le au-dessus pour l\'ajouter au plat.';
+    rendreManuels(); rendre();
+  }
+  function oublier(code){
+    var pris = Object.keys(FICHES).filter(function(k){ return FICHES[k].lignes.some(function(l){ return l.code===code; }); }).length;
+    if(pris){ document.getElementById('mInfo').innerHTML = '<span class="err">Article utilisé dans '+pris+' fiche(s) : retire-le d\'abord des fiches.</span>'; return; }
+    MANUELS = MANUELS.filter(function(a){ return a.code!==code; }); ecrit(CLE_ART, JSON.stringify(MANUELS)); reindexer(); rendreManuels();
+  }
   function chargerCarte(fini){
     if(EXEMPLE || location.protocol === 'file:'){ fini(window.EXEMPLE_COUT.carte); return; }
     fetch('../../caisse.html',{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
@@ -112,7 +147,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
       var d = m ? JSON.parse(m[1]) : null;
       if(!d || !d.produits) throw new Error('carte illisible');
       fini(d.produits.filter(function(p){ return !p.cache; }));
-    }).catch(function(){ EXEMPLE = true; ARTS = window.EXEMPLE_COUT.makro.articles; IX = C.indexer(ARTS); fini(window.EXEMPLE_COUT.carte); });
+    }).catch(function(){ EXEMPLE = true; MAKRO = window.EXEMPLE_COUT.makro.articles; MANUELS = []; reindexer(); fini(window.EXEMPLE_COUT.carte); });
   }
 
   /* En exemple, rien n'est gardé : les fiches fictives ne doivent jamais se mêler aux vraies. */
@@ -142,7 +177,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
       h += '<div class="kpi'+(r.fiable?'':' confirmer')+'"><b id="kCout">'+eur(r.cout)+'</b><small>coût d\'une portion'+conf+'</small></div>'
         + '<div class="kpi '+niv+'"><b id="kPct">'+String(r.pct).replace('.',',')+' %</b><small>'+(niv==='confirmer'?'coût matière à confirmer (article compté en colis)':'coût matière ('+(niv==='ok'?'sous':'au-dessus de')+' ton repère '+repere+' %)')+'</small></div>'
         + '<div class="kpi'+(r.fiable?'':' confirmer')+'"><b>'+eur(r.marge)+'</b><small>marge brute HT'+conf+'</small></div>'
-        + '<div class="kpi"><b>'+(r.ecart==null?'—':(r.ecart>0?'+':'')+eur(r.ecart))+'</b><small>'+(r.ecart==null?'premier prix Makro inconnu':'depuis tes premiers prix Makro')+'</small></div>';
+        + '<div class="kpi"><b>'+(r.ecart==null?'—':(r.ecart>0?'+':'')+eur(r.ecart))+'</b><small>'+(r.ecart==null?'premier prix inconnu':'depuis tes premiers prix connus')+'</small></div>';
     } else {
       h += '<div class="kpi" style="grid-column:1/-1"><b id="kPct">Fiche incomplète</b><small>'+esc(r.erreurs.join(' · '))+'</small></div>';
     }
@@ -192,11 +227,11 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
   function chercher(){
     var q = norm(document.getElementById('cherche').value), box = document.getElementById('choix');
     if(q.length < 2){ box.hidden = true; box.innerHTML=''; return; }
-    var vis = ARTS.filter(function(a){ return norm(a.article+' '+a.code).indexOf(q)>=0; }).slice(0,30);
+    var vis = ARTS.filter(function(a){ return norm(a.article+' '+(a.fournisseur||'')+' '+(a.manuel?'':a.code)).indexOf(q)>=0; }).slice(0,30);
     box.hidden = false;
     box.innerHTML = vis.length ? vis.map(function(a){ var p = IX[String(a.code)]||{};
-      return '<button data-ajout="'+esc(a.code)+'">'+esc(a.article)+'<br><span class="petit">'+(p.ok?eur(p.parBase)+' / '+(p.base==='kg'?'kg':p.base==='l'?'l':p.base==='piece'?'pièce':'colis'):'')+'</span></button>'; }).join('')
-      : '<div class="petit" style="padding:10px">Aucun article Makro.</div>';
+      return '<button data-ajout="'+esc(a.code)+'">'+esc(a.article)+(a.manuel?' <small class="petit">'+esc(a.fournisseur)+'</small>':'')+'<br><span class="petit">'+(p.ok?eur(p.parBase)+' / '+(p.base==='kg'?'kg':p.base==='l'?'l':p.base==='piece'?'pièce':'colis'):'')+'</span></button>'; }).join('')
+      : '<div class="petit" style="padding:10px">Aucun article. Ajoute-le ci-dessous s\'il vient d\'un autre fournisseur.</div>';
   }
 
   document.addEventListener('click', function(e){
@@ -208,6 +243,8 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
       document.getElementById('cherche').value=''; chercher(); sauver(); rendre();
       var q = document.querySelector('[data-q="'+(f.lignes.length-1)+'"]'); if(q) q.focus();
     } else if(b.dataset.suppr && f){ f.lignes.splice(+b.dataset.suppr,1); sauver(); rendre(); }
+    else if(b.dataset.oubli){ oublier(b.dataset.oubli); }
+    else if(b.id==='mAjout'){ ajouterAutre(); }
     else if(b.id==='export'){ exporter(); }
   });
   /* Pas de redessin pendant la frappe : on recalcule seulement les chiffres. */
@@ -250,7 +287,9 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
     info.innerHTML = ex.lignes.length+' ligne(s) téléchargée(s).'+msg;
   }
 
-  ARTS = chargerMakro(); IX = C.indexer(ARTS);
+  MAKRO = chargerMakro();
+  if(!EXEMPLE) try{ var ma = JSON.parse(lit(CLE_ART)||'[]'); if(Array.isArray(ma)) MANUELS = ma.filter(function(a){ return a && a.manuel && a.code; }); }catch(_){}
+  reindexer();
   try{ FICHES = JSON.parse(lit(CLE)||'null') || {}; }catch(_){ FICHES = {}; }
   var rp = lit('phx_cout_repere'); if(rp) document.getElementById('repere').value = rp;
   chargerCarte(function(carte){
@@ -261,7 +300,7 @@ footer{font-size:13px;color:var(--mut);text-align:center;padding:10px}
       window.EXEMPLE_COUT.fiches.forEach(function(f){ FICHES[f.plat] = JSON.parse(JSON.stringify(f)); });
       document.getElementById('export').disabled = true;
     }
-    remplirPlats(); rendre();
+    remplirPlats(); rendreManuels(); rendre();
   });
 })();
 </script>

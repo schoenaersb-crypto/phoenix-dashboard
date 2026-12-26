@@ -18,6 +18,11 @@ le chantier accepté « Déduire le stock des ventes par produit » (a1f3c9e702)
 - comparer au repère choisi par Bastien (30 % proposé, réglable — ce n'est pas une norme) ;
 - télécharger les fiches au format exact de l'onglet « Fiches stock » (quantité brute par portion, perte comprise).
 
+**Autres fournisseurs (26/12/2026)** : « Article d'un autre fournisseur » enregistre à la main un achat hors Makro
+(GM Cash, Belgiumfoods…) : nom, fournisseur, prix HT, contenu et unité. Même article et même fournisseur = prix mis à
+jour, premier prix gardé pour voir la hausse. Gardé sur le téléphone (`phx_cout_articles`), jamais en exemple. Un
+article utilisé dans une fiche ne se supprime pas.
+
 **Règles tenues** : un article dont le contenu ne se lit pas sûrement (fourchette de poids hors prix au kilo, sachets,
 pièces « 5/6 », contenu absent) est compté en colis et tout le résultat passe « à confirmer » ; une unité impossible
 (grammes d'huîtres), une quantité, une perte, des portions ou un prix illisibles rendent la fiche « incomplète » ;
@@ -27,8 +32,8 @@ La saisie n'est jamais redessinée pendant la frappe. Fiches gardées sur le té
 
 **Tests**
 ```
-node labo/cout-revient/test-cout.js       # 127 vérifications (37 libellés Makro réels, calculs, refus, export, 176 fiches < 200 ms)
-python3 labo/cout-revient/e2e-cout.py     # 66 vérifications (iPhone 13, 320 px sombre, stockage bloqué, caisse injoignable, injection, export CSV)
+node labo/cout-revient/test-cout.js       # 144 vérifications (37 libellés Makro réels, calculs, refus, export, 176 fiches < 200 ms)
+python3 labo/cout-revient/e2e-cout.py     # 75 vérifications (iPhone 13, 320 px sombre, stockage bloqué, caisse injoignable, injection, export CSV)
 MAKRO=<catalogue réel>.json python3 labo/cout-revient/e2e-cout.py   # même parcours sur le vrai catalogue Makro (non publié)
 ```
 `capture-cout.png` est faite avec les prix de TEST du fichier e2e (30 €/kg, 250 g) : ce ne sont ni de vrais prix ni de vrais grammages.

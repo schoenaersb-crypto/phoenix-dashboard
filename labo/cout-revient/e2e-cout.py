@@ -178,6 +178,24 @@ with sync_playwright() as pw:
         ok('à confirmer' in p.inner_text('#fiches'), 'doute : liste « à confirmer »')
         ctx.close()
 
+    # 3 quater. article d'un autre fournisseur : saisie, ajout au plat, mise à jour, rechargement, suppression
+    ctx, p, err = ouvrir(b, viewport={'width': 320, 'height': 700})
+    p.select_option('#plat', 'filet_de_boeuf_galicien'); p.locator('#autre summary').tap()
+    p.locator('#mAjout').tap(); ok('Pas enregistré' in p.inner_text('#mInfo'), 'saisie vide refusée')
+    def saisir(prix):
+        p.fill('#mNom', '<img src=x onerror="window.PIRATE=1">Huile'); p.fill('#mFour', 'GM Test'); p.fill('#mPrix', prix); p.fill('#mCont', '5'); p.select_option('#mUnite', 'l'); p.locator('#mAjout').tap()
+    saisir('10,00'); ok('2,00 € / litre' in p.inner_text('#mListe'), 'article listé ' + p.inner_text('#mListe'))
+    p.fill('#cherche', 'gm test'); p.locator('[data-ajout]').first.tap(); p.keyboard.type('100')
+    ok('0,20 €' in p.inner_text('#kCout'), 'coût avec article manuel ' + p.inner_text('#res')[:200])
+    p.locator('[data-oubli]').tap(); ok('utilisé dans 1 fiche' in p.inner_text('#mInfo'), 'article utilisé : pas supprimé')
+    saisir('20'); ok('mis à jour' in p.inner_text('#mInfo') and '0,40 €' in p.inner_text('#kCout'), 'nouveau prix répercuté')
+    d = deborde(p); ok(not d['bad'] and d['sw'] <= d['W'], 'débordement 320 autre fournisseur ' + str(d))
+    p.reload(); p.wait_for_timeout(300); p.select_option('#plat', 'filet_de_boeuf_galicien')
+    ok('0,40 €' in p.inner_text('#kCout'), 'gardé après rechargement')
+    p.locator('[data-suppr="0"]').tap(); p.locator('#autre summary').tap(); p.locator('[data-oubli]').tap()
+    ok(p.locator('[data-oubli]').count() == 0 and not p.evaluate('window.PIRATE'), 'supprimé, rien injecté')
+    ok(not err, 'erreurs JS autre fournisseur ' + str(err)); ctx.close()
+
     # 4. 320 px, sombre
     ctx, p, err = ouvrir(b, viewport={'width': 320, 'height': 640}, color_scheme='dark')
     p.select_option('#plat', 'filet_de_boeuf_galicien')
