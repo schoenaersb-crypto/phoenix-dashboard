@@ -461,6 +461,8 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
       <input class="f-input" id="rContact">
       <div class="f-label"><span data-t="resa_f_note">Note</span> <span class="opt" data-t="lbl_opt">(facultatif)</span></div>
       <textarea class="f-area" id="rNote"></textarea>
+      <div class="f-label" data-t="resa_club">Carte du Club (code, facultatif)</div>
+      <input class="f-input" id="rClub" maxlength="6" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
       <button class="submit" id="rSave" data-t="resa_save" style="margin-top:14px">Ajouter</button>
       <div class="form-err" id="rErr"></div>
     </div>
@@ -623,7 +625,7 @@ nav_fiche:"Ma fiche", nav_resa:"Réservations",
 resa_upcoming:"Réservations à venir", resa_refresh:"↻ Actualiser",
 resa_loading:"Chargement…", resa_empty:"Aucune réservation à venir.",
 resa_add_title:"+ Ajouter une réservation",
-resa_f_date:"Date", resa_f_time:"Heure", resa_f_cov:"Couverts", resa_f_nom:"Nom", resa_f_contact:"Contact", resa_f_note:"Note",
+resa_f_date:"Date", resa_f_time:"Heure", resa_f_cov:"Couverts", resa_f_nom:"Nom", resa_f_contact:"Contact", resa_f_note:"Note", resa_club:"Carte du Club (code, facultatif)", resa_membre:"Membre", resa_membre_carte:"demander la carte", resa_membre_sur:"à confirmer avec la carte", resa_membre_vis:"passage(s)",
 resa_save:"Ajouter", resa_saved:"✓ Réservation ajoutée",
 resa_need_date:"Indique une date.", resa_need_name:"Indique un nom.",
 resa_today:"Aujourd'hui", resa_tomorrow:"Demain", status_avalider:"À valider",
@@ -676,7 +678,7 @@ nav_fiche:"Mi hoja", nav_resa:"Reservas",
 resa_upcoming:"Próximas reservas", resa_refresh:"↻ Actualizar",
 resa_loading:"Cargando…", resa_empty:"No hay reservas próximas.",
 resa_add_title:"+ Añadir una reserva",
-resa_f_date:"Fecha", resa_f_time:"Hora", resa_f_cov:"Comensales", resa_f_nom:"Nombre", resa_f_contact:"Contacto", resa_f_note:"Nota",
+resa_f_date:"Fecha", resa_f_time:"Hora", resa_f_cov:"Comensales", resa_f_nom:"Nombre", resa_f_contact:"Contacto", resa_f_note:"Nota", resa_club:"Tarjeta del Club (código, opcional)", resa_membre:"Miembro", resa_membre_carte:"pedir la tarjeta", resa_membre_sur:"confirmar con la tarjeta", resa_membre_vis:"visita(s)",
 resa_save:"Añadir", resa_saved:"✓ Reserva añadida",
 resa_need_date:"Indica una fecha.", resa_need_name:"Indica un nombre.",
 resa_today:"Hoy", resa_tomorrow:"Mañana", status_avalider:"Por validar",
@@ -729,7 +731,7 @@ nav_fiche:"Minha ficha", nav_resa:"Reservas",
 resa_upcoming:"Próximas reservas", resa_refresh:"↻ Atualizar",
 resa_loading:"Carregando…", resa_empty:"Nenhuma reserva próxima.",
 resa_add_title:"+ Adicionar uma reserva",
-resa_f_date:"Data", resa_f_time:"Hora", resa_f_cov:"Pessoas", resa_f_nom:"Nome", resa_f_contact:"Contato", resa_f_note:"Nota",
+resa_f_date:"Data", resa_f_time:"Hora", resa_f_cov:"Pessoas", resa_f_nom:"Nome", resa_f_contact:"Contato", resa_f_note:"Nota", resa_club:"Cartão do Club (código, opcional)", resa_membre:"Membro", resa_membre_carte:"pedir o cartão", resa_membre_sur:"confirmar com o cartão", resa_membre_vis:"visita(s)",
 resa_save:"Adicionar", resa_saved:"✓ Reserva adicionada",
 resa_need_date:"Indique uma data.", resa_need_name:"Indique um nome.",
 resa_today:"Hoje", resa_tomorrow:"Amanhã", status_avalider:"A validar",
@@ -782,7 +784,7 @@ nav_fiche:"بطاقتي", nav_resa:"الحجوزات",
 resa_upcoming:"الحجوزات القادمة", resa_refresh:"↻ تحديث",
 resa_loading:"جار التحميل…", resa_empty:"لا توجد حجوزات قادمة.",
 resa_add_title:"+ إضافة حجز",
-resa_f_date:"التاريخ", resa_f_time:"الوقت", resa_f_cov:"عدد الأشخاص", resa_f_nom:"الاسم", resa_f_contact:"جهة الاتصال", resa_f_note:"ملاحظة",
+resa_f_date:"التاريخ", resa_f_time:"الوقت", resa_f_cov:"عدد الأشخاص", resa_f_nom:"الاسم", resa_f_contact:"جهة الاتصال", resa_f_note:"ملاحظة", resa_club:"بطاقة النادي (الرمز، اختياري)", resa_membre:"عضو", resa_membre_carte:"اطلب البطاقة", resa_membre_sur:"للتأكيد بالبطاقة", resa_membre_vis:"زيارة",
 resa_save:"إضافة", resa_saved:"✓ تمت إضافة الحجز",
 resa_need_date:"حدد تاريخًا.", resa_need_name:"حدد اسمًا.",
 resa_today:"اليوم", resa_tomorrow:"غدًا", status_avalider:"بانتظار التأكيد",
@@ -1218,6 +1220,13 @@ function majTotaux(list){
               + '<span class="n">'+tt.cv+'</span><span class="u">'+t('resa_tot_cov')+'</span>';
 }
 
+/* Membre du Club : reconnu par son code, ou seulement probable (même e-mail ou téléphone). */
+function resaMembre(m){
+  var o = '<span class="resa-badge ok">★ '+t('resa_membre')+'</span>'+(m.prenom ? ' '+esc(m.prenom) : '');
+  if(!m.sur) return o+' · '+t(m.prenom ? 'resa_membre_sur' : 'resa_membre_carte');
+  o += ' · '+esc(m.passages)+' '+t('resa_membre_vis')+' · '+esc(m.points||0)+' pts';
+  return o + [m.table].concat(m.boit||[], m.mange||[]).filter(Boolean).map(function(z){ return ' · '+esc(z); }).join('');
+}
 function renderResa(list){
   RESAS = list || [];
   majTotaux(RESAS);
@@ -1234,6 +1243,7 @@ function renderResa(list){
     if(warn)  meta += ' · <span class="resa-badge">'+t('status_avalider')+'</span>';
     if(annul) meta += ' · <span class="resa-badge annul">'+t('status_annulee')+'</span>';
     if(r.arrivee) meta += ' · <span class="resa-badge ok">\u2713 '+esc(r.arrivee)+'</span>';
+    if(r.membre) meta += '<br>'+resaMembre(r.membre);
     if(r.note) meta += ' · '+esc(r.note);
     html += '<div class="resa-item'+warn+arr+(annul?' annul':'')+'" data-i="'+i+'">'
       + '<button class="rtick'+(r.arrivee?' on':'')+'" data-tick="'+i+'" '
@@ -1361,9 +1371,10 @@ el('rSave').addEventListener('click', function(){
   if(!nom){ e.textContent = t('resa_need_name'); return; }
   var btn = el('rSave'); btn.disabled = true;
   post({ action:'reservation_manuelle', date:date, heure:el('rTime').value,
-    couverts:el('rCov').value, nom:nom, contact:el('rContact').value.trim(), note:el('rNote').value.trim() })
+    couverts:el('rCov').value, nom:nom, contact:el('rContact').value.trim(),
+    note:(/^[a-z0-9]{6}$/i.test(el('rClub').value.trim()) ? 'Club Phoenix : '+el('rClub').value.trim().toUpperCase()+' ' : '')+el('rNote').value.trim() })
   .then(function(){
-    el('rNom').value=''; el('rContact').value=''; el('rNote').value=''; el('rTime').value='';
+    el('rNom').value=''; el('rContact').value=''; el('rNote').value=''; el('rClub').value=''; el('rTime').value='';
     btn.disabled=false;
     e.style.color='var(--ok)'; e.textContent = t('resa_saved');
     setTimeout(function(){ e.textContent=''; e.style.color=''; }, 2500);

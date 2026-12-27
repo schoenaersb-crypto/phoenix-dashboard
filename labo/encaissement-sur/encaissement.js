@@ -281,7 +281,7 @@
     tb.lignes = tb.lignes.filter(function(l){ return q[l.id] || q[l.sous] || q[l.lie]; });
     var part1 = {}; tb.lignes.forEach(function(l){ if(q[l.id]){ part1[l.id] = q[l.id] / l.qte; l.qte = q[l.id]; } });
     tb.lignes.forEach(function(l){ var f = part1[l.sous] || part1[l.lie]; if(f && !q[l.id]) l.qte = Math.max(1, Math.round(l.qte * f)); });
-    tb.paiements = n.neufs; tb.remise = 0; tb.remiseMotif = ''; tb.ts = tb.tsOuvert = tb.mod = now;
+    tb.paiements = n.neufs; tb.remise = 0; tb.remiseMotif = ''; delete tb.club; tb.ts = tb.tsOuvert = tb.mod = now;
     g.sauve(); g.fermerFeuille(); g.ADD = { mode:'tout', sel:{}, parts:0, base:0, partsPayees:0 }; g.renderAdd();
     g.PHXtoast(x('resteA') + ' : ' + eur(g.resteTable(tb.ref)));
   }
