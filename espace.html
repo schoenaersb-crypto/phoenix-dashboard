@@ -157,6 +157,7 @@ button.danger{color:var(--alerte);border-color:rgba(196,99,63,.35)}
   <div class="chargement">…</div>
 </main>
 
+<script src="club-points.js"></script>
 <script>
 (function(){
 'use strict';
@@ -178,6 +179,7 @@ function appel(charge){
    .then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} return j; });
 }
 
+var CLUB = null;   /* points, tickets et accord sur les habitudes ; absent avec un ancien moteur */
 var WALLET = false;   /* vrai seulement quand le serveur dit que Google Wallet est prêt */
 var MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août',
   'septembre','octobre','novembre','décembre'];
@@ -219,7 +221,8 @@ function vueEmail(pre){
     + '<div style="text-align:center;margin-top:6px">'
     + '<button class="vide" id="deja">J\'ai déjà un code</button></div>'
     + '<div class="cgu">Nous conservons votre prénom, votre email, votre téléphone et '
-    + 'le jour de votre anniversaire — rien d\'autre, jamais votre adresse. '
+    + 'le jour de votre anniversaire, le total de vos tickets, vos points et vos promotions. Jamais votre adresse. '
+    + 'Vos habitudes à table (table, boissons, plats) ne sont retenues que si vous l\'acceptez dans votre espace. '
     + 'Vous pouvez tout effacer d\'un bouton depuis votre espace.</div>'
     + '</div>');
 
@@ -394,12 +397,14 @@ function vueEspace(){
     + '<button class="plein" id="voirCarte" style="margin-top:0">Voir ma carte de membre</button>'
     + '</div>';
 
+  h += '<div id="pts"></div>';
+
   /* le code personnel */
   h += '<div class="carte perso">'
     + '<div class="etiq" style="justify-content:center">Votre code</div>'
     + '<div class="code">'+esc(f.codePerso||'—')+'</div>'
-    + '<p>À donner en fin de repas. C\'est lui qui compte votre passage '
-    + 'et qui tire la promotion de la prochaine fois.</p>'
+    + '<p>Montrez-le, ou le QR code de votre carte, avant de payer : '
+    + 'vos points et votre promotion sont pris en compte sur l\'addition.</p>'
     + (f.passages ? '<p style="margin-top:10px;color:var(--ink3)">'+f.passages
         + (f.passages>1?' passages':' passage')
         + (f.dernierPassage ? ' · dernier le '+esc(f.dernierPassage) : '')+'</p>' : '')
@@ -440,7 +445,7 @@ function vueEspace(){
     + '<label for="ft">Téléphone</label><input id="ft" type="tel" inputmode="tel" maxlength="25" value="'+esc(f.telephone||'')+'">'
     + '<div style="font-size:12px;color:var(--ink3);margin-top:13px;line-height:1.6">'
     + 'Votre email : '+esc(f.email||'')+'<br>'
-    + 'Nous ne conservons rien d\'autre. Pas d\'adresse, pas d\'année de naissance.</div>'
+    + 'Nous gardons aussi vos passages, le total de vos tickets, vos points et vos promotions. Pas d\'adresse, pas d\'année de naissance.</div>'
     + '<button class="plein" id="save">Enregistrer</button>'
     + '<div class="msg" id="msgF"></div>'
     + '<div style="display:flex;gap:9px;margin-top:16px;justify-content:center;flex-wrap:wrap">'
@@ -454,6 +459,8 @@ function vueEspace(){
   corps(h);
 
   if(el('voirCarte')) el('voirCarte').onclick = vueCarteMembre;
+  if(window.PhxPoints && CLUB) PhxPoints.monte(el('pts'), CLUB, function(c){ c.jeton = JETON; return appel(c); },
+    function(j){ CLUB = j.club; FICHE = j.fiche; vueEspace(); });
 
   el('save').onclick = function(){
     el('save').disabled = true;
@@ -470,7 +477,7 @@ function vueEspace(){
     JETON = null; FICHE = null; vueEmail('');
   };
   el('effacer').onclick = function(){
-    if(!confirm('Effacer votre compte ?\n\nVotre prénom, votre email et votre téléphone seront supprimés, et vos promotions perdues. C\'est sans retour.')) return;
+    if(!confirm('Effacer votre compte ?\n\nVotre prénom, votre email et votre téléphone seront supprimés, vos points et vos promotions perdus. C\'est sans retour.')) return;
     appel({ action:'client_supprime', jeton:JETON }).then(function(j){
       try{ localStorage.removeItem('phx_client'); }catch(e){}
       JETON = null; FICHE = null;
@@ -521,6 +528,7 @@ function charge(){
       return vueEmail('');
     }
     WALLET = j.wallet === true;
+    CLUB = j.club || null;
     FICHE = j.fiche; ANNONCES = j.annonces || []; RESEAUX = j.reseaux || [];
     if(!FICHE.prenom) return vueInscription(FICHE.email);
     vueEspace();
