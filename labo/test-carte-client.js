@@ -1,9 +1,9 @@
 // node labo/test-carte-client.js — calcul de la remise du Club, montants en centimes, données fictives.
 const a = require('assert'), c = require('../carte-client.js'); let n = 0; const ok = (x, y, m) => { a.deepStrictEqual(x, y, m); n++; };
 const l = [{ nom: 'Magret', cat: 'Plats', pu: 2900, qte: 2 }, { nom: 'Mojito', cat: 'Cocktails', pu: 990, qte: 1 }, { nom: 'LUNCH', cat: 'Lunch', pu: 1790, qte: 1 }, { nom: 'Café', cat: 'Cafés & thé', pu: 280, qte: 2 }, { nom: 'Thé', cat: 'Cafés & thé', pu: 350, qte: 1, offert: true }];
-const R = { parEuro: 1, palier: 100, valeur: 5, sauf: ['Cocktails'] }, promo = (regle, u = true) => ({ utilisable: u, regle });
+const R = { parEuro: 1, palier: 100, valeur: 5, boissons: ['Cocktails', 'Cafés & thé', 'Vins au verre'] }, promo = (regle, u = true) => ({ utilisable: u, regle });
 const q = (x, li = l) => { const r = c.choisit(Object.assign({ points: 0, regles: R }, x), li, 2); return [r.quoi, r.mt, r.pts]; };
-ok(q({ promo: promo({ t: 'pct', v: 10, sauf: ['Lunch'] }) }), ['promo', 636, 0], '-10 % hors lunch et hors alcool');
+ok(q({ promo: promo({ t: 'pct', v: 10, sauf: ['Lunch'] }) }), ['promo', 580, 0], '-10 % : nourriture seule, hors lunch');
 ok(q({ promo: promo({ t: 'art', cats: ['Cafés & thé'], max: 1 }) }), ['promo', 280, 0], 'un café');
 ok(q({ promo: promo({ t: 'art', cats: ['Desserts'], max: 1 }) }), ['', 0, 0], 'pas de dessert sur l’addition');
 ok(q({ promo: promo({ t: 'pct', v: 10 }, false) }), ['', 0, 0], 'promotion pas encore utilisable');
@@ -11,5 +11,11 @@ ok(q({ points: 99 }), ['', 0, 0]); ok(q({ points: 250 }), ['points', 1000, 200])
 ok(q({ points: 5000 }, [l[0]]), ['points', 5500, 1100], 'jamais plus que l’addition');
 ok(q({ points: 500, promo: promo({ t: 'pct', v: 10 }) }), ['points', 2500, 500], 'jamais les deux, le plus avantageux');
 ok(q({ points: 100, choix: 'non' }), ['', 0, 0]); ok(q({ points: 500 }, [l[1]]), ['', 0, 0], 'alcool seul');
-ok(c.gagne(8650, R), 86); ok(c.codeLu('https://x/#ABC234'), 'ABC234'); ok(c.codeLu('abc'), '');
+ok(q({ promo: promo({ t: 'art', mots: ['copa cava'], max: 2, parPers: 1, surBoisson: 1 }) }, l.concat({ nom: 'Copa cava Codina', cat: 'Vins au verre', pu: 650, qte: 3 })), ['promo', 1300, 0], 'cava offert');
+const v = (x) => Object.assign({ lignes: [l[0], l[1]], total: 6790, remise: 0 }, x);
+ok(c.nourriture(v(), null, R), 5800, 'le cocktail ne compte pas');
+ok(c.nourriture(v({ remise: 500, total: 6290 }), { mt: 500, quoi: 'points' }, R), 5300, 'payé avec des points : le reste seulement');
+ok(c.nourriture(v({ remise: 990, total: 5800 }), { mt: 990, quoi: 'promo', promo: promo({ t: 'art', surBoisson: 1 }) }, R), 5800, 'boisson offerte : la nourriture reste entière');
+ok(c.nourriture(v({ remise: 679, total: 6111 }), null, R), 5220, 'remise de l’équipe répartie');
+ok(c.nourriture({ lignes: [l[1]], total: 990 }, null, R), 0); ok(c.gagne(8650, R), 86); ok(c.codeLu('https://x/#ABC234'), 'ABC234'); ok(c.codeLu('abc'), '');
 console.log(n + ' calculs de remise du Club justes.');

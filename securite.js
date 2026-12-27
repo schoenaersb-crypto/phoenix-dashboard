@@ -6,7 +6,7 @@
   if (!window.fetch || window.PHX_SECU) return;
   window.PHX_SECU = 1;
   var MOTEUR = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(\?|$)/;
-  var CAISSE = { caisse_vente: 1, caisse_z: 1, pointage: 1, carte_lire: 1, carte_vente: 1, carte_annule: 1 };
+  var CAISSE = { caisse_vente: 1, caisse_z: 1, pointage: 1, carte_lire: 1, carte_vente: 1, carte_annule: 1, carte_resas: 1 };
   function lit(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
   function ecrit(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function cle() {
