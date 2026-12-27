@@ -167,6 +167,22 @@ var WALLET = false;   /* vrai seulement quand le serveur dit que Google Wallet e
 var MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août',
   'septembre','octobre','novembre','décembre'];
 
+/* Sur un téléphone, aller lire le code dans ses mails recharge souvent la page :
+   on garde l'adresse dix minutes, la durée de vie du code, pour revenir au bon écran. */
+var ATTENTE = 'phx_attente', DUREE_CODE = 10 * 60 * 1000;
+function gardeAttente(email){ try{ localStorage.setItem(ATTENTE, JSON.stringify({ email:email, t:Date.now() })); }catch(e){} }
+function oublieAttente(){ try{ localStorage.removeItem(ATTENTE); }catch(e){} }
+function emailEnAttente(){
+  try{
+    var a = JSON.parse(localStorage.getItem(ATTENTE) || 'null');
+    var age = a ? Date.now() - a.t : -1;
+    if(a && a.email && age >= 0 && age < DUREE_CODE) return String(a.email);
+  }catch(e){}
+  oublieAttente();
+  return '';
+}
+function emailValide(e){ return /^[^@\s]+@[^@\s.]+\.[^@\s]{2,}$/.test(e); }
+
 /* ─── 1. l'email ────────────────────────────────────────────────── */
 function vueEmail(pre){
   el('sous').textContent = SRC_GOLF ? 'Las Colinas Friends Golfsociety' : 'Votre espace';
@@ -185,6 +201,8 @@ function vueEmail(pre){
     + '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="vous@exemple.com" value="'+esc(pre||'')+'">'
     + '<button class="plein" id="go">Recevoir mon code</button>'
     + '<div class="msg" id="msg"></div>'
+    + '<div style="text-align:center;margin-top:6px">'
+    + '<button class="vide" id="deja">J\'ai déjà un code</button></div>'
     + '<div class="cgu">Nous conservons votre prénom, votre email, votre téléphone et '
     + 'le jour de votre anniversaire — rien d\'autre, jamais votre adresse. '
     + 'Vous pouvez tout effacer d\'un bouton depuis votre espace.</div>'
@@ -192,24 +210,31 @@ function vueEmail(pre){
 
   el('go').onclick = function(){
     var e = el('em').value.trim();
-    if(!/^[^@\s]+@[^@\s.]+\.[^@\s]{2,}$/.test(e)){
+    if(!emailValide(e)){
       el('msg').className='msg err'; el('msg').textContent='Cette adresse ne semble pas valide.'; return;
     }
     el('go').disabled = true; el('msg').className='msg'; el('msg').textContent='Envoi…';
     appel({ action:'client_code', email:e }).then(function(j){
       el('go').disabled = false;
-      if(j && j.ok) return vueCode(e);
-      el('msg').className='msg err';
-      el('msg').textContent = (j && j.error === 'trop tot')
-        ? 'Un code vient de partir. Regardez vos mails, ou réessayez dans une minute.'
-        : 'Envoi impossible pour le moment. Réessayez dans un instant.';
-    });
+      if(j && j.ok){ gardeAttente(e); return vueCode(e); }
+      if(j && j.error === 'trop tot'){ gardeAttente(e); return vueCode(e, 'Un code vient déjà de partir. Regardez vos mails.'); }
+      rate();
+    }).catch(rate);
+    function rate(){
+      el('go').disabled = false; el('msg').className='msg err';
+      el('msg').textContent = 'Envoi impossible pour le moment. Réessayez dans un instant.';
+    }
+  };
+  el('deja').onclick = function(){
+    var e = el('em').value.trim();
+    if(emailValide(e)) return vueCode(e);
+    el('msg').className='msg err'; el('msg').textContent='Mettez d\'abord l\'adresse qui a reçu le code.'; el('em').focus();
   };
   el('em').addEventListener('keydown', function(ev){ if(ev.key==='Enter') el('go').click(); });
 }
 
 /* ─── 2. le code ────────────────────────────────────────────────── */
-function vueCode(email){
+function vueCode(email, info){
   corps('<div class="carte">'
     + '<div class="etiq">Votre code</div>'
     + '<p style="font-size:14px;line-height:1.6;color:var(--ink2);margin:0">'
@@ -217,13 +242,13 @@ function vueCode(email){
     + '<label for="cd">Les six chiffres</label>'
     + '<input id="cd" class="mono" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'
     + '<button class="plein" id="go">Entrer</button>'
-    + '<div class="msg" id="msg"></div>'
+    + '<div class="msg" id="msg">'+esc(info||'')+'</div>'
     + '<div style="text-align:center;margin-top:14px">'
-    + '<button class="vide" id="retour">Changer d\'adresse</button></div>'
+    + '<button class="vide" id="retour">Changer d\'adresse ou redemander un code</button></div>'
     + '</div>');
 
   el('cd').focus();
-  el('retour').onclick = function(){ vueEmail(email); };
+  el('retour').onclick = function(){ oublieAttente(); vueEmail(email); };
   el('cd').addEventListener('input', function(){
     el('cd').value = el('cd').value.replace(/\D/g,'').slice(0,6);
     if(el('cd').value.length === 6) el('go').click();
@@ -237,6 +262,7 @@ function vueCode(email){
     appel({ action:'client_verifie', email:email, code:c }).then(function(j){
       el('go').disabled = false;
       if(j && j.ok){
+        oublieAttente();
         JETON = j.jeton;
         try{ localStorage.setItem('phx_client', JETON); }catch(e){}
         FICHE = j.fiche;
@@ -248,6 +274,9 @@ function vueCode(email){
         ? 'Ce code a expiré. Demandez-en un nouveau.'
         : 'Code incorrect.' + (j && j.restant ? ' Encore ' + j.restant + ' essai(s).' : '');
       el('cd').value = ''; el('cd').focus();
+    }).catch(function(){
+      el('go').disabled = false; el('msg').className='msg err';
+      el('msg').textContent = 'Pas de réseau. Réessayez dans un instant.';
     });
   };
 }
@@ -481,7 +510,9 @@ function charge(){
   });
 }
 
-if(JETON) charge(); else vueEmail('');
+if(JETON) charge();
+else if(emailEnAttente()) vueCode(emailEnAttente());
+else vueEmail('');
 })();
 </script>
 </body>
