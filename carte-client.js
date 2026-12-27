@@ -6,7 +6,7 @@
 (function(g){
   'use strict';
   var ESPACE = 'https://schoenaersb-crypto.github.io/phoenix-dashboard/espace.html#t=';
-  var TICKET_QR = g.PHX_TICKET_QR !== undefined ? g.PHX_TICKET_QR : false;   /* true dès que la page du Club accepte les tickets : imprimer « ajoutez ce ticket à votre Club » quand aucune carte n'a été scannée */
+  var TICKET_QR = true;   /* imprimer « ajoutez ce ticket à votre Club » quand aucune carte n'a été scannée */
 
   /* ── calculs purs, montants en centimes ── */
   function net(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''); }
