@@ -330,7 +330,7 @@
     var L = oK.apply(this, arguments), p = [];
     try {
       if(v.club) p = [g.centre('Club Phoenix: +'+(v.club.gagne||0)+' puntos'), ''];
-      else if(TICKET_QR && v.clubCode) p = [g.centre('Club Phoenix: sume '+gagne(v.nourriture, { parEuro:1 })+' puntos')].concat(
+      else if(TICKET_QR && v.clubCode) p = [g.centre('Club Phoenix: sume '+gagne(v.nourriture, { parEuro:1 })+' puntos (24 h)')].concat(
         g.RELAIS_QR ? ['[[QR:'+ESPACE+v.clubCode+']]'] : [g.centre('Codigo: '+v.clubCode)], ['']);
       var i = L.map(function(l){ return /^\[\[QR:/.test(l); }).indexOf(true);
       if(p.length) L.splice.apply(L, [i > 0 ? i-1 : L.length, 0].concat(p));
