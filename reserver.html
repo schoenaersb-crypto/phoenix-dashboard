@@ -126,6 +126,17 @@
     <label data-t="l_note">Une demande particulière ? (facultatif)</label>
     <textarea id="note" placeholder=""></textarea>
 
+    <!-- Membre du Club : rempli tout seul si le client est connecté à son espace -->
+    <label class="consent" for="membre">
+      <input type="checkbox" id="membre">
+      <span data-t="l_membre">Je suis membre du Club Phoenix</span>
+    </label>
+    <div id="membreDetail" class="hidden">
+      <label for="codeClub" data-t="l_code">Votre code Club (6 caractères)</label>
+      <input type="text" id="codeClub" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase;letter-spacing:.12em">
+      <a id="codeOublie" href="espace.html" data-t="oubli" style="display:inline-block;padding:10px 0;font-size:13px;color:var(--dore)">Retrouver mon code</a>
+    </div>
+
     <label class="consent" for="accord">
       <input type="checkbox" id="accord">
       <span data-t="l_accord">J'accepte de recevoir par email ou téléphone les offres et invitations de la Brasserie Phoenix.</span>
@@ -157,6 +168,8 @@ var T = {
   fr:{kicker:"Torrevieja · Cuisine bistronomique",sub:"Réservez votre table en quelques secondes",
     l_date:"Date",l_service:"Service",midi:"Déjeuner",soir:"Dîner",l_cov:"Nombre de personnes",
     l_nom:"Nom",l_contact:"Téléphone ou email",l_note:"Une demande particulière ? (facultatif)",
+    l_membre:"Je suis membre du Club Phoenix",l_code:"Votre code Club (6 caractères)",oubli:"Retrouver mon code",
+    koCode:"Le code Club a six caractères. Vérifiez-le, ou laissez la case vide.",codeInconnu:"Le code Club n'a pas été reconnu. Votre demande est bien partie.",
     l_accord:"J'accepte de recevoir par email ou téléphone les offres et invitations de la Brasserie Phoenix.",
     send:"Réserver ma table",foot:"Un email de confirmation vous sera envoyé si vous l'indiquez.",
     okT:"Merci !",koNom:"Merci d'indiquer votre nom.",koDate:"Choisissez une date.",envoi:"Envoi…",err:"Oups, réessayez dans un instant.",
@@ -164,6 +177,8 @@ var T = {
   es:{kicker:"Torrevieja · Cocina bistronómica",sub:"Reserve su mesa en segundos",
     l_date:"Fecha",l_service:"Servicio",midi:"Comida",soir:"Cena",l_cov:"Número de personas",
     l_nom:"Nombre",l_contact:"Teléfono o email",l_note:"¿Alguna petición especial? (opcional)",
+    l_membre:"Soy socio del Club Phoenix",l_code:"Su código del Club (6 caracteres)",oubli:"Ver mi código",
+    koCode:"El código del Club tiene seis caracteres. Compruébelo o deje la casilla vacía.",codeInconnu:"No hemos reconocido el código del Club. Su solicitud se ha enviado correctamente.",
     l_accord:"Acepto recibir por email o teléfono las ofertas e invitaciones de Brasserie Phoenix.",
     send:"Reservar mi mesa",foot:"Le enviaremos un email de confirmación si lo indica.",
     okT:"¡Gracias!",koNom:"Indique su nombre, por favor.",koDate:"Elija una fecha.",envoi:"Enviando…",err:"Ups, inténtelo de nuevo.",
@@ -171,6 +186,8 @@ var T = {
   en:{kicker:"Torrevieja · Bistronomic cuisine",sub:"Book your table in seconds",
     l_date:"Date",l_service:"Service",midi:"Lunch",soir:"Dinner",l_cov:"Number of guests",
     l_nom:"Name",l_contact:"Phone or email",l_note:"Any special request? (optional)",
+    l_membre:"I am a Club Phoenix member",l_code:"Your Club code (6 characters)",oubli:"Find my code",
+    koCode:"The Club code has six characters. Check it, or leave the box empty.",codeInconnu:"We did not recognise the Club code. Your request has been sent.",
     l_accord:"I agree to receive offers and invitations from Brasserie Phoenix by email or phone.",
     send:"Book my table",foot:"A confirmation email will be sent if you provide one.",
     okT:"Thank you!",koNom:"Please enter your name.",koDate:"Please choose a date.",envoi:"Sending…",err:"Oops, please try again.",
@@ -184,6 +201,7 @@ function applyLang(){
   var t=T[lang];
   document.querySelectorAll('[data-t]').forEach(function(el){ if(t[el.dataset.t]) el.textContent=t[el.dataset.t]; });
   document.documentElement.lang=lang;
+  $('codeOublie').href='espace.html?lang='+lang;
   fillSlots();
 }
 function fillSlots(){
@@ -219,6 +237,23 @@ function envoyerConsentement(contact, nom, accord){
    Le message est recalculé au moment de l'appui et contrôlé comme dans
    labo/resa-whatsapp (mercredi, date ou heure passée : pas de WhatsApp).
    Le client appuie encore lui-même sur « Envoyer » dans WhatsApp. */
+/* Membre du Club : espace.html garde { prenom, code } et la session sur ce téléphone. */
+var CODE_CLUB=/^[A-HJ-NP-Z2-9]{6}$/, MEMBRE=null, JETON='';
+(function(){
+  try{ MEMBRE=JSON.parse(localStorage.getItem('phx_membre')||'null'); JETON=localStorage.getItem('phx_client')||''; }catch(e){}
+  if(MEMBRE && CODE_CLUB.test(MEMBRE.code)){
+    $('membre').checked=true; $('codeClub').value=MEMBRE.code;
+    if(!$('nom').value) $('nom').value=String(MEMBRE.prenom||'').slice(0,40);
+  } else MEMBRE=null;
+  $('membre').onchange=function(){ $('membreDetail').classList.toggle('hidden', !$('membre').checked); };
+  $('membre').onchange();
+})();
+/* '' : pas membre ou code non donné ; null : code mal écrit */
+function codeClub(){
+  if(!$('membre').checked) return '';
+  var c=$('codeClub').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  return !c || CODE_CLUB.test(c) ? c : null;
+}
 function demandeWA(){
   return { date:$('date').value, service:service, heure:$('heure').value, personnes:couverts,
     nom:$('nom').value, note:$('note').value };
@@ -227,7 +262,8 @@ function waValide(){
   if(!window.ResaWA) return '';
   var d=demandeWA(), m=ResaWA.maintenantMadrid();
   if(ResaWA.verifier(d, m.jour, m.heure)) return '';
-  return ResaWA.lien(lang, d);
+  var c=codeClub();
+  return ResaWA.lien(lang, d) + ($('membre').checked ? encodeURIComponent('\nClub Phoenix : '+(c||'oui')) : '');
 }
 function montrerWA(){
   var lien=waValide(); if(!lien) return false;
@@ -245,9 +281,12 @@ $('send').onclick=function(){
   var date=$('date').value, nom=$('nom').value.trim();
   if(!date){ msg.textContent=t.koDate; return; }
   if(!nom){ msg.textContent=t.koNom; return; }
+  var code=codeClub();
+  if(code===null){ msg.textContent=t.koCode; return; }
   var contact=$('contact').value.trim(), accord=$('accord').checked;
   var payload={ action:'reserver_public', date:date, heure:$('heure').value, couverts:couverts,
     nom:nom, contact:contact, note:$('note').value.trim(), langue:lang };
+  if(code){ if(MEMBRE && JETON && code===MEMBRE.code) payload.jeton=JETON; else payload.membre=code; }
   $('send').disabled=true; msg.textContent=t.envoi;
   fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
     .then(function(r){return r.json()})
@@ -255,7 +294,7 @@ $('send').onclick=function(){
       if(res && res.ok){
         $('form').classList.add('hidden');
         $('doneTitle').textContent=t.okT;
-        $('doneText').textContent=res.message||'';
+        $('doneText').textContent=(res.message||'')+(code && res.membre===false ? ' '+t.codeInconnu : '');
         $('done').classList.remove('hidden');
         window.scrollTo(0,0);
         envoyerConsentement(contact, nom, accord);
