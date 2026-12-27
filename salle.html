@@ -87,6 +87,18 @@ try {
   if(b && b.code) STAFF = b;
 }catch(e){}
 
+/* Le QR de la carte du client ouvre salle.html#c=CODE. Le code reste après le # :
+   il ne part pas chez l'hébergeur. On le retire de l'adresse dès qu'il est lu. */
+var SCANNE = '';
+function litScan(){
+  var m = /^#c=([A-Za-z0-9-]{4,10})$/.exec(location.hash);
+  if(!m) return false;
+  SCANNE = m[1].toUpperCase();
+  try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){}
+  return true;
+}
+litScan();
+
 function el(i){ return document.getElementById(i); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
   return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
@@ -111,7 +123,10 @@ function vueEquipe(err){
     + '<input id="cd" type="password" inputmode="numeric" autocomplete="off">'
     + '<button class="plein" id="go">Entrer</button>'
     + '<div class="msg err" id="msg">'+esc(err||'')+'</div>'
-    + '</div>');
+    + '</div>'
+    + (SCANNE ? '<div style="text-align:center;font-size:13px;color:var(--ink2);line-height:1.6">'
+      + 'Cette page est réservée à l\'équipe.<br>Vous êtes client ? '
+      + '<a href="espace.html" style="color:var(--dore)">Ouvrir mon espace</a></div>' : ''));
   el('go').onclick = function(){
     var p = el('pn').value.trim(), c = el('cd').value.trim();
     if(!c){ el('msg').textContent = 'Il faut ton code.'; return; }
@@ -153,17 +168,19 @@ function vueSaisie(info){
   el('cd').addEventListener('keydown', function(ev){ if(ev.key==='Enter') el('go').click(); });
   el('go').onclick = function(){
     var c = el('cd').value.trim().toUpperCase();
+    SCANNE = '';
     if(c.length < 4){ el('msg').className='msg err'; el('msg').textContent='Code trop court.'; return; }
     el('go').disabled = true; el('msg').className='msg'; el('msg').textContent='…';
     appel({ action:'salle_cherche', code:c }).then(function(j){
       el('go').disabled = false;
       if(!j){ el('msg').className='msg err'; el('msg').textContent='Pas de réseau.'; return; }
-      if(j.error === 'code invalide') return vueEquipe('Ton code n\'est plus bon.');
+      if(j.error === 'code invalide'){ SCANNE = c; return vueEquipe('Ton code n\'est plus bon.'); }
       if(!j.ok){ el('msg').className='msg err';
         el('msg').textContent = 'Aucun client avec ce code.'; return; }
       vueClient(c, j);
     });
   };
+  if(SCANNE){ el('cd').value = SCANNE; el('go').click(); }
 }
 
 /* ─── ce qu'on voit avant de valider ───────────────────────────── */
@@ -275,6 +292,9 @@ function vueFini(r){
   el('suivant').onclick = function(){ vueSaisie(); };
 }
 
+window.addEventListener('hashchange', function(){
+  if(litScan()) { if(STAFF.code) vueSaisie(); else vueEquipe(); }
+});
 if(STAFF.code) vueSaisie(); else vueEquipe();
 })();
 </script>
