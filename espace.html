@@ -453,6 +453,10 @@ function emailEnAttente(){
   oublieAttente();
   return '';
 }
+/* Le formulaire de réservation du site (même adresse, donc même mémoire du
+   navigateur) lit ce prénom et ce code pour reconnaître le membre. */
+function retientMembre(){ if(FICHE && FICHE.codePerso) garde('phx_membre', JSON.stringify({ prenom:FICHE.prenom||'', code:FICHE.codePerso })); }
+function oublieMembre(){ try{ localStorage.removeItem('phx_client'); localStorage.removeItem('phx_membre'); }catch(e){} }
 function emailValide(e){ return /^[^@\s]+@[^@\s.]+\.[^@\s]{2,}$/.test(e); }
 
 /* ─── 1. l'email ────────────────────────────────────────────────── */
@@ -643,6 +647,7 @@ function vueTuto(n){
 /* ─── 5. l'espace ──────────────────────────────────────────────── */
 function vueEspace(){
   var f = FICHE || {};
+  retientMembre();
   ecran(vueEspace);
   el('sous').textContent = f.prenom ? t('bonjour',{n:f.prenom}) : t('espace');
   var h = '';
@@ -754,7 +759,7 @@ function vueEspace(){
      }).catch(function(){ dit(false); });
   };
   el('sortir').onclick = function(){
-    try{ localStorage.removeItem('phx_client'); }catch(e){}
+    oublieMembre();
     JETON = null; FICHE = null; vueEmail(''); window.scrollTo(0, 0);
   };
   el('effacer').onclick = function(){
@@ -762,7 +767,7 @@ function vueEspace(){
     var rate = function(){ if(el('msgF')){ el('msgF').className='msg err'; el('msgF').textContent=t('souci'); } };
     appel({ action:'client_supprime', jeton:JETON }).then(function(j){
       if(!j || !j.ok) return rate();
-      try{ localStorage.removeItem('phx_client'); }catch(e){}
+      oublieMembre();
       JETON = null; FICHE = null;
       vueEfface();
     }).catch(rate);
@@ -816,7 +821,7 @@ function charge(){
   corps('<div class="chargement">…</div>');
   appel({ action:'client_fiche', jeton:JETON }).then(function(j){
     if(!j || !j.ok){
-      try{ localStorage.removeItem('phx_client'); }catch(e){}
+      oublieMembre();
       JETON = null;
       return vueEmail('');
     }
