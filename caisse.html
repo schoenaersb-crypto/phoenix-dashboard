@@ -1163,7 +1163,7 @@ function videFile(){
             if(it.refus === 'session expiree' && Date.now() - (videFile.dit||0) > 600000){ videFile.dit = Date.now(); PHXtoast(t('reconnecte'), 6000); }
             FILE.shift(); FILE_REFUS++;
             /* Une vente n'est jamais abandonnée ; un pointage refusé 10 fois, si. */
-            if(it.p.action === 'caisse_vente' || it.essais < 10) FILE.push(it); }
+            if(it.p.action === 'caisse_vente' || (it.p.action === 'carte_vente' && it.refus === 'session expiree') || it.essais < 10) FILE.push(it); }
      fileSauve(); enVidage=false; majHors();
      /* Tant qu'il reste des envois pas encore essayés dans ce tour, on enchaîne ;
         quand tout ce qui reste a été refusé, on attend (3 s, 6 s… jusqu'à 1 min). */
@@ -1172,7 +1172,7 @@ function videFile(){
                       setTimeout(videFile, Math.min(60000, 3000*it.essais)); });
 }
 function majHors(){
-  el('hors').classList.toggle('on', !navigator.onLine || FILE.length>2);
+  el('hors').classList.toggle('on', !navigator.onLine || FILE.filter(function(q){ return !/^carte_/.test(q.p.action); }).length>2);
 }
 window.addEventListener('online', function(){ majHors(); videFile(); });
 window.addEventListener('offline', majHors);
@@ -4561,7 +4561,7 @@ syncDemarre();
     tb.lignes = tb.lignes.filter(function(l){ return q[l.id] || q[l.sous] || q[l.lie]; });
     var part1 = {}; tb.lignes.forEach(function(l){ if(q[l.id]){ part1[l.id] = q[l.id] / l.qte; l.qte = q[l.id]; } });
     tb.lignes.forEach(function(l){ var f = part1[l.sous] || part1[l.lie]; if(f && !q[l.id]) l.qte = Math.max(1, Math.round(l.qte * f)); });
-    tb.paiements = n.neufs; tb.remise = 0; tb.remiseMotif = ''; tb.ts = tb.tsOuvert = tb.mod = now;
+    tb.paiements = n.neufs; tb.remise = 0; tb.remiseMotif = ''; delete tb.club; tb.ts = tb.tsOuvert = tb.mod = now;
     g.sauve(); g.fermerFeuille(); g.ADD = { mode:'tout', sel:{}, parts:0, base:0, partsPayees:0 }; g.renderAdd();
     g.PHXtoast(x('resteA') + ' : ' + eur(g.resteTable(tb.ref)));
   }
@@ -4791,4 +4791,6 @@ syncDemarre();
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <!-- ══ fin labo/arrondi-paiement/arrondi.js ══ -->
+<!-- Carte du Club : scan, fiche client, remise. Fichier à part : s'il manque, la caisse marche comme avant. -->
+<script src="carte-client.js"></script>
 </body></html>
