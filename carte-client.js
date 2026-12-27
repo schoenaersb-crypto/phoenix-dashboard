@@ -337,4 +337,5 @@
     } catch(e){}
     return L;
   };
+  if(auPlan()) g.renderPlan();   /* page rechargée : le plan est déjà dessiné, sans notre bouton */
 })(typeof window !== 'undefined' ? window : globalThis);
