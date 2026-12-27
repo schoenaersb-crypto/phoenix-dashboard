@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<title>Brasserie Phoenix — votre espace</title>
+<title>Brasserie Phoenix · votre espace</title>
 <style>
 :root{
   --navy:#16364A; --nuit:#0B1E2C; --carte:rgba(27,63,85,.5);
@@ -143,11 +143,49 @@ button.danger{color:var(--alerte);border-color:rgba(196,99,63,.35)}
 .pied a{color:var(--cuivre);text-decoration:none}
 .chargement{text-align:center;color:var(--ink3);padding:34px 0;font-size:14px}
 .vide-txt{color:var(--ink3);font-size:13.5px;line-height:1.6;text-align:center;padding:8px 0}
+#langues{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+#langues button{min-width:44px;min-height:36px;background:none;border:1px solid var(--fil2);border-radius:9px;
+  color:var(--ink2);font-family:var(--sans);font-size:13px;cursor:pointer}
+#langues button[aria-pressed="true"]{border-color:var(--dore);color:var(--dore)}
+body.vue-carte #langues{display:none}
+.para{font-size:14px;line-height:1.6;color:var(--ink2);margin:0 0 4px;overflow-wrap:anywhere}
+label span{color:var(--ink3)}
+label.coche span{color:inherit}
+select{width:100%;background:rgba(27,63,85,.6);border:1px solid var(--fil2);border-radius:12px;padding:13px;
+  color:var(--ink);font-family:var(--sans);font-size:16px}
+.resume{margin:0;padding:0;list-style:none;counter-reset:r}
+.resume li{counter-increment:r;position:relative;padding:4px 0 12px 40px;font-size:15px;line-height:1.5}
+.resume li::before{content:counter(r);position:absolute;left:0;top:1px;font-family:var(--serif);font-size:25px;
+  line-height:1.1;color:var(--dore)}
+
+/* le mode d'emploi, un geste par écran */
+.tuto{text-align:center}
+body.vue-tuto header .phenix,body.vue-tuto header h1{display:none}
+body.vue-tuto #langues{margin-bottom:10px}
+@media(max-height:700px){body.vue-tuto header{padding-top:calc(12px + env(safe-area-inset-top))}
+  .tuto .tu-dessin{height:152px;margin-bottom:10px}.tuto h2{font-size:26px}.tuto p{font-size:15px}
+  body.vue-tuto button.lien{margin-top:0}}
+.tu-dessin{height:176px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.tu-carte{position:relative;overflow:hidden;width:240px;height:152px;border-radius:15px;background:var(--navy);
+  box-shadow:0 12px 26px rgba(0,0,0,.35);text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:flex-end}
+.tu-carte img{position:absolute;right:12px;top:12px;height:92px}
+.tu-carte b{font-family:var(--serif);font-size:25px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tu-carte i{font-style:normal;font-size:19px;font-weight:500;letter-spacing:.13em;color:#8CCBEE;margin-top:5px}
+.tu-code{font-size:36px;font-weight:500;letter-spacing:.13em;color:#8CCBEE;background:var(--navy);border-radius:15px;padding:24px 22px 24px 27px}
+.tu-lot{min-width:220px;padding:22px 20px;border:1px solid var(--fil);border-radius:15px;font-family:var(--serif);font-size:25px;
+  background:linear-gradient(150deg,rgba(212,168,67,.16),rgba(185,141,85,.06))}
+.tu-lot small,.tu-lot span{display:block;font-family:var(--sans);font-size:13px;color:var(--ink2);margin-bottom:6px}
+.tu-lot b{display:block;font-size:34px;font-weight:600;color:var(--dore);margin-bottom:6px}
+.tu-pas{font-size:13px;color:var(--ink2)}
+.tuto h2{font-family:var(--serif);font-weight:600;font-size:29px;line-height:1.15;margin:6px 0 10px;outline:0}
+.tuto p{font-size:16px;line-height:1.55;color:var(--ink2);margin:0 auto;max-width:420px}
+.tuto .tu-revenir{font-size:14px;color:var(--dore);margin-top:12px}
 </style>
 </head>
 <body>
 
 <header>
+  <div id="langues" role="group"></div>
   <div class="phenix" aria-hidden="true"></div>
   <h1>Brasserie <span>Phoenix</span></h1>
   <div class="sous" id="sous">Votre espace</div>
@@ -157,14 +195,234 @@ button.danger{color:var(--alerte);border-color:rgba(196,99,63,.35)}
   <div class="chargement">…</div>
 </main>
 
+<script src="club-points.js"></script>
 <script>
 (function(){
 'use strict';
 var API = 'https://script.google.com/macros/s/AKfycbzj_vCUmay7cwYemkT5zpNAvPQgddWnF8txKwtlECMG7M1m47JTMc5SEg7k9VxBBnajGw/exec';
+var SITE = 'https://schoenaersb-crypto.github.io/brasserie-phoenix-site/';
 var SRC_GOLF = /(^|[?&])src=golf(&|$)/.test(location.search);
 var ORIGINE_GOLF = 'Las Colinas Friends Golfsociety';
 var JETON = null, FICHE = null, ANNONCES = [], RESEAUX = [];
 try { JETON = localStorage.getItem('phx_client') || null; } catch(e){}
+
+/* ─── les langues ──────────────────────────────────────────────────
+   Le choix vient du lien du site (?lang=es), sinon du dernier choix
+   (même clé que le site public), sinon du téléphone.
+   Les textes de T sont insérés tels quels dans la page : ne jamais y
+   mettre une donnée du client sans esc(). */
+var LANGUES = ['fr','nl','es','en'];
+var T = {
+fr:{
+  espace:'Votre espace', club:'Votre carte du Club Phoenix', bienvenue:'Bienvenue', bonjour:'Bonjour {n}', bonjour0:'Bonjour', aurevoir:'Au revoir',
+  titre:'Brasserie Phoenix · votre espace', choixLangue:'Choix de la langue',
+  golf:'Le Club Phoenix accueille les membres de {g}. Entrez votre email pour activer votre carte.',
+  entrer:'Entrer', emailIntro:'Entrez votre adresse : vous recevez un code à six chiffres. Pas de mot de passe à retenir.',
+  email:'Votre email', emailEx:'vous@exemple.com', recevoir:'Recevoir mon code', deja:'J\'ai déjà un code',
+  donnees:'Nous conservons votre prénom, votre email, votre téléphone, le jour et le mois de votre anniversaire, vos visites et leur montant, vos points et vos promotions. Jamais votre adresse. Vos habitudes (table, boissons, plats) ne sont retenues que si vous l\'acceptez. Vous pouvez effacer votre compte depuis votre espace.',
+  emailFaux:'Cette adresse ne semble pas valide.', envoi:'Envoi…', dejaParti:'Un code vient déjà de partir. Regardez vos mails.',
+  envoiRate:'Envoi impossible pour le moment. Réessayez dans un instant.', dabordEmail:'Mettez d\'abord l\'adresse qui a reçu le code.',
+  codeTitre:'Votre code', codeEnvoye:'Envoyé à {e}. Il est valable dix minutes.', codeAide:'',
+  six:'Les six chiffres', changer:'Changer d\'adresse ou redemander un code',
+  codeExpire:'Ce code a expiré. Demandez-en un nouveau.', codeFaux:'Code incorrect.', reste:'Essais restants : {n}.', reseau:'Pas de réseau. Réessayez dans un instant.',
+  connaissance:'Faisons connaissance', prenom:'Votre prénom', tel:'Votre téléphone', facultatif:'(facultatif)',
+  anniv:'Votre anniversaire', annivAide:'(facultatif : le jour et le mois, pas l\'année)', jour:'jour', mois:'mois',
+  connu:'Comment nous avez-vous connus ?', src:['Recommandation d\'un ami','Réseaux sociaux','En passant devant le restaurant','Autre'],
+  accord:'J\'accepte de recevoir les annonces et les promotions de la Brasserie Phoenix par email. (facultatif)',
+  parti:'C\'est parti', prenomManque:'Votre prénom, simplement.', souci:'Un souci. Réessayez.',
+  promo:'Votre promotion', promoMontrer:'Montrez ce code à votre serveur avant de demander l\'addition.', jusqua:'valable jusqu\'au {d}', jours:'jours restants : {n}',
+  bientot:'Bientôt à vous', dans:'Utilisable dans {n} heures', dans1:'Utilisable dans moins d\'une heure',
+  attente:'Elle s\'ouvre 24 heures après votre visite. Vous avez ensuite jusqu\'à la date indiquée pour en profiter.',
+  rien:'Rien en ce moment.<br>Une nouvelle promotion vous attend à votre prochaine visite.', premiere:'Votre première promotion sera tirée<br>lors de votre premier passage.',
+  carte:'Votre carte', voirCarte:'Voir ma carte de membre', carteAide:'Montrez votre carte ou donnez ce code en fin de repas. Votre visite est comptée et une promotion est tirée pour la prochaine fois.',
+  visites:'Visites : {n}', derniere:'dernière le {d}', comment:'Comment ça marche ?',
+  reseaux:'Sur nos réseaux', voirPub:'voir la publication', nouvelles:'Les nouvelles', rienNeuf:'Rien de neuf pour l\'instant.<br>Revenez : c\'est ici que les nouvelles arrivent en premier.', exclusif:'exclusif',
+  infos:'Vos informations', prenomC:'Prénom', telC:'Téléphone', votreEmail:'Votre email : {e}',
+  garde:'Nous conservons aussi le jour et le mois de votre anniversaire, vos visites et leur montant, vos points et vos promotions. Pas d\'adresse, pas d\'année de naissance.',
+  enregistrer:'Enregistrer', enregistre:'C\'est enregistré.', sortir:'Me déconnecter', effacer:'Effacer mon compte',
+  effacerQ:'Effacer votre compte ?\n\nVotre prénom, votre email et votre téléphone seront supprimés, et vos points et vos promotions seront perdus. C\'est sans retour.',
+  efface:'Votre compte est effacé.<br><br>Merci d\'être passé, et au plaisir.',
+  site:'Voir le site', reserver:'Réserver une table',
+  membre:'Membre', wallet:'Ajouter à Google Wallet', walletInfo:'Votre prénom et votre code sont transmis à Google pour créer la carte.', walletRate:'Impossible pour le moment. Réessayez dans un instant.', retour:'Retour à mon espace',
+  resume:['Inscrivez-vous avec votre email. C\'est gratuit.','Montrez votre carte en fin de repas.','Une promotion est tirée pour votre prochaine visite.'],
+  etape:'Étape {n} sur {m}', suivant:'Suivant', passer:'Passer', compris:'J\'ai compris', exemple:'Exemple', exPromo:'Un dessert offert',
+  delai:'24 heures', delaiTxt:'après votre visite, elle est à vous',
+  tuto:[['Votre carte est ici','Touchez « Voir ma carte de membre » : votre prénom et votre code s\'affichent en grand.'],
+        ['Montrez-la en fin de repas','Avant de payer, montrez votre carte ou donnez votre code à votre serveur. Votre visite est enregistrée.'],
+        ['Une promotion est tirée','Un café, un dessert, une coupe de cava… Elle apparaît ici, dans votre espace.'],
+        ['Revenez en profiter','Elle est valable jusqu\'à 30 jours après votre visite. Montrez son code avant de demander l\'addition.']],
+  points:'points', tutoPts:'Gagnez aussi des points', tutoPtsTxt:'{u} de nourriture = {e} point. {p} points = {v} de remise sur la nourriture. Les boissons ne comptent pas.',
+  revenir:'Pour revenir ici : le bouton « Mon Club » sur notre site.'
+},
+es:{
+  espace:'Su espacio', club:'Su tarjeta del Club Phoenix', bienvenue:'Bienvenida', bonjour:'Hola, {n}', bonjour0:'Hola', aurevoir:'Hasta pronto',
+  titre:'Brasserie Phoenix · su espacio', choixLangue:'Elegir idioma',
+  golf:'El Club Phoenix da la bienvenida a los miembros de {g}. Introduzca su correo para activar su tarjeta.',
+  entrer:'Entrar', emailIntro:'Introduzca su correo y recibirá un código de seis cifras. Sin contraseña que recordar.',
+  email:'Su correo electrónico', emailEx:'nombre@ejemplo.com', recevoir:'Recibir mi código', deja:'Ya tengo un código',
+  donnees:'Guardamos su nombre, su correo, su teléfono, el día y el mes de su cumpleaños, sus visitas y el importe, sus puntos y sus promociones. Nunca su dirección. Sus costumbres (mesa, bebidas, platos) solo se guardan si usted lo acepta. Puede borrar su cuenta desde su espacio.',
+  emailFaux:'Esta dirección no parece válida.', envoi:'Enviando…', dejaParti:'Ya le hemos enviado un código. Mire su correo.',
+  envoiRate:'No se puede enviar por ahora. Inténtelo de nuevo en un momento.', dabordEmail:'Escriba primero el correo que recibió el código.',
+  codeTitre:'Su código', codeEnvoye:'Enviado a {e}. Es válido durante diez minutos.', codeAide:'El correo está en francés. Asunto: « Votre code Phoenix ».',
+  six:'Las seis cifras', changer:'Cambiar de correo o pedir otro código',
+  codeExpire:'Este código ha caducado. Pida uno nuevo.', codeFaux:'Código incorrecto.', reste:'Intentos restantes: {n}.', reseau:'Sin conexión. Inténtelo de nuevo en un momento.',
+  connaissance:'Vamos a conocernos', prenom:'Su nombre', tel:'Su teléfono', facultatif:'(opcional)',
+  anniv:'Su cumpleaños', annivAide:'(opcional: el día y el mes, no el año)', jour:'día', mois:'mes',
+  connu:'¿Cómo nos ha conocido?', src:['Recomendación de un amigo','Redes sociales','Al pasar por delante del restaurante','Otro'],
+  accord:'Acepto recibir por correo las novedades y promociones de Brasserie Phoenix. (opcional)',
+  parti:'Empezar', prenomManque:'Solo necesitamos su nombre.', souci:'Ha habido un problema. Inténtelo de nuevo.',
+  promo:'Su promoción', promoMontrer:'Enseñe este código a su camarero antes de pedir la cuenta.', jusqua:'válida hasta el {d}', jours:'días restantes: {n}',
+  bientot:'Muy pronto', dans:'Disponible en {n} horas', dans1:'Disponible en menos de una hora',
+  attente:'Se activa 24 horas después de su visita. Luego puede usarla hasta la fecha indicada.',
+  rien:'Nada por ahora.<br>Una nueva promoción le espera en su próxima visita.', premiere:'Su primera promoción se sorteará<br>en su primera visita.',
+  carte:'Su tarjeta', voirCarte:'Ver mi tarjeta de socio', carteAide:'Enseñe su tarjeta o dé este código al final de la comida. Contamos su visita y sorteamos una promoción para la próxima vez.',
+  visites:'Visitas: {n}', derniere:'última el {d}', comment:'¿Cómo funciona?',
+  reseaux:'En nuestras redes', voirPub:'ver la publicación', nouvelles:'Novedades', rienNeuf:'Nada nuevo por ahora.<br>Vuelva pronto: las novedades llegan aquí primero.', exclusif:'exclusivo',
+  infos:'Sus datos', prenomC:'Nombre', telC:'Teléfono', votreEmail:'Su correo: {e}',
+  garde:'También guardamos el día y el mes de su cumpleaños, sus visitas y el importe, sus puntos y sus promociones. Ni dirección ni año de nacimiento.',
+  enregistrer:'Guardar', enregistre:'Guardado.', sortir:'Cerrar sesión', effacer:'Borrar mi cuenta',
+  effacerQ:'¿Borrar su cuenta?\n\nSe eliminarán su nombre, su correo y su teléfono, y perderá sus puntos y promociones. No se puede deshacer.',
+  efface:'Su cuenta se ha borrado.<br><br>Gracias por su visita y hasta pronto.',
+  site:'Ver la web', reserver:'Reservar una mesa',
+  membre:'Socio', wallet:'Añadir a Google Wallet', walletInfo:'Su nombre y su código se envían a Google para crear la tarjeta.', walletRate:'No es posible por ahora. Inténtelo de nuevo en un momento.', retour:'Volver a mi espacio',
+  resume:['Regístrese con su correo. Es gratis.','Enseñe su tarjeta al final de la comida.','Sorteamos una promoción para su próxima visita.'],
+  etape:'Paso {n} de {m}', suivant:'Siguiente', passer:'Saltar', compris:'Entendido', exemple:'Ejemplo', exPromo:'Un postre gratis',
+  delai:'24 horas', delaiTxt:'después de su visita, ya es suya',
+  tuto:[['Su tarjeta está aquí','Toque « Ver mi tarjeta de socio »: verá su nombre y su código en grande.'],
+        ['Enséñela al final de la comida','Antes de pagar, enseñe su tarjeta o dé su código a su camarero. Así registramos su visita.'],
+        ['Se sortea una promoción','Un café, un postre, una copa de cava… Aparece aquí, en su espacio.'],
+        ['Vuelva para disfrutarla','Es válida hasta 30 días después de su visita. Enseñe el código antes de pedir la cuenta.']],
+  points:'puntos', tutoPts:'Gane también puntos', tutoPtsTxt:'{u} de comida = {e} punto. {p} puntos = {v} de descuento en la comida. Las bebidas no cuentan.',
+  revenir:'Para volver aquí: el botón « Mi Club » de nuestra web.'
+},
+en:{
+  espace:'Your account', club:'Your Club Phoenix card', bienvenue:'Welcome', bonjour:'Hello {n}', bonjour0:'Hello', aurevoir:'Goodbye',
+  titre:'Brasserie Phoenix · your account', choixLangue:'Choose language',
+  golf:'Club Phoenix welcomes the members of {g}. Enter your email to activate your card.',
+  entrer:'Sign in', emailIntro:'Enter your email and we will send you a six-digit code. No password to remember.',
+  email:'Your email', emailEx:'you@example.com', recevoir:'Send me my code', deja:'I already have a code',
+  donnees:'We keep your first name, email, phone number, the day and month of your birthday, your visits and the amount spent, your points and your offers. Never your address. Your habits (table, drinks, dishes) are kept only if you agree. You can delete your account at any time.',
+  emailFaux:'This email does not look valid.', envoi:'Sending…', dejaParti:'We have just sent you a code. Check your inbox.',
+  envoiRate:'We cannot send it right now. Please try again in a moment.', dabordEmail:'First enter the email that received the code.',
+  codeTitre:'Your code', codeEnvoye:'Sent to {e}. It is valid for ten minutes.', codeAide:'The email is in French. Subject: « Votre code Phoenix ».',
+  six:'The six digits', changer:'Change email or ask for a new code',
+  codeExpire:'This code has expired. Please ask for a new one.', codeFaux:'Wrong code.', reste:'Attempts left: {n}.', reseau:'No connection. Please try again in a moment.',
+  connaissance:'Nice to meet you', prenom:'Your first name', tel:'Your phone number', facultatif:'(optional)',
+  anniv:'Your birthday', annivAide:'(optional: day and month, not the year)', jour:'day', mois:'month',
+  connu:'How did you hear about us?', src:['A friend\'s recommendation','Social media','Walking past the restaurant','Other'],
+  accord:'I agree to receive news and offers from Brasserie Phoenix by email. (optional)',
+  parti:'Let\'s go', prenomManque:'We just need your first name.', souci:'Something went wrong. Please try again.',
+  promo:'Your offer', promoMontrer:'Show this code to your waiter before asking for the bill.', jusqua:'valid until {d}', jours:'days left: {n}',
+  bientot:'Yours soon', dans:'Available in {n} hours', dans1:'Available in less than an hour',
+  attente:'It opens 24 hours after your visit. You can then use it until the date shown.',
+  rien:'Nothing right now.<br>A new offer is waiting for you on your next visit.', premiere:'Your first offer will be drawn<br>on your first visit.',
+  carte:'Your card', voirCarte:'See my member card', carteAide:'Show your card or give this code at the end of your meal. We count your visit and draw an offer for next time.',
+  visites:'Visits: {n}', derniere:'last on {d}', comment:'How does it work?',
+  reseaux:'On social media', voirPub:'see the post', nouvelles:'News', rienNeuf:'Nothing new for now.<br>Come back soon: news arrives here first.', exclusif:'exclusive',
+  infos:'Your details', prenomC:'First name', telC:'Phone', votreEmail:'Your email: {e}',
+  garde:'We also keep the day and month of your birthday, your visits and the amount spent, your points and your offers. No address, no year of birth.',
+  enregistrer:'Save', enregistre:'Saved.', sortir:'Sign out', effacer:'Delete my account',
+  effacerQ:'Delete your account?\n\nYour first name, email and phone number will be removed and your points and offers lost. This cannot be undone.',
+  efface:'Your account has been deleted.<br><br>Thank you for your visit, and see you soon.',
+  site:'Visit the website', reserver:'Book a table',
+  membre:'Member', wallet:'Add to Google Wallet', walletInfo:'Your first name and your code are sent to Google to create the card.', walletRate:'Not possible right now. Please try again in a moment.', retour:'Back to my account',
+  resume:['Sign up with your email. It is free.','Show your card at the end of your meal.','An offer is drawn for your next visit.'],
+  etape:'Step {n} of {m}', suivant:'Next', passer:'Skip', compris:'Got it', exemple:'Example', exPromo:'A free dessert',
+  delai:'24 hours', delaiTxt:'after your visit, it is yours',
+  tuto:[['Your card is here','Tap « See my member card »: your name and your code are shown in large print.'],
+        ['Show it at the end of your meal','Before you pay, show your card or give your code to your waiter. Your visit is then recorded.'],
+        ['An offer is drawn','A coffee, a dessert, a glass of cava… It appears here, in your account.'],
+        ['Come back and enjoy it','It is valid for up to 30 days after your visit. Show its code before asking for the bill.']],
+  points:'points', tutoPts:'Earn points too', tutoPtsTxt:'{u} of food = {e} point. {p} points = {v} off food. Drinks do not count.',
+  revenir:'To come back here: the « My Club » button on our website.'
+},
+nl:{
+  espace:'Uw account', club:'Uw kaart van Club Phoenix', bienvenue:'Welkom', bonjour:'Dag {n}', bonjour0:'Dag', aurevoir:'Tot ziens',
+  titre:'Brasserie Phoenix · uw account', choixLangue:'Taal kiezen',
+  golf:'Club Phoenix verwelkomt de leden van {g}. Vul uw e-mailadres in om uw kaart te activeren.',
+  entrer:'Aanmelden', emailIntro:'Vul uw e-mailadres in en u ontvangt een code van zes cijfers. Geen wachtwoord om te onthouden.',
+  email:'Uw e-mailadres', emailEx:'u@voorbeeld.com', recevoir:'Stuur mij mijn code', deja:'Ik heb al een code',
+  donnees:'Wij bewaren uw voornaam, uw e-mailadres, uw telefoonnummer, de dag en de maand van uw verjaardag, uw bezoeken en het bedrag, uw punten en uw aanbiedingen. Nooit uw adres. Uw gewoontes (tafel, dranken, gerechten) bewaren wij alleen als u daarmee akkoord gaat. U kunt uw account altijd zelf wissen.',
+  emailFaux:'Dit e-mailadres lijkt niet te kloppen.', envoi:'Versturen…', dejaParti:'Er is net een code verstuurd. Kijk in uw mailbox.',
+  envoiRate:'Versturen lukt nu niet. Probeer het zo meteen opnieuw.', dabordEmail:'Vul eerst het e-mailadres in dat de code heeft ontvangen.',
+  codeTitre:'Uw code', codeEnvoye:'Verstuurd naar {e}. De code is tien minuten geldig.', codeAide:'De e-mail is in het Frans. Onderwerp: « Votre code Phoenix ».',
+  six:'De zes cijfers', changer:'Ander e-mailadres of nieuwe code',
+  codeExpire:'Deze code is verlopen. Vraag een nieuwe aan.', codeFaux:'Verkeerde code.', reste:'Resterende pogingen: {n}.', reseau:'Geen verbinding. Probeer het zo meteen opnieuw.',
+  connaissance:'Aangenaam kennis te maken', prenom:'Uw voornaam', tel:'Uw telefoonnummer', facultatif:'(optioneel)',
+  anniv:'Uw verjaardag', annivAide:'(optioneel: dag en maand, niet het jaar)', jour:'dag', mois:'maand',
+  connu:'Hoe hebt u ons leren kennen?', src:['Aanbevolen door een vriend','Sociale media','Toen ik langs het restaurant liep','Anders'],
+  accord:'Ik wil nieuws en aanbiedingen van Brasserie Phoenix per e-mail ontvangen. (optioneel)',
+  parti:'Beginnen', prenomManque:'Alleen uw voornaam is nodig.', souci:'Er ging iets mis. Probeer het opnieuw.',
+  promo:'Uw aanbieding', promoMontrer:'Toon deze code aan de bediening voordat u de rekening vraagt.', jusqua:'geldig tot en met {d}', jours:'resterende dagen: {n}',
+  bientot:'Binnenkort voor u', dans:'Te gebruiken over {n} uur', dans1:'Te gebruiken binnen een uur',
+  attente:'Ze gaat in 24 uur na uw bezoek. Daarna kunt u ze gebruiken tot de vermelde datum.',
+  rien:'Momenteel niets.<br>Bij uw volgende bezoek wacht een nieuwe aanbieding.', premiere:'Uw eerste aanbieding wordt geloot<br>bij uw eerste bezoek.',
+  carte:'Uw kaart', voirCarte:'Mijn lidkaart bekijken', carteAide:'Toon uw kaart of geef deze code aan het einde van de maaltijd. Wij tellen uw bezoek en loten een aanbieding voor de volgende keer.',
+  visites:'Bezoeken: {n}', derniere:'laatste op {d}', comment:'Hoe werkt het?',
+  reseaux:'Op sociale media', voirPub:'bericht bekijken', nouvelles:'Nieuws', rienNeuf:'Nog niets nieuws.<br>Kom terug: het nieuws verschijnt hier als eerste.', exclusif:'exclusief',
+  infos:'Uw gegevens', prenomC:'Voornaam', telC:'Telefoon', votreEmail:'Uw e-mailadres: {e}',
+  garde:'Wij bewaren ook de dag en de maand van uw verjaardag, uw bezoeken en het bedrag, uw punten en uw aanbiedingen. Geen adres, geen geboortejaar.',
+  enregistrer:'Opslaan', enregistre:'Opgeslagen.', sortir:'Afmelden', effacer:'Mijn account wissen',
+  effacerQ:'Uw account wissen?\n\nUw voornaam, e-mailadres en telefoonnummer worden verwijderd en uw punten en aanbiedingen gaan verloren. Dit kan niet ongedaan worden gemaakt.',
+  efface:'Uw account is gewist.<br><br>Bedankt voor uw bezoek en tot ziens.',
+  site:'Naar de website', reserver:'Een tafel reserveren',
+  membre:'Lid', wallet:'Toevoegen aan Google Wallet', walletInfo:'Uw voornaam en uw code worden naar Google gestuurd om de kaart te maken.', walletRate:'Dit lukt nu niet. Probeer het zo meteen opnieuw.', retour:'Terug naar mijn account',
+  resume:['Schrijf u in met uw e-mailadres. Het is gratis.','Toon uw kaart aan het einde van de maaltijd.','Er wordt een aanbieding geloot voor uw volgende bezoek.'],
+  etape:'Stap {n} van {m}', suivant:'Volgende', passer:'Overslaan', compris:'Begrepen', exemple:'Voorbeeld', exPromo:'Een gratis dessert',
+  delai:'24 uur', delaiTxt:'na uw bezoek is ze van u',
+  tuto:[['Uw kaart vindt u hier','Tik op « Mijn lidkaart bekijken »: uw voornaam en uw code verschijnen in het groot.'],
+        ['Toon ze aan het einde van de maaltijd','Toon uw kaart of geef uw code aan de bediening voordat u betaalt. Zo wordt uw bezoek geregistreerd.'],
+        ['Er wordt een aanbieding geloot','Een koffie, een dessert, een glas cava… Ze verschijnt hier, in uw account.'],
+        ['Kom terug en geniet ervan','Ze is geldig tot 30 dagen na uw bezoek. Toon de code voordat u de rekening vraagt.']],
+  points:'punten', tutoPts:'Verdien ook punten', tutoPtsTxt:'{u} aan eten = {e} punt. {p} punten = {v} korting op het eten. Dranken tellen niet mee.',
+  revenir:'Hier terugkomen: de knop « Mijn Club » op onze website.'
+}};
+
+/* Les lots du tirage sont enregistrés en français : on les traduit à
+   l'affichage. Un lot inconnu reste tel quel. */
+var LOTS = {
+  'un café offert':{es:'Un café gratis', en:'A free coffee', nl:'Een gratis koffie'},
+  'un dessert offert':{es:'Un postre gratis', en:'A free dessert', nl:'Een gratis dessert'},
+  'une coupe de cava offerte':{es:'Una copa de cava gratis', en:'A free glass of cava', nl:'Een gratis glas cava'},
+  '-10 % sur l\'addition':{es:'-10 % en la cuenta', en:'10% off the bill', nl:'10% korting op de rekening'},
+  'une entrée offerte':{es:'Un entrante gratis', en:'A free starter', nl:'Een gratis voorgerecht'},
+  'un apéritif maison pour toute la table':{es:'Un aperitivo de la casa para toda la mesa', en:'A house aperitif for the whole table', nl:'Een aperitief van het huis voor de hele tafel'},
+  'une bouteille de vin de la maison':{es:'Una botella de vino de la casa', en:'A bottle of house wine', nl:'Een fles huiswijn'}
+};
+/* Valeurs enregistrées (en français) dans le même ordre que T.*.src */
+var ORIGINES = ['Recommandation d\'un ami','Réseaux sociaux','En passant devant le restaurant','Autre'];
+
+function garde(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+function lit(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+var LANG = (function(){
+  var m = /[?&]lang=([a-z]{2})/i.exec(location.search), v = m ? m[1].toLowerCase() : '';
+  if(LANGUES.indexOf(v) >= 0){ garde('phoenix_lang', v); return v; }
+  v = lit('phoenix_lang');
+  if(LANGUES.indexOf(v) >= 0) return v;
+  v = String(navigator.language||'').slice(0,2).toLowerCase();
+  return LANGUES.indexOf(v) >= 0 ? v : 'en';
+})();
+function t(k, v){
+  return String(T[LANG][k]).replace(/\{(\w)\}/g, function(_, c){ return v && v[c] != null ? v[c] : ''; });
+}
+function lot(l){ var x = LOTS[String(l).trim().toLowerCase().replace(/’/g,'\'')]; return (x && x[LANG]) || l; }
+function jolieDate(s){
+  var m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(String(s||''));
+  if(!m) return String(s||'');
+  return new Date(+m[1], m[2]-1, +m[3]).toLocaleDateString(LANG === 'en' ? 'en-GB' : LANG, {day:'numeric', month:'long'});
+}
+function lienSite(ancre){ return SITE + '?lang=' + LANG + (ancre || ''); }
+
+/* L'écran affiché, pour le redessiner quand on change de langue. */
+var ECRAN = null;
+function ecran(f){ ECRAN = f; document.body.classList.remove('vue-carte','vue-tuto'); }
+function langues(){
+  document.documentElement.lang = LANG;
+  document.title = t('titre');
+  el('langues').setAttribute('aria-label', t('choixLangue'));
+  el('langues').innerHTML = LANGUES.map(function(l){
+    return '<button type="button" data-l="'+l+'" aria-pressed="'+(l===LANG)+'">'+l.toUpperCase()+'</button>'; }).join('');
+}
 
 function el(i){ return document.getElementById(i); }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){
@@ -178,14 +436,13 @@ function appel(charge){
    .then(function(t){ var j=null; try{ j=JSON.parse(t); }catch(e){} return j; });
 }
 
+var CLUB = null;      /* points, tickets, accord sur les habitudes ; absent avec un ancien moteur */
 var WALLET = false;   /* vrai seulement quand le serveur dit que Google Wallet est prêt */
-var MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août',
-  'septembre','octobre','novembre','décembre'];
 
 /* Sur un téléphone, aller lire le code dans ses mails recharge souvent la page :
    on garde l'adresse dix minutes, la durée de vie du code, pour revenir au bon écran. */
 var ATTENTE = 'phx_attente', DUREE_CODE = 10 * 60 * 1000;
-function gardeAttente(email){ try{ localStorage.setItem(ATTENTE, JSON.stringify({ email:email, t:Date.now() })); }catch(e){} }
+function gardeAttente(email){ garde(ATTENTE, JSON.stringify({ email:email, t:Date.now() })); }
 function oublieAttente(){ try{ localStorage.removeItem(ATTENTE); }catch(e){} }
 function emailEnAttente(){
   try{
@@ -200,66 +457,66 @@ function emailValide(e){ return /^[^@\s]+@[^@\s.]+\.[^@\s]{2,}$/.test(e); }
 
 /* ─── 1. l'email ────────────────────────────────────────────────── */
 function vueEmail(pre){
-  el('sous').textContent = SRC_GOLF ? 'Las Colinas Friends Golfsociety' : 'Votre espace';
+  ecran(function(){ vueEmail(el('em').value); });
+  el('sous').textContent = SRC_GOLF ? ORIGINE_GOLF : t('espace');
   corps((SRC_GOLF ? '<div class="carte" style="text-align:center;border-color:var(--dore)">'
-    + '<div class="etiq" style="justify-content:center">Bienvenue</div>'
-    + '<p style="font-size:14px;line-height:1.6;color:var(--ink2);margin:0">'
-    + 'Le Club Phoenix accueille les membres de <b style="color:var(--dore)">Las Colinas Friends Golfsociety</b>. '
-    + 'Entrez votre email pour activer votre carte.</p>'
+    + '<div class="etiq" style="justify-content:center">'+t('bienvenue')+'</div>'
+    + '<p class="para">'+t('golf',{g:'<b style="color:var(--dore)">'+ORIGINE_GOLF+'</b>'})+'</p>'
     + '</div>' : '')
     + '<div class="carte">'
-    + '<div class="etiq">Entrer</div>'
-    + '<p style="font-size:14px;line-height:1.6;color:var(--ink2);margin:0 0 4px">'
-    + 'Votre adresse, et vous recevez un code à six chiffres. '
-    + 'Pas de mot de passe à retenir.</p>'
-    + '<label for="em">Votre email</label>'
-    + '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="vous@exemple.com" value="'+esc(pre||'')+'">'
-    + '<button class="plein" id="go">Recevoir mon code</button>'
-    + '<div class="msg" id="msg"></div>'
+    + '<div class="etiq">'+t('entrer')+'</div>'
+    + '<p class="para">'+t('emailIntro')+'</p>'
+    + '<label for="em">'+t('email')+'</label>'
+    + '<input id="em" type="email" inputmode="email" autocomplete="email" placeholder="'+t('emailEx')+'" value="'+esc(pre||'')+'">'
+    + '<button class="plein" id="go">'+t('recevoir')+'</button>'
+    + '<div class="msg" id="msg" aria-live="polite"></div>'
     + '<div style="text-align:center;margin-top:6px">'
-    + '<button class="vide" id="deja">J\'ai déjà un code</button></div>'
-    + '<div class="cgu">Nous conservons votre prénom, votre email, votre téléphone et '
-    + 'le jour de votre anniversaire — rien d\'autre, jamais votre adresse. '
-    + 'Vous pouvez tout effacer d\'un bouton depuis votre espace.</div>'
-    + '</div>');
+    + '<button class="vide" id="deja">'+t('deja')+'</button></div>'
+    + '</div>'
+    + '<div class="carte"><div class="etiq">'+t('comment')+'</div><ol class="resume">'
+    + T[LANG].resume.map(function(x){ return '<li>'+x+'</li>'; }).join('')
+    + '</ol><div class="cgu">'+t('donnees')+'</div></div>'
+    + pied());
 
   el('go').onclick = function(){
     var e = el('em').value.trim();
     if(!emailValide(e)){
-      el('msg').className='msg err'; el('msg').textContent='Cette adresse ne semble pas valide.'; return;
+      el('msg').className='msg err'; el('msg').textContent=t('emailFaux'); return;
     }
-    el('go').disabled = true; el('msg').className='msg'; el('msg').textContent='Envoi…';
-    appel({ action:'client_code', email:e }).then(function(j){
-      el('go').disabled = false;
+    el('go').disabled = true; el('msg').className='msg'; el('msg').textContent=t('envoi');
+    appel({ action:'client_code', email:e, langue:LANG }).then(function(j){
       if(j && j.ok){ gardeAttente(e); return vueCode(e); }
-      if(j && j.error === 'trop tot'){ gardeAttente(e); return vueCode(e, 'Un code vient déjà de partir. Regardez vos mails.'); }
+      if(j && j.error === 'trop tot'){ gardeAttente(e); return vueCode(e, 'dejaParti'); }
       rate();
     }).catch(rate);
     function rate(){
+      if(!el('go')) return;
       el('go').disabled = false; el('msg').className='msg err';
-      el('msg').textContent = 'Envoi impossible pour le moment. Réessayez dans un instant.';
+      el('msg').textContent = t('envoiRate');
     }
   };
   el('deja').onclick = function(){
     var e = el('em').value.trim();
     if(emailValide(e)) return vueCode(e);
-    el('msg').className='msg err'; el('msg').textContent='Mettez d\'abord l\'adresse qui a reçu le code.'; el('em').focus();
+    el('msg').className='msg err'; el('msg').textContent=t('dabordEmail'); el('em').focus();
   };
   el('em').addEventListener('keydown', function(ev){ if(ev.key==='Enter') el('go').click(); });
 }
 
 /* ─── 2. le code ────────────────────────────────────────────────── */
 function vueCode(email, info){
+  ecran(function(){ vueCode(email, info); });
+  el('sous').textContent = SRC_GOLF ? ORIGINE_GOLF : t('espace');
   corps('<div class="carte">'
-    + '<div class="etiq">Votre code</div>'
-    + '<p style="font-size:14px;line-height:1.6;color:var(--ink2);margin:0">'
-    + 'Envoyé à <b style="color:var(--ink)">'+esc(email)+'</b>. Il vit dix minutes.</p>'
-    + '<label for="cd">Les six chiffres</label>'
+    + '<div class="etiq">'+t('codeTitre')+'</div>'
+    + '<p class="para">'+t('codeEnvoye',{e:'<b style="color:var(--ink)">'+esc(email)+'</b>'})
+    + (t('codeAide') ? '<br>'+t('codeAide') : '')+'</p>'
+    + '<label for="cd">'+t('six')+'</label>'
     + '<input id="cd" class="mono" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'
-    + '<button class="plein" id="go">Entrer</button>'
-    + '<div class="msg" id="msg">'+esc(info||'')+'</div>'
+    + '<button class="plein" id="go">'+t('entrer')+'</button>'
+    + '<div class="msg" id="msg" aria-live="polite">'+(info ? t(info) : '')+'</div>'
     + '<div style="text-align:center;margin-top:14px">'
-    + '<button class="vide" id="retour">Changer d\'adresse ou redemander un code</button></div>'
+    + '<button class="vide" id="retour">'+t('changer')+'</button></div>'
     + '</div>');
 
   el('cd').focus();
@@ -272,96 +529,133 @@ function vueCode(email, info){
 
   el('go').onclick = function(){
     var c = el('cd').value.trim();
-    if(c.length !== 6) return;
+    if(c.length !== 6 || el('go').disabled) return;
     el('go').disabled = true; el('msg').className='msg'; el('msg').textContent='…';
-    appel({ action:'client_verifie', email:email, code:c }).then(function(j){
-      el('go').disabled = false;
+    appel({ action:'client_verifie', email:email, code:c, langue:LANG }).then(function(j){
       if(j && j.ok){
         oublieAttente();
         JETON = j.jeton;
-        try{ localStorage.setItem('phx_client', JETON); }catch(e){}
+        garde('phx_client', JETON);
         FICHE = j.fiche;
-        if(j.nouveau || !FICHE.prenom) return vueInscription(email);
+        if(j.nouveau || !FICHE.prenom) return vueInscription();
         return charge();
       }
+      if(!el('cd')) return;
+      el('go').disabled = false;
       el('msg').className='msg err';
-      el('msg').textContent = (j && j.error === 'code expire')
-        ? 'Ce code a expiré. Demandez-en un nouveau.'
-        : 'Code incorrect.' + (j && j.restant ? ' Encore ' + j.restant + ' essai(s).' : '');
+      el('msg').textContent = (j && j.error === 'code expire') ? t('codeExpire')
+        : t('codeFaux') + (j && j.restant ? ' ' + t('reste',{n:j.restant}) : '');
       el('cd').value = ''; el('cd').focus();
     }).catch(function(){
+      if(!el('cd')) return;
       el('go').disabled = false; el('msg').className='msg err';
-      el('msg').textContent = 'Pas de réseau. Réessayez dans un instant.';
+      el('msg').textContent = t('reseau');
     });
   };
 }
 
 /* ─── 3. la fiche, à la première venue ─────────────────────────── */
-function vueInscription(email){
-  el('sous').textContent = 'Bienvenue';
-  var opts = '<option value="">—</option>';
-  for(var m=1;m<=12;m++) opts += '<option value="'+m+'">'+MOIS[m-1]+'</option>';
+function vueInscription(){
+  ecran(function(){
+    var v = {}; ['pr','tel','jr','mo','or'].forEach(function(i){ if(el(i)) v[i] = el(i).value; });
+    var c = el('cs').checked;
+    vueInscription();
+    for(var i in v) el(i).value = v[i];
+    el('cs').checked = c;
+  });
+  el('sous').textContent = t('bienvenue');
+  var opts = '<option value="">'+t('mois')+'</option>';
+  for(var m=1;m<=12;m++) opts += '<option value="'+m+'">'
+    + new Date(2024, m-1, 1).toLocaleDateString(LANG, {month:'long'})+'</option>';
   corps('<div class="carte">'
-    + '<div class="etiq">Faisons connaissance</div>'
-    + '<label for="pr">Votre prénom</label>'
+    + '<div class="etiq">'+t('connaissance')+'</div>'
+    + '<label for="pr">'+t('prenom')+'</label>'
     + '<input id="pr" type="text" autocomplete="given-name" maxlength="40">'
-    + '<label for="tel">Votre téléphone <span style="color:var(--ink3)">(facultatif)</span></label>'
+    + '<label for="tel">'+t('tel')+' <span>'+t('facultatif')+'</span></label>'
     + '<input id="tel" type="tel" inputmode="tel" autocomplete="tel" maxlength="25">'
-    + '<label>Votre anniversaire <span style="color:var(--ink3)">(facultatif — le jour et le mois, pas l\'année)</span></label>'
-    + '<div class="duo"><div><input id="jr" type="number" inputmode="numeric" min="1" max="31" placeholder="jour"></div>'
-    + '<div><select id="mo" style="width:100%;background:rgba(27,63,85,.6);border:1px solid var(--fil2);'
-    + 'border-radius:12px;padding:13px;color:var(--ink);font-family:var(--sans);font-size:16px">'+opts+'</select></div></div>'
-    + (SRC_GOLF ? '' : (
-      '<label for="or">Comment nous avez-vous connus ? <span style="color:var(--ink3)">(facultatif)</span></label>'
-    + '<select id="or" style="width:100%;background:rgba(27,63,85,.6);border:1px solid var(--fil2);'
-    + 'border-radius:12px;padding:13px;color:var(--ink);font-family:var(--sans);font-size:16px">'
-    + '<option value="">—</option>'
-    + '<option value="Las Colinas Friends Golfsociety">Las Colinas Friends Golfsociety</option>'
-    + '<option value="Recommandation d\'un ami">Recommandation d\'un ami</option>'
-    + '<option value="Réseaux sociaux">Réseaux sociaux</option>'
-    + '<option value="En passant devant le restaurant">En passant devant le restaurant</option>'
-    + '<option value="Autre">Autre</option>'
-    + '</select>'))
-    + '<label class="coche"><input type="checkbox" id="cs">'
-    + '<span>J\'accepte de recevoir les annonces et les promotions de la Brasserie Phoenix. '
-    + 'Je peux effacer mon compte quand je veux.</span></label>'
-    + '<button class="plein" id="go">C\'est parti</button>'
-    + '<div class="msg" id="msg"></div>'
+    + '<label for="jr">'+t('anniv')+' <span>'+t('annivAide')+'</span></label>'
+    + '<div class="duo"><div><input id="jr" type="number" inputmode="numeric" min="1" max="31" placeholder="'+t('jour')+'"></div>'
+    + '<div><select id="mo" aria-label="'+t('mois')+'">'+opts+'</select></div></div>'
+    + (SRC_GOLF ? '' : '<label for="or">'+t('connu')+' <span>'+t('facultatif')+'</span></label>'
+      + '<select id="or"><option value="">—</option>'
+      + '<option value="'+ORIGINE_GOLF+'">'+ORIGINE_GOLF+'</option>'
+      + ORIGINES.map(function(o,i){ return '<option value="'+esc(o)+'">'+T[LANG].src[i]+'</option>'; }).join('')
+      + '</select>')
+    + '<label class="coche"><input type="checkbox" id="cs"><span>'+t('accord')+'</span></label>'
+    + '<button class="plein" id="go">'+t('parti')+'</button>'
+    + '<div class="msg" id="msg" aria-live="polite"></div>'
     + '</div>');
   el('pr').focus();
   el('go').onclick = function(){
     var p = el('pr').value.trim();
-    if(p.length < 2){ el('msg').className='msg err'; el('msg').textContent='Votre prénom, simplement.'; return; }
-    if(!el('cs').checked){ el('msg').className='msg err'; el('msg').textContent='Il nous faut votre accord pour vous écrire.'; return; }
+    if(p.length < 2){ el('msg').className='msg err'; el('msg').textContent=t('prenomManque'); return; }
     el('go').disabled = true;
+    var rate = function(){
+      if(!el('go')) return;
+      el('go').disabled = false; el('msg').className='msg err'; el('msg').textContent=t('souci');
+    };
     appel({ action:'client_maj', jeton:JETON, prenom:p, telephone:el('tel').value.trim(),
-            jour:el('jr').value, mois:el('mo').value,
+            jour:el('jr').value, mois:el('mo').value, langue:LANG, consentement:el('cs').checked,
             origine: SRC_GOLF ? ORIGINE_GOLF : el('or').value })
-     .then(function(j){
-       el('go').disabled = false;
-       if(j && j.ok){ FICHE = j.fiche; return charge(); }
-       el('msg').className='msg err'; el('msg').textContent='Un souci. Réessayez.';
-     });
+     .then(function(j){ if(j && j.ok){ FICHE = j.fiche; return charge(); } rate(); }).catch(rate);
   };
 }
 
-/* ─── 4. l'espace ──────────────────────────────────────────────── */
+/* ─── 4. le mode d'emploi ──────────────────────────────────────────
+   Montré une fois par téléphone à l'entrée, puis sur demande.
+   N'y décrire que ce qui marche déjà pour le client. */
+function euros(v){ v = Number(v); return LANG === 'en' ? '€'+v : LANG === 'nl' ? '€ '+v : v+' €'; }
+/* L'étape des points n'apparaît que si le moteur les compte. */
+function etapesTuto(){
+  var r = CLUB && CLUB.regles, l = T[LANG].tuto;
+  return r ? l.concat([[t('tutoPts'), t('tutoPtsTxt',{e:Number(r.parEuro), u:euros(1), p:Number(r.palier), v:euros(r.valeur)})]]) : l;
+}
+function vueTuto(n){
+  n = n || 0;
+  var f = FICHE || {}, pas = etapesTuto(), fin = n === pas.length - 1;
+  ecran(function(){ vueTuto(n); });
+  document.body.classList.add('vue-tuto');
+  window.scrollTo(0, 0);
+  el('sous').textContent = t('comment').replace(/^¿|\s*\?$/g, '');
+  var code = esc(f.codePerso || 'ABC234');
+  var regles = CLUB && CLUB.regles;
+  var dessins = [
+    '<div class="tu-carte"><img src="phenix-bleu.webp" alt=""><b>'+esc(f.prenom||t('membre'))+'</b><i>'+code+'</i></div>',
+    '<div class="tu-code">'+code+'</div>',
+    '<div class="tu-lot"><small>'+t('exemple')+'</small>'+t('exPromo')+'</div>',
+    '<div class="tu-lot"><b>'+t('delai')+'</b><span>'+t('delaiTxt')+'</span></div>'
+  ];
+  if(regles) dessins.push('<div class="tu-lot"><b>'+Number(regles.palier)+' '+t('points')+'</b><span>= '+euros(regles.valeur)+'</span></div>');
+  corps('<div class="carte tuto">'
+    + '<div class="tu-dessin">'+dessins[n]+'</div>'
+    + '<div class="tu-pas">'+t('etape',{n:n+1, m:pas.length})+'</div>'
+    + '<h2 id="tuTitre" tabindex="-1">'+pas[n][0]+'</h2><p>'+pas[n][1]+'</p>'
+    + (fin ? '<p class="tu-revenir">'+t('revenir')+'</p>' : '')
+    + '<button class="plein" id="tuSuite">'+t(fin ? 'compris' : 'suivant')+'</button>'
+    + '</div>'
+    + (fin ? '' : '<button class="lien" id="tuPasser">'+t('passer')+'</button>'));
+  el('tuTitre').focus();
+  var sort = function(){ garde('phx_tuto', '1'); vueEspace(); window.scrollTo(0, 0); };
+  el('tuSuite').onclick = fin ? sort : function(){ vueTuto(n + 1); };
+  if(el('tuPasser')) el('tuPasser').onclick = sort;
+}
+
+/* ─── 5. l'espace ──────────────────────────────────────────────── */
 function vueEspace(){
   var f = FICHE || {};
-  document.body.classList.remove('vue-carte');
-  el('sous').textContent = f.prenom ? ('Bonjour ' + f.prenom) : 'Votre espace';
+  ecran(vueEspace);
+  el('sous').textContent = f.prenom ? t('bonjour',{n:f.prenom}) : t('espace');
   var h = '';
 
   /* la promotion : utilisable, en attente, ou rien */
   if(f.promo && f.promo.etat === 'utilisable'){
     h += '<div class="carte promo">'
-      + '<div class="etiq" style="justify-content:center">Votre promotion</div>'
-      + '<div class="lib">'+esc(f.promo.libelle)+'</div>'
+      + '<div class="etiq" style="justify-content:center">'+t('promo')+'</div>'
+      + '<div class="lib">'+esc(lot(f.promo.libelle))+'</div>'
       + '<div class="code">'+esc(f.promo.code)+'</div>'
-      + '<div class="cond">Montrez ce code à votre serveur avant de demander l\'addition.</div>'
-      + (f.promo.expire ? '<div class="exp">valable jusqu\'au '+esc(f.promo.expire)
-          + (f.promo.joursRestants ? ' · ' + f.promo.joursRestants
-              + (f.promo.joursRestants>1?' jours restants':' jour restant') : '')
+      + '<div class="cond">'+t('promoMontrer')+'</div>'
+      + (f.promo.expire ? '<div class="exp">'+t('jusqua',{d:esc(jolieDate(f.promo.expire))})
+          + (f.promo.joursRestants ? '<br>' + t('jours',{n:Number(f.promo.joursRestants)}) : '')
           + '</div>' : '')
       + '</div>';
   } else if(f.promo){
@@ -369,65 +663,56 @@ function vueEspace(){
        c'est justement l'attente qui donne envie de revenir — mais on
        dit clairement qu'elle n'est pas encore à prendre. */
     h += '<div class="carte promo attente">'
-      + '<div class="etiq" style="justify-content:center">Bientôt à vous</div>'
-      + '<div class="lib">'+esc(f.promo.libelle)+'</div>'
+      + '<div class="etiq" style="justify-content:center">'+t('bientot')+'</div>'
+      + '<div class="lib">'+esc(lot(f.promo.libelle))+'</div>'
       + '<div class="attente-t">'
-      + (f.promo.heuresAvant > 1 ? 'Utilisable dans ' + f.promo.heuresAvant + ' heures'
-                                 : 'Utilisable dans moins d\'une heure')
+      + (f.promo.heuresAvant > 1 ? t('dans',{n:Number(f.promo.heuresAvant)}) : t('dans1'))
       + '</div>'
-      + '<div class="cond">Elle vient d\'être tirée : elle s\'ouvre 24 heures après votre visite, '
-      + 'et vous avez un mois pour en profiter.</div>'
-      + (f.promo.expire ? '<div class="exp">jusqu\'au '+esc(f.promo.expire)+'</div>' : '')
+      + '<div class="cond">'+t('attente')+'</div>'
+      + (f.promo.expire ? '<div class="exp">'+t('jusqua',{d:esc(jolieDate(f.promo.expire))})+'</div>' : '')
       + '</div>';
   } else {
     h += '<div class="carte promo vide">'
-      + '<div class="etiq" style="justify-content:center">Votre promotion</div>'
-      + '<div class="lib">'
-      + (f.passages ? 'Rien en ce moment.<br>Une nouvelle vous attend à votre prochaine visite.'
-                    : 'Votre première promotion vous sera tirée<br>lors de votre premier passage.')
-      + '</div></div>';
+      + '<div class="etiq" style="justify-content:center">'+t('promo')+'</div>'
+      + '<div class="lib">'+t(f.passages ? 'rien' : 'premiere')+'</div></div>';
   }
 
-  /* la carte de membre */
-  h += '<div class="carte" style="text-align:center">'
-    + '<div class="etiq" style="justify-content:center">Votre carte</div>'
-    + '<button class="plein" id="voirCarte" style="margin-top:0">Voir ma carte de membre</button>'
+  /* la carte de membre et son code */
+  h += '<div class="carte perso">'
+    + '<div class="etiq" style="justify-content:center">'+t('carte')+'</div>'
+    + (f.codePerso ? '<div class="code">'+esc(f.codePerso)+'</div>' : '')
+    + '<button class="plein" id="voirCarte" style="margin:4px 0 14px">'+t('voirCarte')+'</button>'
+    + '<p>'+t('carteAide')+'</p>'
+    + (f.passages ? '<p style="margin-top:10px;color:var(--ink3)">'+t('visites',{n:Number(f.passages)})
+        + (f.dernierPassage ? ' · '+t('derniere',{d:esc(jolieDate(f.dernierPassage))}) : '')+'</p>' : '')
+    + '<button class="vide" id="aide" style="margin-top:14px">'+t('comment')+'</button>'
     + '</div>';
 
-  /* le code personnel */
-  h += '<div class="carte perso">'
-    + '<div class="etiq" style="justify-content:center">Votre code</div>'
-    + '<div class="code">'+esc(f.codePerso||'—')+'</div>'
-    + '<p>À donner en fin de repas. C\'est lui qui compte votre passage '
-    + 'et qui tire la promotion de la prochaine fois.</p>'
-    + (f.passages ? '<p style="margin-top:10px;color:var(--ink3)">'+f.passages
-        + (f.passages>1?' passages':' passage')
-        + (f.dernierPassage ? ' · dernier le '+esc(f.dernierPassage) : '')+'</p>' : '')
-    + '</div>';
+  h += '<div id="pts"></div>';
 
   /* les publications des réseaux */
   if(RESEAUX.length){
-    h += '<div class="carte"><div class="etiq">Sur nos réseaux</div>';
+    h += '<div class="carte"><div class="etiq">'+t('reseaux')+'</div>';
     RESEAUX.slice(0,6).forEach(function(r){
       h += '<div class="post">'
         + (r.image ? '<img src="'+esc(r.image)+'" alt="" loading="lazy">' : '')
-        + '<div class="quand">'+esc(r.date)+' · '+esc(r.reseau)+'</div>'
+        + '<div class="quand">'+esc(jolieDate(r.date))+' · '+esc(r.reseau)+'</div>'
         + (r.texte ? '<p>'+esc(r.texte).replace(/\n/g,'<br>')+'</p>' : '')
-        + (r.lien ? '<a href="'+esc(r.lien)+'" target="_blank" rel="noopener">voir la publication</a>' : '')
+        + (r.lien ? '<a href="'+esc(r.lien)+'" target="_blank" rel="noopener">'+t('voirPub')+'</a>' : '')
         + '</div>';
     });
     h += '</div>';
   }
 
   /* les annonces */
-  h += '<div class="carte"><div class="etiq">Les nouvelles</div>';
+  h += '<div class="carte"><div class="etiq">'+t('nouvelles')+'</div>';
   if(!ANNONCES.length){
-    h += '<div class="vide-txt">Rien de neuf pour l\'instant.<br>Revenez : c\'est ici que les nouvelles arrivent en premier.</div>';
+    h += '<div class="vide-txt">'+t('rienNeuf')+'</div>';
   } else {
     ANNONCES.forEach(function(a){
       h += '<div class="annonce">'
-        + '<div class="quand">'+esc(a.date)+'</div>'
-        + '<h3>'+esc(a.titre)+(a.exclusive?'<span class="excl">exclusif</span>':'')+'</h3>'
+        + '<div class="quand">'+esc(jolieDate(a.date))+'</div>'
+        + '<h3>'+esc(a.titre)+(a.exclusive?'<span class="excl">'+t('exclusif')+'</span>':'')+'</h3>'
         + (a.texte ? '<p>'+esc(a.texte).replace(/\n/g,'<br>')+'</p>' : '')
         + '</div>';
     });
@@ -435,76 +720,90 @@ function vueEspace(){
   h += '</div>';
 
   /* la fiche */
-  h += '<div class="carte"><div class="etiq">Vos informations</div>'
-    + '<label for="fp">Prénom</label><input id="fp" type="text" maxlength="40" value="'+esc(f.prenom||'')+'">'
-    + '<label for="ft">Téléphone</label><input id="ft" type="tel" inputmode="tel" maxlength="25" value="'+esc(f.telephone||'')+'">'
-    + '<div style="font-size:12px;color:var(--ink3);margin-top:13px;line-height:1.6">'
-    + 'Votre email : '+esc(f.email||'')+'<br>'
-    + 'Nous ne conservons rien d\'autre. Pas d\'adresse, pas d\'année de naissance.</div>'
-    + '<button class="plein" id="save">Enregistrer</button>'
-    + '<div class="msg" id="msgF"></div>'
+  h += '<div class="carte"><div class="etiq">'+t('infos')+'</div>'
+    + '<label for="fp">'+t('prenomC')+'</label><input id="fp" type="text" maxlength="40" value="'+esc(f.prenom||'')+'">'
+    + '<label for="ft">'+t('telC')+'</label><input id="ft" type="tel" inputmode="tel" maxlength="25" value="'+esc(f.telephone||'')+'">'
+    + '<div style="font-size:12px;color:var(--ink3);margin-top:13px;line-height:1.6;overflow-wrap:anywhere">'
+    + t('votreEmail',{e:esc(f.email||'')})+'<br>'+t('garde')+'</div>'
+    + '<button class="plein" id="save">'+t('enregistrer')+'</button>'
+    + '<div class="msg" id="msgF" aria-live="polite"></div>'
     + '<div style="display:flex;gap:9px;margin-top:16px;justify-content:center;flex-wrap:wrap">'
-    + '<button class="vide" id="sortir">Me déconnecter</button>'
-    + '<button class="vide danger" id="effacer">Effacer mon compte</button></div>'
+    + '<button class="vide" id="sortir">'+t('sortir')+'</button>'
+    + '<button class="vide danger" id="effacer">'+t('effacer')+'</button></div>'
     + '</div>';
 
-  h += '<div class="pied">Brasserie Phoenix · Torrevieja<br>'
-    + '<a href="https://www.brasseriephoenix.com" target="_blank" rel="noopener">brasseriephoenix.com</a></div>';
+  corps(h + pied());
 
-  corps(h);
-
-  if(el('voirCarte')) el('voirCarte').onclick = vueCarteMembre;
+  el('voirCarte').onclick = vueCarteMembre;
+  if(window.PhxPoints && CLUB) PhxPoints.monte(el('pts'), CLUB, function(c){ c.jeton = JETON; return appel(c); },
+    function(j){ CLUB = j.club; FICHE = j.fiche; vueEspace(); }, LANG);
+  el('aide').onclick = function(){ vueTuto(0); };
 
   el('save').onclick = function(){
     el('save').disabled = true;
+    var dit = function(ok){
+      if(!el('save')) return;
+      el('save').disabled = false;
+      el('msgF').className = 'msg ' + (ok ? 'ok' : 'err');
+      el('msgF').textContent = t(ok ? 'enregistre' : 'souci');
+    };
     appel({ action:'client_maj', jeton:JETON, prenom:el('fp').value.trim(), telephone:el('ft').value.trim() })
      .then(function(j){
-       el('save').disabled = false;
-       el('msgF').className = 'msg ' + (j && j.ok ? 'ok' : 'err');
-       el('msgF').textContent = j && j.ok ? 'C\'est enregistré.' : 'Un souci. Réessayez.';
-       if(j && j.ok){ FICHE = j.fiche; el('sous').textContent = 'Bonjour ' + FICHE.prenom; }
-     });
+       if(j && j.ok){ FICHE = j.fiche; if(el('save')) el('sous').textContent = t('bonjour',{n:FICHE.prenom}); }
+       dit(j && j.ok);
+     }).catch(function(){ dit(false); });
   };
   el('sortir').onclick = function(){
     try{ localStorage.removeItem('phx_client'); }catch(e){}
-    JETON = null; FICHE = null; vueEmail('');
+    JETON = null; FICHE = null; vueEmail(''); window.scrollTo(0, 0);
   };
   el('effacer').onclick = function(){
-    if(!confirm('Effacer votre compte ?\n\nVotre prénom, votre email et votre téléphone seront supprimés, et vos promotions perdues. C\'est sans retour.')) return;
+    if(!confirm(t('effacerQ'))) return;
+    var rate = function(){ if(el('msgF')){ el('msgF').className='msg err'; el('msgF').textContent=t('souci'); } };
     appel({ action:'client_supprime', jeton:JETON }).then(function(j){
+      if(!j || !j.ok) return rate();
       try{ localStorage.removeItem('phx_client'); }catch(e){}
       JETON = null; FICHE = null;
-      corps('<div class="carte"><div class="vide-txt" style="padding:24px 0">'
-        + 'Votre compte est effacé.<br><br>Merci d\'être passé — et au plaisir.</div></div>');
-      el('sous').textContent = 'Au revoir';
-    });
+      vueEfface();
+    }).catch(rate);
   };
+}
+function vueEfface(){
+  ecran(vueEfface);
+  el('sous').textContent = t('aurevoir');
+  corps('<div class="carte"><div class="vide-txt" style="padding:24px 0">'+t('efface')+'</div></div>'+pied());
+  window.scrollTo(0, 0);
+}
+function pied(){
+  return '<div class="pied"><a href="'+lienSite('#reserver')+'">'+t('reserver')+'</a> · '
+    + '<a href="'+lienSite()+'">'+t('site')+'</a><br>Brasserie Phoenix · Torrevieja</div>';
 }
 
 /* ─── la carte de membre, plein écran, pour la salle ──────────── */
 function vueCarteMembre(){
   var f = FICHE || {};
+  ecran(vueCarteMembre);
   document.body.classList.add('vue-carte');
-  el('sous').textContent = f.prenom ? ('Bonjour ' + f.prenom) : 'Bonjour';
+  el('sous').textContent = f.prenom ? t('bonjour',{n:f.prenom}) : t('bonjour0');
   window.scrollTo(0, 0);
-  var golf = f.origine === 'Las Colinas Friends Golfsociety';
-  var nom = f.prenom || 'Membre';
-  corps('<div class="cm-intro">Votre carte du Club Phoenix</div>'
+  var golf = f.origine === ORIGINE_GOLF;
+  var nom = f.prenom || t('membre');
+  corps('<div class="cm-intro">'+t('club')+'</div>'
     + '<div class="carte carte-membre">'
     + '<img class="cm-logo" src="phenix-bleu.webp" alt="" width="466" height="584">'
     + '<div class="cm-marque">Brasserie<br>Phoenix</div>'
     + '<div class="cm-bas">'
     + '<div class="cm-nom'+(nom.length > 11 ? ' long' : '')+'">'+esc(nom)+'</div>'
-    + (golf ? '<div class="cm-golf">Las Colinas Friends Golfsociety</div>' : '')
-    + (f.codePerso ? '<div class="cm-lib">Votre code</div><div class="cm-code">'+esc(f.codePerso)+'</div>' : '')
+    + (golf ? '<div class="cm-golf">'+ORIGINE_GOLF+'</div>' : '')
+    + (f.codePerso ? '<div class="cm-lib">'+t('codeTitre')+'</div><div class="cm-code">'+esc(f.codePerso)+'</div>' : '')
     + '</div></div>'
-    + (WALLET ? '<button class="wallet" id="wallet">Ajouter à Google Wallet</button>'
-      + '<div class="cm-info" id="walletMsg" aria-live="polite">Votre prénom et votre code sont transmis à Google pour créer la carte.</div>' : '')
-    + '<button class="lien" id="retourCarte">Retour à mon espace</button>');
+    + (WALLET ? '<button class="wallet" id="wallet">'+t('wallet')+'</button>'
+      + '<div class="cm-info" id="walletMsg" aria-live="polite">'+t('walletInfo')+'</div>' : '')
+    + '<button class="lien" id="retourCarte">'+t('retour')+'</button>');
   el('retourCarte').onclick = vueEspace;
   if(el('wallet')) el('wallet').onclick = function(){
     var b = el('wallet'); b.disabled = true;
-    var rate = function(){ b.disabled = false; el('walletMsg').textContent = 'Impossible pour le moment. Réessayez dans un instant.'; };
+    var rate = function(){ b.disabled = false; if(el('walletMsg')) el('walletMsg').textContent = t('walletRate'); };
     appel({ action:'client_wallet', jeton:JETON }).then(function(j){
       if(j && j.ok && /^https:\/\/pay\.google\.com\/gp\/v\/save\//.test(j.lien)) location.href = j.lien; else rate();
     }).catch(rate);
@@ -513,6 +812,7 @@ function vueCarteMembre(){
 
 /* ─── le démarrage ─────────────────────────────────────────────── */
 function charge(){
+  ecran(null);
   corps('<div class="chargement">…</div>');
   appel({ action:'client_fiche', jeton:JETON }).then(function(j){
     if(!j || !j.ok){
@@ -521,14 +821,24 @@ function charge(){
       return vueEmail('');
     }
     WALLET = j.wallet === true;
+    CLUB = j.club || null;
     FICHE = j.fiche; ANNONCES = j.annonces || []; RESEAUX = j.reseaux || [];
-    if(!FICHE.prenom) return vueInscription(FICHE.email);
-    vueEspace();
-  }).catch(function(){
-    corps('<div class="carte"><div class="vide-txt">Pas de réseau.<br>Réessayez dans un instant.</div></div>');
-  });
+    if(!FICHE.prenom) return vueInscription();
+    if(lit('phx_tuto')) vueEspace(); else vueTuto(0);
+  }).catch(vueReseau);
+}
+function vueReseau(){
+  ecran(vueReseau);
+  corps('<div class="carte"><div class="vide-txt">'+t('reseau')+'</div></div>');
 }
 
+el('langues').onclick = function(ev){
+  var l = ev.target.getAttribute('data-l');
+  if(!l || l === LANG) return;
+  LANG = l; garde('phoenix_lang', l); langues();
+  if(ECRAN) ECRAN();
+};
+langues();
 if(JETON) charge();
 else if(emailEnAttente()) vueCode(emailEnAttente());
 else vueEmail('');
