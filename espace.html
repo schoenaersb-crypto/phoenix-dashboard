@@ -90,7 +90,7 @@ main{padding:14px 18px 0;max-width:640px;margin:0 auto}
 .carte-membre{position:relative;overflow:hidden;min-height:400px;margin-bottom:22px;padding:26px;border-radius:22px;
   background:var(--navy);box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;flex-direction:column}
 .cm-logo{position:absolute;right:14px;top:22px;height:236px;width:auto}
-@media(max-width:360px){.cm-logo{height:190px}.cm-bas{padding-top:172px}}
+@media(max-width:360px){#nav button{font-size:12px;padding:0}.cm-logo{height:190px}.cm-bas{padding-top:172px}}
 body.vue-carte header{text-align:left;max-width:640px;margin:0 auto;padding-bottom:0}
 body.vue-carte header .phenix,body.vue-carte header h1{display:none}
 body.vue-carte .sous{font-family:var(--serif);font-size:31px;font-weight:500;letter-spacing:0;text-transform:none;
@@ -134,7 +134,7 @@ button.vide{background:transparent;border:1px solid var(--fil2);color:var(--ink2
 button.danger{color:var(--alerte);border-color:rgba(196,99,63,.35)}
 .msg{font-size:13px;margin-top:12px;min-height:19px;line-height:1.5}
 .msg.err{color:var(--alerte)} .msg.ok{color:var(--ok)}
-.cgu{font-size:11.5px;color:var(--ink3);line-height:1.6;margin-top:16px}
+.cgu{font-size:12.5px;color:var(--ink2);line-height:1.6;margin-top:16px}
 .cgu a{color:var(--cuivre)}
 .coche{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:12.5px;
   color:var(--ink2);line-height:1.5}
@@ -143,10 +143,10 @@ button.danger{color:var(--alerte);border-color:rgba(196,99,63,.35)}
 .pied a{color:var(--cuivre);text-decoration:none}
 .chargement{text-align:center;color:var(--ink3);padding:34px 0;font-size:14px}
 .vide-txt{color:var(--ink3);font-size:13.5px;line-height:1.6;text-align:center;padding:8px 0}
-#langues{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
-#langues button{min-width:44px;min-height:36px;background:none;border:1px solid var(--fil2);border-radius:9px;
+.langues{display:flex;gap:6px;justify-content:center;margin-bottom:16px}
+.langues button{min-width:44px;min-height:36px;background:none;border:1px solid var(--fil2);border-radius:9px;
   color:var(--ink2);font-family:var(--sans);font-size:13px;cursor:pointer}
-#langues button[aria-pressed="true"]{border-color:var(--dore);color:var(--dore)}
+.langues button[aria-pressed="true"]{border-color:var(--dore);color:var(--dore)}
 body.vue-carte #langues{display:none}
 .para{font-size:14px;line-height:1.6;color:var(--ink2);margin:0 0 4px;overflow-wrap:anywhere}
 label span{color:var(--ink3)}
@@ -158,34 +158,104 @@ select{width:100%;background:rgba(27,63,85,.6);border:1px solid var(--fil2);bord
 .resume li::before{content:counter(r);position:absolute;left:0;top:1px;font-family:var(--serif);font-size:25px;
   line-height:1.1;color:var(--dore)}
 
-/* le mode d'emploi, un geste par écran */
-.tuto{text-align:center}
-body.vue-tuto header .phenix,body.vue-tuto header h1{display:none}
-body.vue-tuto #langues{margin-bottom:10px}
-@media(max-height:700px){body.vue-tuto header{padding-top:calc(12px + env(safe-area-inset-top))}
-  .tuto .tu-dessin{height:152px;margin-bottom:10px}.tuto h2{font-size:26px}.tuto p{font-size:15px}
-  body.vue-tuto button.lien{margin-top:0}}
-.tu-dessin{height:176px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
-.tu-carte{position:relative;overflow:hidden;width:240px;height:152px;border-radius:15px;background:var(--navy);
-  box-shadow:0 12px 26px rgba(0,0,0,.35);text-align:left;padding:16px;display:flex;flex-direction:column;justify-content:flex-end}
-.tu-carte img{position:absolute;right:12px;top:12px;height:92px}
-.tu-carte b{font-family:var(--serif);font-size:25px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tu-carte i{font-style:normal;font-size:19px;font-weight:500;letter-spacing:.13em;color:#8CCBEE;margin-top:5px}
-.tu-code{font-size:36px;font-weight:500;letter-spacing:.13em;color:#8CCBEE;background:var(--navy);border-radius:15px;padding:24px 22px 24px 27px}
-.tu-lot{min-width:220px;padding:22px 20px;border:1px solid var(--fil);border-radius:15px;font-family:var(--serif);font-size:25px;
-  background:linear-gradient(150deg,rgba(212,168,67,.16),rgba(185,141,85,.06))}
-.tu-lot small,.tu-lot span{display:block;font-family:var(--sans);font-size:13px;color:var(--ink2);margin-bottom:6px}
-.tu-lot b{display:block;font-size:34px;font-weight:600;color:var(--dore);margin-bottom:6px}
-.tu-pas{font-size:13px;color:var(--ink2)}
-.tuto h2{font-family:var(--serif);font-weight:600;font-size:29px;line-height:1.15;margin:6px 0 10px;outline:0}
-.tuto p{font-size:16px;line-height:1.55;color:var(--ink2);margin:0 auto;max-width:420px}
-.tuto .tu-revenir{font-size:14px;color:var(--dore);margin-top:12px}
+/* l'espace connecté : titre, contenu, barre du bas */
+body.vue-appli{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.vue-appli #langues,body.vue-appli header .phenix,body.vue-appli header h1{display:none}
+body.vue-appli header{text-align:left;max-width:640px;margin:0 auto;padding-bottom:0}
+body.vue-appli .sous{font-family:var(--serif);font-size:31px;font-weight:500;letter-spacing:0;text-transform:none;
+  color:var(--ink);margin:0;overflow-wrap:anywhere}
+body.vue-carte .sous{display:none}
+#nav{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;justify-content:center;background:#0D2433;
+  border-top:1px solid var(--fil2);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+#nav[hidden]{display:none}
+#nav button{flex:1;max-width:160px;min-width:0;min-height:58px;background:none;border:0;color:var(--ink2);font-family:var(--sans);
+  font-size:13px;font-weight:400;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+#nav svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#nav button[aria-current]{color:var(--dore);font-weight:500}
+
+.heros{text-align:center;padding:24px 20px}
+.nu{display:block;width:100%;background:none;border:0;padding:0;color:inherit;font-family:inherit;cursor:pointer}
+.heros strong{display:block;font-size:18px;font-weight:400;line-height:1.4;margin-top:14px}
+.anneau{position:relative;width:184px;height:184px;margin:0 auto}
+.anneau svg{width:100%;height:100%;transform:rotate(-90deg)}
+.anneau circle{fill:none;stroke:var(--fil2);stroke-width:8}
+.anneau circle.plein{stroke:var(--dore);stroke-linecap:round}
+.anneau>div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.anneau b{font-family:var(--sans);font-size:58px;font-weight:500;line-height:1}
+.anneau span{font-size:16px;color:var(--ink2);margin-top:4px}
+.ligne{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:56px;margin-bottom:10px;padding:0 20px;
+  background:var(--carte);border:1px solid var(--fil2);border-radius:16px;color:var(--ink);font-family:var(--sans);font-size:16px;
+  font-weight:400;text-decoration:none;text-align:left;cursor:pointer}
+.ligne::after{content:"";width:8px;height:8px;border:solid var(--cuivre);border-width:1.5px 1.5px 0 0;transform:rotate(45deg)}
+#aide.ligne{margin-bottom:14px}
+
+.solde{font-size:17px;margin-bottom:8px}
+.solde b{font-weight:500;color:var(--dore)}
+.palier{display:flex;align-items:center;gap:14px;padding:15px 0;border-top:1px solid var(--fil2);color:var(--ink2)}
+.pal-n{width:52px;font-size:24px;font-weight:500;line-height:1;text-align:center}
+.pal-n small{display:block;font-size:12px;font-weight:300;margin-top:4px}
+.pal-t{flex:1;min-width:0;font-size:14px;line-height:1.4}
+.pal-t b{display:block;font-size:17px;font-weight:500;color:var(--ink)}
+.jauge{height:5px;border-radius:3px;background:var(--fil2);margin-top:8px;overflow:hidden}
+.jauge i{display:block;height:100%;background:var(--cuivre)}
+.pal-e{font-size:13px;text-align:right;max-width:84px}
+.palier.pret .pal-n{color:var(--dore)}
+.palier.pret .jauge i{background:var(--dore)}
+.palier.pret .pal-e{background:var(--dore);color:var(--nuit);font-weight:500;padding:7px 10px;border-radius:10px;text-align:center}
+
+.carte-membre{min-height:0;padding:24px;margin-bottom:16px}
+.cm-logo{right:16px;top:18px;height:112px}
+.cm-nom{margin-top:34px;padding-right:0;font-size:40px}
+.cm-nom.long{font-size:28px}
+.cm-qr{align-self:center;width:min(236px,72vw);background:#fff;border-radius:16px;padding:6px;margin-top:22px}
+.cm-qr svg{display:block;width:100%}
+.cm-code{text-align:center;font-size:32px;margin-top:16px}
+
+/* le mode d'emploi, une idée par écran */
+body.vue-tuto header .phenix,body.vue-tuto header h1,body.vue-tuto .sous{display:none}
+body.vue-tuto #langues{margin-bottom:0}
+.tuto{text-align:center;max-width:440px;margin:0 auto}
+.tu-dessin{position:relative;height:270px;display:flex;align-items:center;justify-content:center}
+.tu-carte{position:relative;overflow:hidden;width:270px;height:172px;border-radius:17px;background:var(--navy);transform:rotate(-4deg);
+  box-shadow:0 18px 36px rgba(0,0,0,.4);text-align:left;padding:18px;display:flex;flex-direction:column;justify-content:flex-end}
+.tu-carte img{position:absolute;right:14px;top:14px;height:104px}
+.tu-carte b{font-family:var(--serif);font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tu-carte i{font-style:normal;font-size:20px;font-weight:500;letter-spacing:.13em;color:#8CCBEE;margin-top:5px}
+.tu-plus{position:absolute;right:calc(50% - 150px);bottom:26px;background:var(--dore);color:var(--nuit);font-size:18px;font-weight:500;
+  padding:9px 16px;border-radius:22px;transform:rotate(5deg);box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.tu-qr{width:196px;background:#fff;border-radius:18px;padding:6px;box-shadow:0 18px 36px rgba(0,0,0,.4)}
+.tu-qr svg{display:block;width:100%}
+.tu-ticket{width:270px;background:var(--creme);color:var(--nuit);border-radius:4px 4px 14px 14px;padding:20px;text-align:left;
+  box-shadow:0 18px 36px rgba(0,0,0,.4)}
+.tu-ticket small{font-size:13px;font-weight:400;opacity:.7}
+.tuto .tu-ticket p{display:flex;gap:10px;align-items:baseline;color:inherit;font-size:17px;font-weight:400;margin:12px 0 0;max-width:none;min-height:0}
+.tu-ticket p span:first-child{flex:1}
+.tu-ticket p b{min-width:52px;text-align:right;font-size:24px;font-weight:500;color:#8A6215}
+.tu-ticket p.non{opacity:.55}
+.tu-ticket p.non b{color:inherit}
+.tuto .tu-ticket p.code{justify-content:center;font-size:24px;font-weight:500;letter-spacing:.08em;border:1.5px dashed #B98D55;border-radius:10px;padding:14px 4px}
+.tu-lot{min-width:240px;padding:30px 24px;border:1px solid var(--cuivre);border-radius:18px;font-family:var(--serif);font-size:32px;font-weight:600;
+  background:linear-gradient(150deg,rgba(212,168,67,.26),rgba(185,141,85,.1));box-shadow:0 18px 36px rgba(0,0,0,.3)}
+.tu-lot small{display:block;font-family:var(--sans);font-size:13px;font-weight:300;color:var(--ink2);margin-bottom:8px}
+.tu-points{display:flex;gap:8px;justify-content:center;margin:4px 0 16px}
+.tu-points i{width:8px;height:8px;border-radius:5px;background:var(--fil)}
+.tu-points i.ici{width:26px;background:var(--dore)}
+.tuto h2{font-family:var(--serif);font-weight:600;font-size:34px;line-height:1.1;margin:0 0 12px;outline:0;text-wrap:balance}
+.tuto p{font-size:17px;line-height:1.5;color:rgba(246,240,228,.8);margin:0 auto;max-width:400px;min-height:102px}
+body.vue-tuto button.plein{min-height:56px;font-size:17px}
+body.vue-tuto button.lien{margin-top:4px}
+@media(max-height:700px){
+  body.vue-tuto header{padding-top:calc(12px + env(safe-area-inset-top))}
+  .tu-dessin{height:196px}.tu-dessin>*{zoom:.74}
+  .tuto h2{font-size:28px}.tuto p{font-size:16px;min-height:0}
+}
+@media(max-width:360px){#nav button{font-size:12px;padding:0}.pal-n{width:44px;font-size:21px}.palier{gap:10px}.pal-e{max-width:72px}}
 </style>
 </head>
 <body>
 
 <header>
-  <div id="langues" role="group"></div>
+  <div id="langues" class="langues" role="group"></div>
   <div class="phenix" aria-hidden="true"></div>
   <h1>Brasserie <span>Phoenix</span></h1>
   <div class="sous" id="sous">Votre espace</div>
@@ -194,7 +264,9 @@ body.vue-tuto #langues{margin-bottom:10px}
 <main id="corps">
   <div class="chargement">…</div>
 </main>
+<nav id="nav" hidden></nav>
 
+<script src="club-qr.js"></script>
 <script src="club-points.js"></script>
 <script>
 (function(){
@@ -234,9 +306,9 @@ fr:{
   bientot:'Bientôt à vous', dans:'Utilisable dans {n} heures', dans1:'Utilisable dans moins d\'une heure',
   attente:'Elle s\'ouvre 24 heures après votre visite. Vous avez ensuite jusqu\'à la date indiquée pour en profiter.',
   rien:'Rien en ce moment.<br>Une nouvelle promotion vous attend à votre prochaine visite.', premiere:'Votre première promotion sera tirée<br>lors de votre premier passage.',
-  carte:'Votre carte', voirCarte:'Voir ma carte de membre', carteAide:'Montrez votre carte ou donnez ce code en fin de repas. Votre visite est comptée et une promotion est tirée pour la prochaine fois.',
+  carte:'Votre carte', voirCarte:'Voir ma carte de membre', 
   visites:'Visites : {n}', derniere:'dernière le {d}', comment:'Comment ça marche ?',
-  reseaux:'Sur nos réseaux', voirPub:'voir la publication', nouvelles:'Les nouvelles', rienNeuf:'Rien de neuf pour l\'instant.<br>Revenez : c\'est ici que les nouvelles arrivent en premier.', exclusif:'exclusif',
+  reseaux:'Sur nos réseaux', voirPub:'voir la publication', nouvelles:'Les nouvelles', exclusif:'exclusif',
   infos:'Vos informations', prenomC:'Prénom', telC:'Téléphone', votreEmail:'Votre email : {e}',
   garde:'Nous conservons aussi le jour et le mois de votre anniversaire, vos visites et leur montant, vos points et vos promotions. Pas d\'adresse, pas d\'année de naissance.',
   enregistrer:'Enregistrer', enregistre:'C\'est enregistré.', sortir:'Me déconnecter', effacer:'Effacer mon compte',
@@ -245,14 +317,15 @@ fr:{
   site:'Voir le site', reserver:'Réserver une table',
   membre:'Membre', wallet:'Ajouter à Google Wallet', walletInfo:'Votre prénom et votre code sont transmis à Google pour créer la carte.', walletRate:'Impossible pour le moment. Réessayez dans un instant.', retour:'Retour à mon espace',
   resume:['Inscrivez-vous avec votre email. C\'est gratuit.','Montrez votre carte en fin de repas.','Une promotion est tirée pour votre prochaine visite.'],
-  etape:'Étape {n} sur {m}', suivant:'Suivant', passer:'Passer', compris:'J\'ai compris', exemple:'Exemple', exPromo:'Un dessert offert',
-  delai:'24 heures', delaiTxt:'après votre visite, elle est à vous',
-  tuto:[['Votre carte est ici','Touchez « Voir ma carte de membre » : votre prénom et votre code s\'affichent en grand.'],
-        ['Montrez-la en fin de repas','Avant de payer, montrez votre carte ou donnez votre code à votre serveur. Votre visite est enregistrée.'],
-        ['Une promotion est tirée','Un café, un dessert, une coupe de cava… Elle apparaît ici, dans votre espace.'],
-        ['Revenez en profiter','Elle est valable jusqu\'à 30 jours après votre visite. Montrez son code avant de demander l\'addition.']],
-  points:'points', tutoPts:'Gagnez aussi des points', tutoPtsTxt:'{u} de nourriture = {e} point. {p} points = {v} de remise sur la nourriture. Les boissons ne comptent pas.',
-  revenir:'Pour revenir ici : le bouton « Mon Club » sur notre site.'
+  etape:'Étape {n} sur {m}', suivant:'Suivant', passer:'Passer', exemple:'Exemple', exPromo:'Un dessert offert',
+  tuto:[
+    ['bienvenue','Manger ici vous rapporte','À chaque repas, votre carte peut vous faire gagner. Voici comment, en une minute.'],
+    ['scan','Montrez votre carte','Avant de payer, ouvrez « Ma carte ». Votre serveur scanne le QR code, et c\'est tout.'],
+    ['*gagne','Vos points s\'ajoutent','{u} de nourriture = {e} point. Ici, 60 € de plats donnent 60 points. Les boissons ne comptent pas.'],
+    ['*cadeau','{p} points = {v} offerts','Votre serveur scanne votre carte et {v} sont déduits de votre nourriture, tout seuls. Avec 200 points, c\'est le double. Vos points n\'expirent pas.'],
+    ['surprise','Une surprise pour la prochaine fois','Votre carte est scannée ? Un cadeau est tiré au sort : café, dessert, coupe de cava… Il s\'ouvre 24 heures plus tard et reste valable jusqu\'à 30 jours après votre visite.'],
+    ['*ticket','Carte oubliée ? Gardez le ticket','Scannez le QR code de votre ticket dans les 24 heures. Il donne vos points, mais pas de cadeau. Un ticket par jour de visite, quatre par mois.']],
+  nAccueil:'Accueil', nRec:'Récompenses', nCarte:'Ma carte', nCompte:'Compte', pts:'points', aUtiliser:'{v} à utiliser sur votre nourriture', plusQue:'Encore {n} points et {v} sont à vous', montrer:'Montrer ma carte', recTitre:'Vos récompenses', recSolde:'Vous avez {n} points', recLib:'{v} offerts', recSur:'sur votre nourriture', recPret:'À utiliser', recReste:'Encore {n}', recUtiliser:'Montrez votre carte avant de payer : la remise se fait toute seule.', recRegle:'{u} de nourriture = {e} point. Les boissons ne comptent pas. Vos points n\'expirent pas. Points et promotion ne s\'additionnent pas : la caisse prend le plus avantageux pour vous.', scan:'Montrez ce code à votre serveur avant de payer.', langue:'Langue', commencer:'Voir comment', cparti:'C\'est parti !', repas:'Repas', boissons:'Boissons', ticket:'Votre ticket', offerts:'offerts', 
 },
 es:{
   espace:'Su espacio', club:'Su tarjeta del Club Phoenix', bienvenue:'Bienvenida', bonjour:'Hola, {n}', bonjour0:'Hola', aurevoir:'Hasta pronto',
@@ -275,9 +348,9 @@ es:{
   bientot:'Muy pronto', dans:'Disponible en {n} horas', dans1:'Disponible en menos de una hora',
   attente:'Se activa 24 horas después de su visita. Luego puede usarla hasta la fecha indicada.',
   rien:'Nada por ahora.<br>Una nueva promoción le espera en su próxima visita.', premiere:'Su primera promoción se sorteará<br>en su primera visita.',
-  carte:'Su tarjeta', voirCarte:'Ver mi tarjeta de socio', carteAide:'Enseñe su tarjeta o dé este código al final de la comida. Contamos su visita y sorteamos una promoción para la próxima vez.',
+  carte:'Su tarjeta', voirCarte:'Ver mi tarjeta de socio', 
   visites:'Visitas: {n}', derniere:'última el {d}', comment:'¿Cómo funciona?',
-  reseaux:'En nuestras redes', voirPub:'ver la publicación', nouvelles:'Novedades', rienNeuf:'Nada nuevo por ahora.<br>Vuelva pronto: las novedades llegan aquí primero.', exclusif:'exclusivo',
+  reseaux:'En nuestras redes', voirPub:'ver la publicación', nouvelles:'Novedades', exclusif:'exclusivo',
   infos:'Sus datos', prenomC:'Nombre', telC:'Teléfono', votreEmail:'Su correo: {e}',
   garde:'También guardamos el día y el mes de su cumpleaños, sus visitas y el importe, sus puntos y sus promociones. Ni dirección ni año de nacimiento.',
   enregistrer:'Guardar', enregistre:'Guardado.', sortir:'Cerrar sesión', effacer:'Borrar mi cuenta',
@@ -286,14 +359,15 @@ es:{
   site:'Ver la web', reserver:'Reservar una mesa',
   membre:'Socio', wallet:'Añadir a Google Wallet', walletInfo:'Su nombre y su código se envían a Google para crear la tarjeta.', walletRate:'No es posible por ahora. Inténtelo de nuevo en un momento.', retour:'Volver a mi espacio',
   resume:['Regístrese con su correo. Es gratis.','Enseñe su tarjeta al final de la comida.','Sorteamos una promoción para su próxima visita.'],
-  etape:'Paso {n} de {m}', suivant:'Siguiente', passer:'Saltar', compris:'Entendido', exemple:'Ejemplo', exPromo:'Un postre gratis',
-  delai:'24 horas', delaiTxt:'después de su visita, ya es suya',
-  tuto:[['Su tarjeta está aquí','Toque « Ver mi tarjeta de socio »: verá su nombre y su código en grande.'],
-        ['Enséñela al final de la comida','Antes de pagar, enseñe su tarjeta o dé su código a su camarero. Así registramos su visita.'],
-        ['Se sortea una promoción','Un café, un postre, una copa de cava… Aparece aquí, en su espacio.'],
-        ['Vuelva para disfrutarla','Es válida hasta 30 días después de su visita. Enseñe el código antes de pedir la cuenta.']],
-  points:'puntos', tutoPts:'Gane también puntos', tutoPtsTxt:'{u} de comida = {e} punto. {p} puntos = {v} de descuento en la comida. Las bebidas no cuentan.',
-  revenir:'Para volver aquí: el botón « Mi Club » de nuestra web.'
+  etape:'Paso {n} de {m}', suivant:'Siguiente', passer:'Saltar', exemple:'Ejemplo', exPromo:'Un postre gratis',
+  tuto:[
+    ['bienvenue','Comer aquí tiene premio','En cada comida, su tarjeta puede hacerle ganar. Le explicamos cómo en un minuto.'],
+    ['scan','Enseñe su tarjeta','Antes de pagar, abra « Mi tarjeta ». Su camarero escanea el código QR y ya está.'],
+    ['*gagne','Sus puntos se suman','{u} de comida = {e} punto. Aquí, 60 € de platos dan 60 puntos. Las bebidas no cuentan.'],
+    ['*cadeau','{p} puntos = {v} de regalo','Su camarero escanea su tarjeta y se descuentan {v} de su comida, sin pedir nada. Con 200 puntos, el doble. Sus puntos no caducan.'],
+    ['surprise','Una sorpresa para la próxima vez','¿Han escaneado su tarjeta? Se sortea un regalo: café, postre, copa de cava… Se activa 24 horas más tarde y es válido hasta 30 días después de su visita.'],
+    ['*ticket','¿Olvidó la tarjeta? Guarde el tique','Escanee el código QR de su tique en las 24 horas siguientes. Le da sus puntos, pero no el regalo. Un tique por día de visita, cuatro al mes.']],
+  nAccueil:'Inicio', nRec:'Premios', nCarte:'Mi tarjeta', nCompte:'Cuenta', pts:'puntos', aUtiliser:'{v} para usar en su comida', plusQue:'Le faltan {n} puntos para conseguir {v}', montrer:'Enseñar mi tarjeta', recTitre:'Sus premios', recSolde:'Tiene {n} puntos', recLib:'{v} de regalo', recSur:'en su comida', recPret:'Para usar', recReste:'Faltan {n}', recUtiliser:'Enseñe su tarjeta antes de pagar: el descuento se aplica solo.', recRegle:'{u} de comida = {e} punto. Las bebidas no cuentan. Sus puntos no caducan. Los puntos y la promoción no se suman: la caja aplica lo que más le conviene.', scan:'Enseñe este código a su camarero antes de pagar.', langue:'Idioma', commencer:'Ver cómo', cparti:'¡Vamos!', repas:'Comida', boissons:'Bebidas', ticket:'Su tique', offerts:'de regalo', 
 },
 en:{
   espace:'Your account', club:'Your Club Phoenix card', bienvenue:'Welcome', bonjour:'Hello {n}', bonjour0:'Hello', aurevoir:'Goodbye',
@@ -316,9 +390,9 @@ en:{
   bientot:'Yours soon', dans:'Available in {n} hours', dans1:'Available in less than an hour',
   attente:'It opens 24 hours after your visit. You can then use it until the date shown.',
   rien:'Nothing right now.<br>A new offer is waiting for you on your next visit.', premiere:'Your first offer will be drawn<br>on your first visit.',
-  carte:'Your card', voirCarte:'See my member card', carteAide:'Show your card or give this code at the end of your meal. We count your visit and draw an offer for next time.',
+  carte:'Your card', voirCarte:'See my member card', 
   visites:'Visits: {n}', derniere:'last on {d}', comment:'How does it work?',
-  reseaux:'On social media', voirPub:'see the post', nouvelles:'News', rienNeuf:'Nothing new for now.<br>Come back soon: news arrives here first.', exclusif:'exclusive',
+  reseaux:'On social media', voirPub:'see the post', nouvelles:'News', exclusif:'exclusive',
   infos:'Your details', prenomC:'First name', telC:'Phone', votreEmail:'Your email: {e}',
   garde:'We also keep the day and month of your birthday, your visits and the amount spent, your points and your offers. No address, no year of birth.',
   enregistrer:'Save', enregistre:'Saved.', sortir:'Sign out', effacer:'Delete my account',
@@ -327,14 +401,15 @@ en:{
   site:'Visit the website', reserver:'Book a table',
   membre:'Member', wallet:'Add to Google Wallet', walletInfo:'Your first name and your code are sent to Google to create the card.', walletRate:'Not possible right now. Please try again in a moment.', retour:'Back to my account',
   resume:['Sign up with your email. It is free.','Show your card at the end of your meal.','An offer is drawn for your next visit.'],
-  etape:'Step {n} of {m}', suivant:'Next', passer:'Skip', compris:'Got it', exemple:'Example', exPromo:'A free dessert',
-  delai:'24 hours', delaiTxt:'after your visit, it is yours',
-  tuto:[['Your card is here','Tap « See my member card »: your name and your code are shown in large print.'],
-        ['Show it at the end of your meal','Before you pay, show your card or give your code to your waiter. Your visit is then recorded.'],
-        ['An offer is drawn','A coffee, a dessert, a glass of cava… It appears here, in your account.'],
-        ['Come back and enjoy it','It is valid for up to 30 days after your visit. Show its code before asking for the bill.']],
-  points:'points', tutoPts:'Earn points too', tutoPtsTxt:'{u} of food = {e} point. {p} points = {v} off food. Drinks do not count.',
-  revenir:'To come back here: the « My Club » button on our website.'
+  etape:'Step {n} of {m}', suivant:'Next', passer:'Skip', exemple:'Example', exPromo:'A free dessert',
+  tuto:[
+    ['bienvenue','Eating here pays off','Your card can reward you at every meal. Here is how, in one minute.'],
+    ['scan','Show your card','Before you pay, open « My card ». Your waiter scans the QR code, and that is it.'],
+    ['*gagne','Your points add up','{u} of food = {e} point. Here, €60 of dishes earns 60 points. Drinks do not count.'],
+    ['*cadeau','{p} points = {v} off','Your waiter scans your card and {v} comes off your food, automatically. With 200 points, it is double. Your points do not expire.'],
+    ['surprise','A surprise for next time','Card scanned? A gift is drawn for you: coffee, dessert, glass of cava… It opens 24 hours later and is valid for up to 30 days after your visit.'],
+    ['*ticket','Forgot your card? Keep the receipt','Scan the QR code on your receipt within 24 hours. It gives you your points, but no gift. One receipt per day of visit, four a month.']],
+  nAccueil:'Home', nRec:'Rewards', nCarte:'My card', nCompte:'Account', pts:'points', aUtiliser:'{v} to spend on your food', plusQue:'{n} more points and {v} is yours', montrer:'Show my card', recTitre:'Your rewards', recSolde:'You have {n} points', recLib:'{v} off', recSur:'your food', recPret:'Ready to use', recReste:'{n} to go', recUtiliser:'Show your card before you pay: the discount is applied automatically.', recRegle:'{u} of food = {e} point. Drinks do not count. Your points do not expire. Points and offers cannot be combined: the till picks the better one for you.', scan:'Show this code to your waiter before you pay.', langue:'Language', commencer:'Show me how', cparti:'Let\'s go!', repas:'Food', boissons:'Drinks', ticket:'Your receipt', offerts:'off', 
 },
 nl:{
   espace:'Uw account', club:'Uw kaart van Club Phoenix', bienvenue:'Welkom', bonjour:'Dag {n}', bonjour0:'Dag', aurevoir:'Tot ziens',
@@ -357,9 +432,9 @@ nl:{
   bientot:'Binnenkort voor u', dans:'Te gebruiken over {n} uur', dans1:'Te gebruiken binnen een uur',
   attente:'Ze gaat in 24 uur na uw bezoek. Daarna kunt u ze gebruiken tot de vermelde datum.',
   rien:'Momenteel niets.<br>Bij uw volgende bezoek wacht een nieuwe aanbieding.', premiere:'Uw eerste aanbieding wordt geloot<br>bij uw eerste bezoek.',
-  carte:'Uw kaart', voirCarte:'Mijn lidkaart bekijken', carteAide:'Toon uw kaart of geef deze code aan het einde van de maaltijd. Wij tellen uw bezoek en loten een aanbieding voor de volgende keer.',
+  carte:'Uw kaart', voirCarte:'Mijn lidkaart bekijken', 
   visites:'Bezoeken: {n}', derniere:'laatste op {d}', comment:'Hoe werkt het?',
-  reseaux:'Op sociale media', voirPub:'bericht bekijken', nouvelles:'Nieuws', rienNeuf:'Nog niets nieuws.<br>Kom terug: het nieuws verschijnt hier als eerste.', exclusif:'exclusief',
+  reseaux:'Op sociale media', voirPub:'bericht bekijken', nouvelles:'Nieuws', exclusif:'exclusief',
   infos:'Uw gegevens', prenomC:'Voornaam', telC:'Telefoon', votreEmail:'Uw e-mailadres: {e}',
   garde:'Wij bewaren ook de dag en de maand van uw verjaardag, uw bezoeken en het bedrag, uw punten en uw aanbiedingen. Geen adres, geen geboortejaar.',
   enregistrer:'Opslaan', enregistre:'Opgeslagen.', sortir:'Afmelden', effacer:'Mijn account wissen',
@@ -368,14 +443,15 @@ nl:{
   site:'Naar de website', reserver:'Een tafel reserveren',
   membre:'Lid', wallet:'Toevoegen aan Google Wallet', walletInfo:'Uw voornaam en uw code worden naar Google gestuurd om de kaart te maken.', walletRate:'Dit lukt nu niet. Probeer het zo meteen opnieuw.', retour:'Terug naar mijn account',
   resume:['Schrijf u in met uw e-mailadres. Het is gratis.','Toon uw kaart aan het einde van de maaltijd.','Er wordt een aanbieding geloot voor uw volgende bezoek.'],
-  etape:'Stap {n} van {m}', suivant:'Volgende', passer:'Overslaan', compris:'Begrepen', exemple:'Voorbeeld', exPromo:'Een gratis dessert',
-  delai:'24 uur', delaiTxt:'na uw bezoek is ze van u',
-  tuto:[['Uw kaart vindt u hier','Tik op « Mijn lidkaart bekijken »: uw voornaam en uw code verschijnen in het groot.'],
-        ['Toon ze aan het einde van de maaltijd','Toon uw kaart of geef uw code aan de bediening voordat u betaalt. Zo wordt uw bezoek geregistreerd.'],
-        ['Er wordt een aanbieding geloot','Een koffie, een dessert, een glas cava… Ze verschijnt hier, in uw account.'],
-        ['Kom terug en geniet ervan','Ze is geldig tot 30 dagen na uw bezoek. Toon de code voordat u de rekening vraagt.']],
-  points:'punten', tutoPts:'Verdien ook punten', tutoPtsTxt:'{u} aan eten = {e} punt. {p} punten = {v} korting op het eten. Dranken tellen niet mee.',
-  revenir:'Hier terugkomen: de knop « Mijn Club » op onze website.'
+  etape:'Stap {n} van {m}', suivant:'Volgende', passer:'Overslaan', exemple:'Voorbeeld', exPromo:'Een gratis dessert',
+  tuto:[
+    ['bienvenue','Hier eten loont','Uw kaart kan u bij elke maaltijd belonen. Zo werkt het, in één minuut.'],
+    ['scan','Toon uw kaart','Open « Mijn kaart » voordat u betaalt. De bediening scant de QR-code, en klaar.'],
+    ['*gagne','Uw punten tellen op','{u} aan eten = {e} punt. Hier levert € 60 aan gerechten 60 punten op. Dranken tellen niet mee.'],
+    ['*cadeau','{p} punten = {v} cadeau','De bediening scant uw kaart en er gaat {v} van uw eten af, helemaal vanzelf. Met 200 punten is dat het dubbele. Uw punten vervallen niet.'],
+    ['surprise','Een verrassing voor de volgende keer','Kaart gescand? Dan loten wij een cadeau: koffie, dessert, glas cava… Het gaat 24 uur later in en is geldig tot 30 dagen na uw bezoek.'],
+    ['*ticket','Kaart vergeten? Bewaar de kassabon','Scan de QR-code op uw kassabon binnen 24 uur. U krijgt uw punten, maar geen cadeau. Eén kassabon per bezoekdag, vier per maand.']],
+  nAccueil:'Home', nRec:'Beloningen', nCarte:'Mijn kaart', nCompte:'Account', pts:'punten', aUtiliser:'{v} te gebruiken voor uw eten', plusQue:'Nog {n} punten en {v} is van u', montrer:'Mijn kaart tonen', recTitre:'Uw beloningen', recSolde:'U hebt {n} punten', recLib:'{v} cadeau', recSur:'op uw eten', recPret:'Te gebruiken', recReste:'Nog {n}', recUtiliser:'Toon uw kaart voordat u betaalt: de korting gaat er vanzelf af.', recRegle:'{u} aan eten = {e} punt. Dranken tellen niet mee. Uw punten vervallen niet. Punten en aanbieding gaan niet samen: de kassa kiest wat voor u het voordeligst is.', scan:'Toon deze code aan de bediening voordat u betaalt.', langue:'Taal', commencer:'Toon mij hoe', cparti:'Aan de slag!', repas:'Eten', boissons:'Dranken', ticket:'Uw kassabon', offerts:'cadeau', 
 }};
 
 /* Les lots du tirage sont enregistrés en français : on les traduit à
@@ -414,13 +490,16 @@ function jolieDate(s){
 function lienSite(ancre){ return SITE + '?lang=' + LANG + (ancre || ''); }
 
 /* L'écran affiché, pour le redessiner quand on change de langue. */
-var ECRAN = null;
-function ecran(f){ ECRAN = f; document.body.classList.remove('vue-carte','vue-tuto'); }
+var ECRAN = null, ONGLET = 'accueil';
+function ecran(f){ ECRAN = f; document.body.classList.remove('vue-carte','vue-tuto','vue-appli'); el('nav').hidden = true; }
 function langues(){
   document.documentElement.lang = LANG;
   document.title = t('titre');
   el('langues').setAttribute('aria-label', t('choixLangue'));
-  el('langues').innerHTML = LANGUES.map(function(l){
+  el('langues').innerHTML = boutonsLangue();
+}
+function boutonsLangue(){
+  return LANGUES.map(function(l){
     return '<button type="button" data-l="'+l+'" aria-pressed="'+(l===LANG)+'">'+l.toUpperCase()+'</button>'; }).join('');
 }
 
@@ -608,53 +687,83 @@ function vueInscription(){
 /* ─── 4. le mode d'emploi ──────────────────────────────────────────
    Montré une fois par téléphone à l'entrée, puis sur demande.
    N'y décrire que ce qui marche déjà pour le client. */
-function euros(v){ v = Number(v); return LANG === 'en' ? '€'+v : LANG === 'nl' ? '€ '+v : v+' €'; }
-/* L'étape des points n'apparaît que si le moteur les compte. */
-function etapesTuto(){
-  var r = CLUB && CLUB.regles, l = T[LANG].tuto;
-  return r ? l.concat([[t('tutoPts'), t('tutoPtsTxt',{e:Number(r.parEuro), u:euros(1), p:Number(r.palier), v:euros(r.valeur)})]]) : l;
+function euros(v){ v = Number(v); return LANG === 'en' ? '€'+v : LANG === 'nl' ? '€\u00a0'+v : v+'\u00a0€'; }
+function regles(){ return CLUB && CLUB.regles && CLUB.regles.palier > 0 ? CLUB.regles : null; }
+function valeurs(){
+  var g = regles();
+  return g ? { e:Number(g.parEuro), u:euros(1), p:Number(g.palier), v:euros(g.valeur) } : {};
+}
+/* Les étapes marquées * parlent des points : sans points, elles disparaissent. */
+function etapesTuto(){ return T[LANG].tuto.filter(function(x){ return regles() || x[0].charAt(0) !== '*'; }); }
+function remplit(x, v){ return x.replace(/\{(\w)\}/g, function(_, c){ return v[c] != null ? v[c] : ''; }); }
+function anneau(part, dedans){
+  var tour = 2 * Math.PI * 54;
+  return '<div class="anneau"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/>'
+    + (part > 0 ? '<circle class="plein" cx="60" cy="60" r="54" stroke-dasharray="'+(tour*Math.min(1,part)).toFixed(1)+' '+tour.toFixed(1)+'"/>' : '')
+    + '</svg><div>'+dedans+'</div></div>';
+}
+function dessinTuto(cle){
+  var f = FICHE || {}, code = f.codePerso || 'ABC234', v = valeurs();
+  var qr = window.PhxQR ? PhxQR.svg(code) : '';
+  return {
+    bienvenue: '<div class="tu-carte"><img src="phenix-bleu.webp" alt=""><b>'+esc(f.prenom||t('membre'))+'</b><i>'+esc(code)+'</i></div>'
+      + (v.p ? '<span class="tu-plus">+60 '+t('pts')+'</span>' : ''),
+    scan: '<div class="tu-qr">'+qr+'</div>',
+    gagne: '<div class="tu-ticket"><small>'+t('exemple')+'</small><p><span>'+t('repas')+'</span><span>'+euros(60)+'</span><b>+60</b></p>'
+      + '<p class="non"><span>'+t('boissons')+'</span><span>'+euros(18)+'</span><b>0</b></p></div>',
+    cadeau: anneau(1, '<b>'+(v.v||'')+'</b><span>'+t('offerts')+'</span>'),
+    surprise: '<div class="tu-lot"><small>'+t('exemple')+'</small>'+t('exPromo')+'</div>',
+    ticket: '<div class="tu-ticket"><small>'+t('ticket')+'</small><p class="code">K7M4R·D29XW</p></div>'
+  }[cle];
 }
 function vueTuto(n){
   n = n || 0;
-  var f = FICHE || {}, pas = etapesTuto(), fin = n === pas.length - 1;
-  ecran(function(){ vueTuto(n); });
+  var pas = etapesTuto(), x = pas[n], fin = n === pas.length - 1;
+  ecran(function(){ vueTuto(Math.min(n, etapesTuto().length - 1)); });
   document.body.classList.add('vue-tuto');
   window.scrollTo(0, 0);
-  el('sous').textContent = t('comment').replace(/^¿|\s*\?$/g, '');
-  var code = esc(f.codePerso || 'ABC234');
-  var regles = CLUB && CLUB.regles;
-  var dessins = [
-    '<div class="tu-carte"><img src="phenix-bleu.webp" alt=""><b>'+esc(f.prenom||t('membre'))+'</b><i>'+code+'</i></div>',
-    '<div class="tu-code">'+code+'</div>',
-    '<div class="tu-lot"><small>'+t('exemple')+'</small>'+t('exPromo')+'</div>',
-    '<div class="tu-lot"><b>'+t('delai')+'</b><span>'+t('delaiTxt')+'</span></div>'
-  ];
-  if(regles) dessins.push('<div class="tu-lot"><b>'+Number(regles.palier)+' '+t('points')+'</b><span>= '+euros(regles.valeur)+'</span></div>');
-  corps('<div class="carte tuto">'
-    + '<div class="tu-dessin">'+dessins[n]+'</div>'
-    + '<div class="tu-pas">'+t('etape',{n:n+1, m:pas.length})+'</div>'
-    + '<h2 id="tuTitre" tabindex="-1">'+pas[n][0]+'</h2><p>'+pas[n][1]+'</p>'
-    + (fin ? '<p class="tu-revenir">'+t('revenir')+'</p>' : '')
-    + '<button class="plein" id="tuSuite">'+t(fin ? 'compris' : 'suivant')+'</button>'
-    + '</div>'
-    + (fin ? '' : '<button class="lien" id="tuPasser">'+t('passer')+'</button>'));
+  el('sous').textContent = '';
+  corps('<div class="tuto">'
+    + '<div class="tu-dessin">'+dessinTuto(x[0].replace('*',''))+'</div>'
+    + '<div class="tu-points" role="img" aria-label="'+t('etape',{n:n+1, m:pas.length})+'">'
+    + pas.map(function(_, i){ return '<i'+(i === n ? ' class="ici"' : '')+'></i>'; }).join('')+'</div>'
+    + '<h2 id="tuTitre" tabindex="-1">'+remplit(x[1], valeurs())+'</h2><p>'+remplit(x[2], valeurs())+'</p>'
+    + '<button class="plein" id="tuSuite">'+t(fin ? 'cparti' : n ? 'suivant' : 'commencer')+'</button>'
+    + '<button class="lien" id="tuPasser"'+(fin ? ' style="visibility:hidden"' : '')+'>'+t('passer')+'</button>'
+    + '</div>');
   el('tuTitre').focus();
-  var sort = function(){ garde('phx_tuto', '1'); vueEspace(); window.scrollTo(0, 0); };
+  var sort = function(){ garde('phx_tuto2', '1'); vueEspace(); window.scrollTo(0, 0); };
   el('tuSuite').onclick = fin ? sort : function(){ vueTuto(n + 1); };
-  if(el('tuPasser')) el('tuPasser').onclick = sort;
+  el('tuPasser').onclick = sort;
 }
 
-/* ─── 5. l'espace ──────────────────────────────────────────────── */
+/* ─── 5. l'espace : quatre écrans et une barre en bas ───────────── */
+var ICONES = {
+  accueil:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
+  rec:'<path d="M4 10h16v10H4zM3 6h18v4H3zM12 6v14M12 6C9 6 7 5 7.5 3.5S11 3 12 6c1-3 4-4 4.5-2.5S15 6 12 6"/>',
+  carte:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',
+  compte:'<path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 20c.5-4 4-5.5 8-5.5s7.5 1.5 8 5.5"/>'
+};
 function vueEspace(){
-  var f = FICHE || {};
   retientMembre();
   ecran(vueEspace);
-  el('sous').textContent = f.prenom ? t('bonjour',{n:f.prenom}) : t('espace');
-  var h = '';
+  document.body.classList.add('vue-appli');
+  document.body.classList.toggle('vue-carte', ONGLET === 'carte');
+  ({ accueil:vueAccueil, rec:vueRecompenses, carte:vueCarteMembre, compte:vueCompte })[ONGLET]();
+  var noms = { accueil:'nAccueil', rec:'nRec', carte:'nCarte', compte:'nCompte' };
+  el('nav').hidden = false;
+  el('nav').innerHTML = Object.keys(noms).map(function(k){
+    return '<button type="button" data-o="'+k+'"'+(k === ONGLET ? ' aria-current="page"' : '')+'>'
+      + '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICONES[k]+'</svg>'+t(noms[k])+'</button>'; }).join('');
+}
+function va(o){ ONGLET = o; vueEspace(); window.scrollTo(0, 0); }
+el('nav').onclick = function(ev){ var b = ev.target.closest('button'); if(b) va(b.getAttribute('data-o')); };
 
-  /* la promotion : utilisable, en attente, ou rien */
+/* La promotion tirée au sort : utilisable, en attente, ou rien. */
+function blocPromo(){
+  var f = FICHE || {}, h;
   if(f.promo && f.promo.etat === 'utilisable'){
-    h += '<div class="carte promo">'
+    return '<div class="carte promo">'
       + '<div class="etiq" style="justify-content:center">'+t('promo')+'</div>'
       + '<div class="lib">'+esc(lot(f.promo.libelle))+'</div>'
       + '<div class="code">'+esc(f.promo.code)+'</div>'
@@ -663,11 +772,12 @@ function vueEspace(){
           + (f.promo.joursRestants ? '<br>' + t('jours',{n:Number(f.promo.joursRestants)}) : '')
           + '</div>' : '')
       + '</div>';
-  } else if(f.promo){
+  }
+  if(f.promo){
     /* Tirée il y a moins de vingt-quatre heures. On ne la cache pas —
        c'est justement l'attente qui donne envie de revenir — mais on
        dit clairement qu'elle n'est pas encore à prendre. */
-    h += '<div class="carte promo attente">'
+    return '<div class="carte promo attente">'
       + '<div class="etiq" style="justify-content:center">'+t('bientot')+'</div>'
       + '<div class="lib">'+esc(lot(f.promo.libelle))+'</div>'
       + '<div class="attente-t">'
@@ -676,26 +786,40 @@ function vueEspace(){
       + '<div class="cond">'+t('attente')+'</div>'
       + (f.promo.expire ? '<div class="exp">'+t('jusqua',{d:esc(jolieDate(f.promo.expire))})+'</div>' : '')
       + '</div>';
-  } else {
-    h += '<div class="carte promo vide">'
-      + '<div class="etiq" style="justify-content:center">'+t('promo')+'</div>'
-      + '<div class="lib">'+t(f.passages ? 'rien' : 'premiere')+'</div></div>';
   }
+  return '<div class="carte promo vide">'
+    + '<div class="etiq" style="justify-content:center">'+t('promo')+'</div>'
+    + '<div class="lib">'+t(f.passages ? 'rien' : 'premiere')+'</div></div>';
+}
 
-  /* la carte de membre et son code */
-  h += '<div class="carte perso">'
-    + '<div class="etiq" style="justify-content:center">'+t('carte')+'</div>'
-    + (f.codePerso ? '<div class="code">'+esc(f.codePerso)+'</div>' : '')
-    + '<button class="plein" id="voirCarte" style="margin:4px 0 14px">'+t('voirCarte')+'</button>'
-    + '<p>'+t('carteAide')+'</p>'
-    + (f.passages ? '<p style="margin-top:10px;color:var(--ink3)">'+t('visites',{n:Number(f.passages)})
-        + (f.dernierPassage ? ' · '+t('derniere',{d:esc(jolieDate(f.dernierPassage))}) : '')+'</p>' : '')
-    + '<button class="vide" id="aide" style="margin-top:14px">'+t('comment')+'</button>'
-    + '</div>';
+/* 5a. l'accueil : les points, la carte à montrer, la promotion */
+function vueAccueil(){
+  var f = FICHE || {}, g = regles(), h = '';
+  el('sous').textContent = f.prenom ? t('bonjour',{n:f.prenom}) : t('bonjour0');
+  h += '<div class="carte heros">';
+  if(g){
+    var n = Number(CLUB.points) || 0, bons = Math.floor(n / g.palier), dans = n % g.palier;
+    h += '<button type="button" class="nu" id="versRec">'
+      + anneau(bons && !dans ? 1 : dans / g.palier, '<b id="ptsN">'+n+'</b><span>'+t('pts')+'</span>')
+      + '<strong>'+(bons ? t('aUtiliser',{v:euros(bons * g.valeur)}) : t('plusQue',{n:g.palier - dans, v:euros(g.valeur)}))+'</strong></button>';
+  }
+  h += '<button class="plein" id="voirCarte"'+(g ? '' : ' style="margin-top:0"')+'>'+t('montrer')+'</button></div>';
+  h += blocPromo();
+  h += '<a class="ligne" href="'+lienSite('#reserver')+'">'+t('reserver')+'</a>'
+    + '<button type="button" class="ligne" id="aide">'+t('comment')+'</button>';
 
-  h += '<div id="pts"></div>';
-
-  /* les publications des réseaux */
+  /* les nouvelles et les réseaux, seulement s'il y en a */
+  if(ANNONCES.length){
+    h += '<div class="carte"><div class="etiq">'+t('nouvelles')+'</div>';
+    ANNONCES.forEach(function(a){
+      h += '<div class="annonce">'
+        + '<div class="quand">'+esc(jolieDate(a.date))+'</div>'
+        + '<h3>'+esc(a.titre)+(a.exclusive?'<span class="excl">'+t('exclusif')+'</span>':'')+'</h3>'
+        + (a.texte ? '<p>'+esc(a.texte).replace(/\n/g,'<br>')+'</p>' : '')
+        + '</div>';
+    });
+    h += '</div>';
+  }
   if(RESEAUX.length){
     h += '<div class="carte"><div class="etiq">'+t('reseaux')+'</div>';
     RESEAUX.slice(0,6).forEach(function(r){
@@ -708,42 +832,82 @@ function vueEspace(){
     });
     h += '</div>';
   }
+  corps(h);
+  el('voirCarte').onclick = function(){ va('carte'); };
+  el('aide').onclick = function(){ vueTuto(0); };
+  if(el('versRec')) el('versRec').onclick = function(){ va('rec'); };
+}
 
-  /* les annonces */
-  h += '<div class="carte"><div class="etiq">'+t('nouvelles')+'</div>';
-  if(!ANNONCES.length){
-    h += '<div class="vide-txt">'+t('rienNeuf')+'</div>';
-  } else {
-    ANNONCES.forEach(function(a){
-      h += '<div class="annonce">'
-        + '<div class="quand">'+esc(jolieDate(a.date))+'</div>'
-        + '<h3>'+esc(a.titre)+(a.exclusive?'<span class="excl">'+t('exclusif')+'</span>':'')+'</h3>'
-        + (a.texte ? '<p>'+esc(a.texte).replace(/\n/g,'<br>')+'</p>' : '')
-        + '</div>';
-    });
+/* 5b. les récompenses : ce que valent les points, la promotion, les tickets */
+function vueRecompenses(){
+  var g = regles(), h = '';
+  el('sous').textContent = t('recTitre');
+  if(g){
+    var n = Number(CLUB.points) || 0, bons = Math.floor(n / g.palier), de = Math.max(1, bons - 1);
+    h += '<div class="carte"><div class="solde">'+t('recSolde',{n:'<b>'+n+'</b>'})+'</div>';
+    for(var i = de; i < de + 3; i++){
+      var but = i * g.palier, pret = n >= but;
+      h += '<div class="palier'+(pret ? ' pret' : '')+'"><div class="pal-n">'+but+'<small>'+t('pts')+'</small></div>'
+        + '<div class="pal-t"><b>'+t('recLib',{v:euros(i * g.valeur)})+'</b> '+t('recSur')
+        + '<div class="jauge"><i style="width:'+Math.min(100, Math.round(n / but * 100))+'%"></i></div></div>'
+        + '<div class="pal-e">'+(pret ? t('recPret') : t('recReste',{n:but - n}))+'</div></div>';
+    }
+    h += (bons ? '<p class="para" style="color:var(--ink);margin-top:14px">'+t('recUtiliser')+'</p>' : '')
+      + '<p class="para" style="margin-top:12px">'+t('recRegle', valeurs())+'</p></div>';
   }
-  h += '</div>';
+  corps(h + blocPromo() + '<div id="pts"></div>');
+  if(window.PhxPoints && g) PhxPoints.monte(el('pts'), CLUB, function(c){ c.jeton = JETON; return appel(c); },
+    function(j){ CLUB = j.club; FICHE = j.fiche; if(ONGLET === 'rec' && !el('nav').hidden) vueEspace(); }, LANG);
+}
 
-  /* la fiche */
-  h += '<div class="carte"><div class="etiq">'+t('infos')+'</div>'
-    + '<label for="fp">'+t('prenomC')+'</label><input id="fp" type="text" maxlength="40" value="'+esc(f.prenom||'')+'">'
+/* 5c. la carte de membre, plein écran, pour la salle */
+function vueCarteMembre(){
+  var f = FICHE || {}, qr = f.codePerso && window.PhxQR ? PhxQR.svg(f.codePerso) : '';
+  el('sous').textContent = '';
+  var golf = f.origine === ORIGINE_GOLF;
+  var nom = f.prenom || t('membre');
+  corps('<div class="carte carte-membre">'
+    + '<img class="cm-logo" src="phenix-bleu.webp" alt="" width="466" height="584">'
+    + '<div class="cm-marque">Brasserie<br>Phoenix</div>'
+    + '<div class="cm-nom'+(nom.length > 11 ? ' long' : '')+'">'+esc(nom)+'</div>'
+    + (golf ? '<div class="cm-golf">'+ORIGINE_GOLF+'</div>' : '')
+    + (qr ? '<div class="cm-qr">'+qr+'</div>' : '')
+    + (f.codePerso ? '<div class="cm-code">'+esc(f.codePerso)+'</div>' : '')
+    + '</div>'
+    + '<div class="cm-info" style="font-size:16px;margin-bottom:18px">'+t('scan')+'</div>'
+    + (WALLET ? '<button class="wallet" id="wallet">'+t('wallet')+'</button>'
+      + '<div class="cm-info" id="walletMsg" aria-live="polite">'+t('walletInfo')+'</div>' : ''));
+  if(el('wallet')) el('wallet').onclick = function(){
+    var b = el('wallet'); b.disabled = true;
+    var rate = function(){ b.disabled = false; if(el('walletMsg')) el('walletMsg').textContent = t('walletRate'); };
+    appel({ action:'client_wallet', jeton:JETON }).then(function(j){
+      if(j && j.ok && /^https:\/\/pay\.google\.com\/gp\/v\/save\//.test(j.lien)) location.href = j.lien; else rate();
+    }).catch(rate);
+  };
+}
+
+/* 5d. le compte */
+function vueCompte(){
+  var f = FICHE || {};
+  el('sous').textContent = t('infos');
+  corps('<div class="carte">'
+    + '<label for="fp" style="margin-top:0">'+t('prenomC')+'</label><input id="fp" type="text" maxlength="40" value="'+esc(f.prenom||'')+'">'
     + '<label for="ft">'+t('telC')+'</label><input id="ft" type="tel" inputmode="tel" maxlength="25" value="'+esc(f.telephone||'')+'">'
-    + '<div style="font-size:12px;color:var(--ink3);margin-top:13px;line-height:1.6;overflow-wrap:anywhere">'
-    + t('votreEmail',{e:esc(f.email||'')})+'<br>'+t('garde')+'</div>'
     + '<button class="plein" id="save">'+t('enregistrer')+'</button>'
     + '<div class="msg" id="msgF" aria-live="polite"></div>'
-    + '<div style="display:flex;gap:9px;margin-top:16px;justify-content:center;flex-wrap:wrap">'
-    + '<button class="vide" id="sortir">'+t('sortir')+'</button>'
-    + '<button class="vide danger" id="effacer">'+t('effacer')+'</button></div>'
-    + '</div>';
+    + '<div id="hab"></div>'
+    + '<div class="cgu" style="overflow-wrap:anywhere">'+t('votreEmail',{e:esc(f.email||'')})
+    + (f.passages ? '<br>'+t('visites',{n:Number(f.passages)}) + (f.dernierPassage ? ' · '+t('derniere',{d:esc(jolieDate(f.dernierPassage))}) : '') : '')
+    + '<br>'+t('garde')+'</div></div>'
+    + '<div class="carte"><div class="etiq">'+t('langue')+'</div><div class="langues" id="langues2" style="margin:0">'+boutonsLangue()+'</div></div>'
+    + '<button type="button" class="ligne" id="aide">'+t('comment')+'</button>'
+    + '<a class="ligne" href="'+lienSite()+'">'+t('site')+'</a>'
+    + '<button type="button" class="ligne" id="sortir">'+t('sortir')+'</button>'
+    + '<button type="button" class="lien" id="effacer" style="color:var(--alerte)">'+t('effacer')+'</button>');
 
-  corps(h + pied());
-
-  el('voirCarte').onclick = vueCarteMembre;
-  if(window.PhxPoints && CLUB) PhxPoints.monte(el('pts'), CLUB, function(c){ c.jeton = JETON; return appel(c); },
-    function(j){ CLUB = j.club; FICHE = j.fiche; vueEspace(); }, LANG);
-  el('aide').onclick = function(){ vueTuto(0); };
-
+  if(window.PhxPoints && CLUB) PhxPoints.habitudes(el('hab'), CLUB, function(c){ c.jeton = JETON; return appel(c); }, LANG);
+  el('langues2').onclick = choisitLangue;
+  el('aide').onclick = function(){ ONGLET = 'accueil'; vueTuto(0); };
   el('save').onclick = function(){
     el('save').disabled = true;
     var dit = function(ok){
@@ -753,22 +917,20 @@ function vueEspace(){
       el('msgF').textContent = t(ok ? 'enregistre' : 'souci');
     };
     appel({ action:'client_maj', jeton:JETON, prenom:el('fp').value.trim(), telephone:el('ft').value.trim() })
-     .then(function(j){
-       if(j && j.ok){ FICHE = j.fiche; if(el('save')) el('sous').textContent = t('bonjour',{n:FICHE.prenom}); }
-       dit(j && j.ok);
-     }).catch(function(){ dit(false); });
+     .then(function(j){ if(j && j.ok){ FICHE = j.fiche; retientMembre(); } dit(j && j.ok); })
+     .catch(function(){ dit(false); });
   };
   el('sortir').onclick = function(){
     oublieMembre();
-    JETON = null; FICHE = null; vueEmail(''); window.scrollTo(0, 0);
+    JETON = null; FICHE = null; CLUB = null; vueEmail(''); window.scrollTo(0, 0);
   };
   el('effacer').onclick = function(){
     if(!confirm(t('effacerQ'))) return;
-    var rate = function(){ if(el('msgF')){ el('msgF').className='msg err'; el('msgF').textContent=t('souci'); } };
+    var rate = function(){ if(el('msgF')){ el('msgF').className='msg err'; el('msgF').textContent=t('souci'); el('msgF').scrollIntoView({block:'center'}); } };
     appel({ action:'client_supprime', jeton:JETON }).then(function(j){
       if(!j || !j.ok) return rate();
       oublieMembre();
-      JETON = null; FICHE = null;
+      JETON = null; FICHE = null; CLUB = null;
       vueEfface();
     }).catch(rate);
   };
@@ -782,37 +944,6 @@ function vueEfface(){
 function pied(){
   return '<div class="pied"><a href="'+lienSite('#reserver')+'">'+t('reserver')+'</a> · '
     + '<a href="'+lienSite()+'">'+t('site')+'</a><br>Brasserie Phoenix · Torrevieja</div>';
-}
-
-/* ─── la carte de membre, plein écran, pour la salle ──────────── */
-function vueCarteMembre(){
-  var f = FICHE || {};
-  ecran(vueCarteMembre);
-  document.body.classList.add('vue-carte');
-  el('sous').textContent = f.prenom ? t('bonjour',{n:f.prenom}) : t('bonjour0');
-  window.scrollTo(0, 0);
-  var golf = f.origine === ORIGINE_GOLF;
-  var nom = f.prenom || t('membre');
-  corps('<div class="cm-intro">'+t('club')+'</div>'
-    + '<div class="carte carte-membre">'
-    + '<img class="cm-logo" src="phenix-bleu.webp" alt="" width="466" height="584">'
-    + '<div class="cm-marque">Brasserie<br>Phoenix</div>'
-    + '<div class="cm-bas">'
-    + '<div class="cm-nom'+(nom.length > 11 ? ' long' : '')+'">'+esc(nom)+'</div>'
-    + (golf ? '<div class="cm-golf">'+ORIGINE_GOLF+'</div>' : '')
-    + (f.codePerso ? '<div class="cm-lib">'+t('codeTitre')+'</div><div class="cm-code">'+esc(f.codePerso)+'</div>' : '')
-    + '</div></div>'
-    + (WALLET ? '<button class="wallet" id="wallet">'+t('wallet')+'</button>'
-      + '<div class="cm-info" id="walletMsg" aria-live="polite">'+t('walletInfo')+'</div>' : '')
-    + '<button class="lien" id="retourCarte">'+t('retour')+'</button>');
-  el('retourCarte').onclick = vueEspace;
-  if(el('wallet')) el('wallet').onclick = function(){
-    var b = el('wallet'); b.disabled = true;
-    var rate = function(){ b.disabled = false; if(el('walletMsg')) el('walletMsg').textContent = t('walletRate'); };
-    appel({ action:'client_wallet', jeton:JETON }).then(function(j){
-      if(j && j.ok && /^https:\/\/pay\.google\.com\/gp\/v\/save\//.test(j.lien)) location.href = j.lien; else rate();
-    }).catch(rate);
-  };
 }
 
 /* ─── le démarrage ─────────────────────────────────────────────── */
@@ -829,7 +960,9 @@ function charge(){
     CLUB = j.club || null;
     FICHE = j.fiche; ANNONCES = j.annonces || []; RESEAUX = j.reseaux || [];
     if(!FICHE.prenom) return vueInscription();
-    if(lit('phx_tuto')) vueEspace(); else vueTuto(0);
+    /* arrivé par le QR d'un ticket : on ouvre l'écran qui l'ajoute */
+    ONGLET = window.PhxPoints && CLUB && PhxPoints.enAttente() ? 'rec' : 'accueil';
+    if(lit('phx_tuto2')) vueEspace(); else vueTuto(0);
   }).catch(vueReseau);
 }
 function vueReseau(){
@@ -837,12 +970,13 @@ function vueReseau(){
   corps('<div class="carte"><div class="vide-txt">'+t('reseau')+'</div></div>');
 }
 
-el('langues').onclick = function(ev){
+function choisitLangue(ev){
   var l = ev.target.getAttribute('data-l');
   if(!l || l === LANG) return;
   LANG = l; garde('phoenix_lang', l); langues();
   if(ECRAN) ECRAN();
-};
+}
+el('langues').onclick = choisitLangue;
 langues();
 if(JETON) charge();
 else if(emailEnAttente()) vueCode(emailEnAttente());
