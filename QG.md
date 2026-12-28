@@ -192,6 +192,20 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   Aucun coût matière réel tant que les grammages ne sont pas saisis.
 - Les deux pages s'ouvrent dans la même fenêtre (4e élément `true` d'un lien de pôle, 6e d'un élément d'inventaire) pour que l'app installée garde sa mémoire.
 
+## Compte rendu de chaque passage de l'agent Évolution du QG (chantier hc9p3dbnvu)
+
+- **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage, à la fin** : envoyer depuis la boîte du restaurant **à elle-même**
+  un mail d'objet `[QG] Passage Évolution — JJ/MM HH h MM` (heure de Madrid du début du passage), corps en texte simple : une ligne par
+  mission et par chantier (fait + lien, en attente et de quoi, sauté et pourquoi), le nombre de tests passés, les leçons ajoutées.
+  Jamais de nom de client, d'adresse ni de numéro. Ce mail est le seul ; il ne remplace pas la notification à Bastien.
+- Ces mails ne sont **ni** des chantiers **ni** des réponses de Bastien : l'agent les ignore dans ses recherches (`[QG] Évolution acceptée`,
+  `[QG] Réponse — mission`), et Léa ne les trie pas.
+- Le moteur (`vlgPassagesLus_` avant le verrou, `vlgPassagesSuite_` sous le verrou) en fait une ligne « 🏗️ Passage de l'agent Évolution du
+  JJ/MM à HH h MM : … » dans `Village_Journal` (Phénix, pôle dir), une seule fois par mail, 450 caractères au plus, adresses et numéros
+  retirés. Sans compte rendu depuis plus de 26 h : une ligne « ⚠️ Aucun compte rendu de l'agent Évolution du QG depuis … » par jour, tant que
+  le silence dure. Gmail en panne : rien écrit, aucune alerte.
+- Limites : seuls les mails des 3 derniers jours sont lus ; le moteur ne lit pas le contenu des chantiers, il recopie ce que l'agent écrit.
+
 ## Le moteur : `village.gs` (backend, hors dépôt)
 
 Le backend Apps Script n'est pas dans ce dépôt public (retiré le 19/10/2026). Le module `village.gs`

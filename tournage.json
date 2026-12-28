@@ -1,6 +1,6 @@
 {
   "_commentaire": "Reels à filmer, recopiés du mail « Phoenix Studio — Pack reels » du lundi (plans mot pour mot, consignes résumées). Affichés dans QG > Journée. Rien n'est publié d'ici. Jamais lu par la caisse. Règles de mise à jour : QG.md.",
-  "maj": "2026-12-21",
+  "maj": "2026-12-28",
   "reels": [
     {
       "id": "2026-12-17-1",
@@ -151,6 +151,68 @@
         "Trois assiettes alignées au passe — plan large, 2 s"
       ],
       "dossier": "https://drive.google.com/drive/folders/1BrXDuIPsFBb5nES60NXnrE-tvUFKNvde",
+      "recu": ""
+    },
+    {
+      "id": "2027-01-01-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 31/12",
+      "titre": "4 langues, une seule table",
+      "jour": "2027-01-01",
+      "heure": "12 h 00",
+      "fin": "2027-01-05",
+      "note": "À tourner le 31/12 pendant la mise en place, 10 min. Chaque phrase sous-titrée, sans prénom ; accord de chaque personne filmée.",
+      "plans": [
+        "Plan serré : bouchon de cava qui saute, avec le son (1,5 s)",
+        "Équipier A, plan buste : « Bonne année ! » (2 s)",
+        "Équipier B : « Happy New Year! » (2 s)",
+        "Équipier C : « ¡Feliz Año! » (2 s)",
+        "Équipier D : « Gelukkig Nieuwjaar! » (2 s)",
+        "Gros plan : verres qui trinquent (2 s)",
+        "Plan large : salle décorée, toute l'équipe fait un salut (3 s)",
+        "Retour au bouchon pour la boucle (1,5 s)"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1hYH2JZ7KLZlTBNwyQHjvPGK_a6UqpfqH",
+      "recu": ""
+    },
+    {
+      "id": "2027-01-02-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 31/12",
+      "titre": "Saint-Jacques à la bière belge",
+      "jour": "2027-01-02",
+      "heure": "11 h 30",
+      "fin": "2027-01-05",
+      "note": "Ouverture sur le son de saisie, sans parole. La mention du menu dégustation attend ta réponse (point 6 du pack).",
+      "plans": [
+        "Très gros plan sonore : Saint-Jacques posées dans la poêle chaude (2 s)",
+        "On verse la Tripel Karmeliet dans la casserole (3 s)",
+        "Gros plan : la réduction qui frémit (3 s)",
+        "Plongée : on retourne les Saint-Jacques, croûte dorée (3 s)",
+        "Écrasé de pomme de terre déposé à la cuillère (3 s)",
+        "Nappage de la réduction, au ralenti (4 s)",
+        "L'assiette glisse vers la caméra (3 s)",
+        "Plan large de la salle, logo (2 s)"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1C0WsAlScU3sG-j8pqDo5_xZ1CtIxfsJU",
+      "recu": ""
+    },
+    {
+      "id": "2027-01-04-1",
+      "pack": "Phoenix Studio — Pack reels semaine du 31/12",
+      "titre": "Le lunch surprise",
+      "jour": "2027-01-04",
+      "heure": "11 h 00",
+      "fin": "2027-01-05",
+      "note": "On ne montre jamais le contenu des assiettes. Le prix à afficher attend ta réponse (point 6 du pack).",
+      "plans": [
+        "Assiette sous cloche posée devant la caméra (2 s)",
+        "Un doigt soulève la cloche de 2 cm… et la referme (3 s)",
+        "Passe de la cuisine, flou : de l'activité, aucun plat visible (3 s)",
+        "De dos : un serveur porte trois assiettes (3 s)",
+        "Ardoise manuscrite : « Entrée ? Plat ? Dessert ? » (3 s)",
+        "Table dressée, lumière de midi (3 s)",
+        "Retour à la cloche fermée, pour la boucle (3 s)"
+      ],
+      "dossier": "https://drive.google.com/drive/folders/1PA5p89OyB6sNlcE5Ey7IAOAEJ_fvYMs6",
       "recu": ""
     }
   ]
