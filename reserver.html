@@ -43,7 +43,7 @@
   input,select,textarea{
     width:100%;font-family:'Jost';font-size:16px;color:var(--creme);
     background:rgba(255,255,255,.06);border:1px solid rgba(246,240,228,.18);
-    border-radius:12px;padding:13px 14px;outline:none;transition:.2s
+    border-radius:12px;padding:13px 14px;transition:.2s
   }
   input:focus,select:focus,textarea:focus{border-color:var(--dore);background:rgba(255,255,255,.1)}
   textarea{resize:vertical;min-height:64px}
@@ -85,46 +85,47 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icone.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone.png">
 <meta name="apple-mobile-web-app-title" content="Réserver">
+<script src="acces.js" defer></script>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
   <header>
     <div class="kicker" data-t="kicker">Torrevieja · Cuisine bistronomique</div>
     <h1>Brasserie <span>Phoenix</span></h1>
     <div class="sub" data-t="sub">Réservez votre table en quelques secondes</div>
     <div class="langs">
-      <button data-l="fr" class="on">FR</button>
-      <button data-l="es">ES</button>
-      <button data-l="en">EN</button>
+      <button data-l="fr" class="on" aria-pressed="true" aria-label="Français">FR</button>
+      <button data-l="es" aria-pressed="false" aria-label="Español">ES</button>
+      <button data-l="en" aria-pressed="false" aria-label="English">EN</button>
     </div>
   </header>
 
   <div class="card" id="form">
-    <label data-t="l_date">Date</label>
+    <label for="date" data-t="l_date">Date</label>
     <input type="date" id="date">
 
-    <label data-t="l_service">Service</label>
-    <div class="service" id="service">
-      <button data-s="midi" class="on" data-t="midi">Déjeuner</button>
-      <button data-s="soir" data-t="soir">Dîner</button>
+    <label for="heure" data-t="l_service">Service</label>
+    <div class="service" id="service" role="group" aria-label="Service">
+      <button data-s="midi" class="on" aria-pressed="true" data-t="midi">Déjeuner</button>
+      <button data-s="soir" aria-pressed="false" data-t="soir">Dîner</button>
     </div>
     <select id="heure"></select>
 
-    <label data-t="l_cov">Nombre de personnes</label>
-    <div class="cov">
-      <button type="button" id="moins">−</button>
-      <output id="covOut">2</output>
-      <button type="button" id="plus">+</button>
+    <label id="lCov" for="covOut" data-t="l_cov">Nombre de personnes</label>
+    <div class="cov" role="group" aria-labelledby="lCov">
+      <button type="button" id="moins" aria-label="Moins une personne">−</button>
+      <output id="covOut" aria-live="polite">2</output>
+      <button type="button" id="plus" aria-label="Plus une personne">+</button>
     </div>
 
-    <label data-t="l_nom">Nom</label>
-    <input type="text" id="nom" autocomplete="name">
+    <label for="nom" data-t="l_nom">Nom</label>
+    <input type="text" id="nom" maxlength="60" autocomplete="name">
 
-    <label data-t="l_contact">Téléphone ou email</label>
-    <input type="text" id="contact" autocomplete="tel">
+    <label for="contact" data-t="l_contact">Téléphone ou email</label>
+    <input type="text" id="contact" maxlength="80" autocomplete="on">
 
-    <label data-t="l_note">Une demande particulière ? (facultatif)</label>
-    <textarea id="note" placeholder=""></textarea>
+    <label for="note" data-t="l_note">Une demande particulière ? (facultatif)</label>
+    <textarea id="note" maxlength="200" placeholder=""></textarea>
 
     <!-- Membre du Club : rempli tout seul si le client est connecté à son espace -->
     <label class="consent" for="membre">
@@ -142,20 +143,22 @@
       <span data-t="l_accord">J'accepte de recevoir par email ou téléphone les offres et invitations de la Brasserie Phoenix.</span>
     </label>
 
+    <div aria-hidden="true" style="position:absolute;left:-9999px"><input type="text" id="site" tabindex="-1" autocomplete="off"></div>
     <button class="send" id="send" data-t="send">Réserver ma table</button>
-    <div class="msg" id="msg"></div>
+    <div class="msg" id="msg" role="status" aria-live="polite"></div>
     <a class="wa hidden" id="wa" href="#" rel="noopener" data-t="wa">Envoyer ma demande par WhatsApp</a>
   </div>
 
   <div class="card done hidden" id="done">
     <div class="mark">✓</div>
-    <h2 id="doneTitle"></h2>
+    <h2 id="doneTitle" tabindex="-1"></h2>
     <p id="doneText"></p>
   </div>
 
   <div class="foot" data-t="foot">Un email de confirmation vous sera envoyé si vous l'indiquez.</div>
-</div>
+</main>
 
+<script src="jours-ouverts.js"></script>
 <script>
 var CONFIG = { API_URL: "https://script.google.com/macros/s/AKfycbzj_vCUmay7cwYemkT5zpNAvPQgddWnF8txKwtlECMG7M1m47JTMc5SEg7k9VxBBnajGw/exec" };
 
@@ -172,7 +175,7 @@ var T = {
     koCode:"Le code Club a six caractères. Vérifiez-le, ou laissez la case vide.",codeInconnu:"Le code Club n'a pas été reconnu. Votre demande est bien partie.",
     l_accord:"J'accepte de recevoir par email ou téléphone les offres et invitations de la Brasserie Phoenix.",
     send:"Réserver ma table",foot:"Un email de confirmation vous sera envoyé si vous l'indiquez.",
-    okT:"Merci !",koNom:"Merci d'indiquer votre nom.",koDate:"Choisissez une date.",envoi:"Envoi…",err:"Oups, réessayez dans un instant.",
+    okT:"Merci !",koNom:"Merci d'indiquer votre nom.",koDate:"Choisissez une date.",moins:"Moins une personne",plus:"Plus une personne",envoi:"Envoi…",err:"Oups, réessayez dans un instant.",
     wa:"Envoyer ma demande par WhatsApp",errWa:"Envoi impossible pour le moment. Vous pouvez nous envoyer votre demande par WhatsApp :"},
   es:{kicker:"Torrevieja · Cocina bistronómica",sub:"Reserve su mesa en segundos",
     l_date:"Fecha",l_service:"Servicio",midi:"Comida",soir:"Cena",l_cov:"Número de personas",
@@ -181,7 +184,7 @@ var T = {
     koCode:"El código del Club tiene seis caracteres. Compruébelo o deje la casilla vacía.",codeInconnu:"No hemos reconocido el código del Club. Su solicitud se ha enviado correctamente.",
     l_accord:"Acepto recibir por email o teléfono las ofertas e invitaciones de Brasserie Phoenix.",
     send:"Reservar mi mesa",foot:"Le enviaremos un email de confirmación si lo indica.",
-    okT:"¡Gracias!",koNom:"Indique su nombre, por favor.",koDate:"Elija una fecha.",envoi:"Enviando…",err:"Ups, inténtelo de nuevo.",
+    okT:"¡Gracias!",koNom:"Indique su nombre, por favor.",koDate:"Elija una fecha.",moins:"Una persona menos",plus:"Una persona más",envoi:"Enviando…",err:"Ups, inténtelo de nuevo.",
     wa:"Enviar mi solicitud por WhatsApp",errWa:"No se pudo enviar ahora. Puede enviarnos su solicitud por WhatsApp:"},
   en:{kicker:"Torrevieja · Bistronomic cuisine",sub:"Book your table in seconds",
     l_date:"Date",l_service:"Service",midi:"Lunch",soir:"Dinner",l_cov:"Number of guests",
@@ -190,7 +193,7 @@ var T = {
     koCode:"The Club code has six characters. Check it, or leave the box empty.",codeInconnu:"We did not recognise the Club code. Your request has been sent.",
     l_accord:"I agree to receive offers and invitations from Brasserie Phoenix by email or phone.",
     send:"Book my table",foot:"A confirmation email will be sent if you provide one.",
-    okT:"Thank you!",koNom:"Please enter your name.",koDate:"Please choose a date.",envoi:"Sending…",err:"Oops, please try again.",
+    okT:"Thank you!",koNom:"Please enter your name.",koDate:"Please choose a date.",moins:"One guest fewer",plus:"One more guest",envoi:"Sending…",err:"Oops, please try again.",
     wa:"Send my request on WhatsApp",errWa:"We could not send it right now. You can send us your request on WhatsApp:"}
 };
 
@@ -201,30 +204,37 @@ function applyLang(){
   var t=T[lang];
   document.querySelectorAll('[data-t]').forEach(function(el){ if(t[el.dataset.t]) el.textContent=t[el.dataset.t]; });
   document.documentElement.lang=lang;
+  $('moins').setAttribute('aria-label',t.moins); $('plus').setAttribute('aria-label',t.plus); $('service').setAttribute('aria-label',t.l_service);
   $('codeOublie').href='espace.html?lang='+lang;
-  fillSlots();
+  fillSlots(); jourOk();
+}
+function choisi(liste,b){ document.querySelectorAll(liste).forEach(function(x){ x.classList.toggle('on',x===b); x.setAttribute('aria-pressed',String(x===b)); }); }
+/* Jour fermé, complet ou heure passée : dit tout de suite, avant l'envoi. */
+function jourOk(){
+  var m=window.JoursOuverts ? JoursOuverts.texte(lang,$('date').value,$('heure').value) : '';
+  $('msg').textContent=m; return !m;
 }
 function fillSlots(){
   var sel=$('heure'); sel.innerHTML="";
   SLOTS[service].forEach(function(h){ var o=document.createElement('option'); o.value=h; o.textContent=h; sel.appendChild(o); });
 }
 document.querySelectorAll('.langs button').forEach(function(b){
-  b.onclick=function(){ document.querySelectorAll('.langs button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); lang=b.dataset.l; applyLang(); };
+  b.onclick=function(){ choisi('.langs button',b); lang=b.dataset.l; applyLang(); };
 });
 document.querySelectorAll('#service button').forEach(function(b){
-  b.onclick=function(){ document.querySelectorAll('#service button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); service=b.dataset.s; fillSlots(); };
+  b.onclick=function(){ choisi('#service button',b); service=b.dataset.s; fillSlots(); jourOk(); };
 });
 $('plus').onclick=function(){ if(couverts<30){couverts++; $('covOut').textContent=couverts;} };
 $('moins').onclick=function(){ if(couverts>1){couverts--; $('covOut').textContent=couverts;} };
 
 // date min = aujourd'hui
-(function(){ var d=new Date(); var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); $('date').min=iso; $('date').value=iso; })();
+(function(){ var d=new Date(); var iso=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); $('date').min=iso; $('date').value=iso; $('date').onchange=$('heure').onchange=function(){ jourOk(); }; })();
 
 function envoyerConsentement(contact, nom, accord){
   // Non bloquant : la réservation est déjà confirmée à l'écran quoi qu'il
   // arrive ici. Si la route n'existe pas encore côté backend, on l'ignore
   // silencieusement plutôt que de perturber le client.
-  if(!contact) return;
+  if(!contact || !accord) return;   /* pas de case cochée : rien n'est envoyé ni gardé */
   try{
     fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
       body:JSON.stringify({action:'client_consentement', contact:contact, nom:nom, langue:lang, accord:accord})})
@@ -261,7 +271,7 @@ function demandeWA(){
 function waValide(){
   if(!window.ResaWA) return '';
   var d=demandeWA(), m=ResaWA.maintenantMadrid();
-  if(ResaWA.verifier(d, m.jour, m.heure)) return '';
+  if(ResaWA.verifier(d, m.jour, m.heure) || !jourOk()) return '';
   var c=codeClub();
   return ResaWA.lien(lang, d) + ($('membre').checked ? encodeURIComponent('\nClub Phoenix : '+(c||'oui')) : '');
 }
@@ -279,13 +289,14 @@ $('send').onclick=function(){
   var t=T[lang], msg=$('msg');
   cacherWA();
   var date=$('date').value, nom=$('nom').value.trim();
-  if(!date){ msg.textContent=t.koDate; return; }
-  if(!nom){ msg.textContent=t.koNom; return; }
+  if(!date){ msg.textContent=t.koDate; $('date').focus(); return; }
+  if(!jourOk()){ $('date').focus(); return; }
+  if(!nom){ msg.textContent=t.koNom; $('nom').focus(); return; }
   var code=codeClub();
-  if(code===null){ msg.textContent=t.koCode; return; }
+  if(code===null){ msg.textContent=t.koCode; $('codeClub').focus(); return; }
   var contact=$('contact').value.trim(), accord=$('accord').checked;
   var payload={ action:'reserver_public', date:date, heure:$('heure').value, couverts:couverts,
-    nom:nom, contact:contact, note:$('note').value.trim(), langue:lang };
+    nom:nom, contact:contact, note:$('note').value.trim(), langue:lang, site:$('site').value };
   if(code){ if(MEMBRE && JETON && code===MEMBRE.code) payload.jeton=JETON; else payload.membre=code; }
   $('send').disabled=true; msg.textContent=t.envoi;
   fetch(CONFIG.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
@@ -296,7 +307,7 @@ $('send').onclick=function(){
         $('doneTitle').textContent=t.okT;
         $('doneText').textContent=(res.message||'')+(code && res.membre===false ? ' '+t.codeInconnu : '');
         $('done').classList.remove('hidden');
-        window.scrollTo(0,0);
+        window.scrollTo(0,0); $('doneTitle').focus();
         envoyerConsentement(contact, nom, accord);
       } else { msg.textContent=(res&&res.error)?res.error:t.err; $('send').disabled=false; }
     })
@@ -304,6 +315,7 @@ $('send').onclick=function(){
 };
 
 applyLang();
+if(window.JoursOuverts) JoursOuverts.charge(jourOk);
 </script>
 <script src="labo/resa-whatsapp/resa-wa.js"></script>
 <!-- ══ PHX-LOADER ══ Attente Phoenix — n'existe qu'ici, ne rien dupliquer ailleurs. ══ -->
