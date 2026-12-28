@@ -776,6 +776,7 @@ main{padding:16px var(--pad) 0}
   font-family:var(--mono);font-size:10.5px;color:var(--ink-3);padding:0}
 .eq-c.sub.we{background:transparent}
 </style>
+<script src="acces.js" defer></script>
 </head>
 
 <body>
@@ -784,7 +785,7 @@ main{padding:16px var(--pad) 0}
 <header class="topbar">
   <div class="topbar-row">
     <div>
-      <div class="wordmark">Brasserie <em>Phoenix</em></div>
+      <h1 class="wordmark" style="margin:0">Brasserie <em>Phoenix</em></h1>
       <div class="service-state">
         <span class="dot" id="dot"></span>
         <span class="stamp" id="serviceState">—</span>
@@ -792,7 +793,7 @@ main{padding:16px var(--pad) 0}
     </div>
     <div class="stamp right">
       <div id="stampDate">—</div>
-      <div class="sync" id="stampSync"></div>
+      <div class="sync" id="stampSync" title="Toucher pour actualiser"></div>
     </div>
   </div>
 </header>
@@ -847,7 +848,7 @@ main{padding:16px var(--pad) 0}
   <div class="gate-card">
     <div class="wordmark">Brasserie <em>Phoenix</em></div>
     <div class="gate-sub">Espace de pilotage — entre ton code d'accès.</div>
-    <input class="gate-input" id="gateInput" type="password" inputmode="text" autocomplete="off" placeholder="••••••">
+    <input class="gate-input" id="gateInput" aria-label="Code d'accès" type="password" inputmode="text" autocomplete="off" placeholder="••••••">
     <button class="gate-btn" id="gateBtn">Entrer</button>
     <div class="gate-err" id="gateErr"></div>
   </div>
@@ -869,7 +870,7 @@ main{padding:16px var(--pad) 0}
       <button class="chip">Avis à traiter</button>
     </div>
     <div class="ticket-foot">
-      <textarea id="input" rows="1" placeholder="Pose ta question…"></textarea>
+      <textarea id="input" aria-label="Votre question" rows="1" placeholder="Pose ta question…"></textarea>
       <button class="send" id="sendBtn">Envoyer</button>
     </div>
   </div>

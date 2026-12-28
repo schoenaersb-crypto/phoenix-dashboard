@@ -44,7 +44,7 @@ nav.tabs{position:sticky;top:0;z-index:30;display:flex;gap:4px;justify-content:c
 nav.tabs button{flex:1;max-width:190px;background:rgba(246,240,228,.05);border:1px solid rgba(185,141,85,.3);
   color:rgba(246,240,228,.8);font-family:inherit;font-size:13px;letter-spacing:.6px;
   padding:11px 6px;border-radius:11px;cursor:pointer}
-nav.tabs button[aria-selected=true]{background:rgba(212,168,67,.16);border-color:var(--dore);color:var(--creme)}
+nav.tabs button[aria-pressed=true]{background:rgba(212,168,67,.16);border-color:var(--dore);color:var(--creme)}
 
 section{display:none;animation:in .35s ease}
 section.on{display:block}
@@ -85,7 +85,7 @@ label{display:block;font-size:11.5px;letter-spacing:1.3px;text-transform:upperca
   color:var(--cuivre);margin:15px 0 6px}
 input,select,textarea{width:100%;background:rgba(15,38,54,.55);border:1px solid rgba(185,141,85,.35);
   border-radius:10px;color:var(--creme);font-family:inherit;font-size:15px;padding:12px 13px}
-input:focus,select,textarea:focus{outline:none;border-color:var(--dore)}
+input:focus,select:focus,textarea:focus{border-color:var(--dore)}
 textarea{resize:vertical;min-height:74px}
 .row2{display:flex;gap:10px}
 .row2>*{flex:1}
@@ -105,7 +105,7 @@ textarea{resize:vertical;min-height:74px}
 .ok .big{font-family:'Cormorant Garamond',serif;font-size:26px;color:var(--dore);margin-bottom:10px}
 .hidden{display:none}
 
-footer{text-align:center;padding:34px 0 10px;font-size:12px;color:rgba(246,240,228,.45);line-height:1.7}
+footer{text-align:center;padding:34px 0 10px;font-size:12px;color:rgba(246,240,228,.7);line-height:1.7}
 footer .sep{color:var(--cuivre);margin:0 7px}
 
 .bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:10px;
@@ -118,10 +118,11 @@ footer .sep{color:var(--cuivre);margin:0 7px}
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icone.png">
+<script src="acces.js" defer></script>
 </head>
 <body>
 
-<div class="wrap">
+<main class="wrap">
   <header>
     <div class="mono">P</div>
     <h1>Brasserie Phoenix</h1>
@@ -135,10 +136,10 @@ footer .sep{color:var(--cuivre);margin:0 7px}
     </div>
   </header>
 
-  <nav class="tabs" role="tablist">
-    <button role="tab" data-p="carte" aria-selected="true" id="tCarte">La carte</button>
-    <button role="tab" data-p="resa" aria-selected="false" id="tResa">Réserver</button>
-    <button role="tab" data-p="club" aria-selected="false" id="tClub">Club</button>
+  <nav class="tabs" aria-label="Phoenix">
+    <button data-p="carte" aria-pressed="true" id="tCarte">La carte</button>
+    <button data-p="resa" aria-pressed="false" id="tResa">Réserver</button>
+    <button data-p="club" aria-pressed="false" id="tClub">Club</button>
   </nav>
 
   <section id="p-carte" class="on">
@@ -152,27 +153,28 @@ footer .sep{color:var(--cuivre);margin:0 7px}
       <h3 id="rTitre">Réserver une table</h3>
       <p id="rIntro">Nous confirmons votre table par retour de message.</p>
       <div id="rForm">
-        <label id="lDate">Date</label>
+        <label id="lDate" for="rDate">Date</label>
         <input type="date" id="rDate">
         <div class="row2">
           <div>
-            <label id="lHeure">Heure</label>
+            <label id="lHeure" for="rHeure">Heure</label>
             <select id="rHeure"></select>
           </div>
         </div>
         <label id="lCvt">Nombre de personnes</label>
-        <div class="cvt" id="rCvt"></div>
-        <label id="lNom">Nom</label>
-        <input type="text" id="rNom" autocomplete="name">
-        <label id="lContact">Téléphone ou email</label>
-        <input type="text" id="rContact" autocomplete="tel">
-        <label id="lNote">Une demande particulière ?</label>
-        <textarea id="rNote" placeholder=""></textarea>
+        <div class="cvt" id="rCvt" role="group" aria-labelledby="lCvt"></div>
+        <label id="lNom" for="rNom">Nom</label>
+        <input type="text" id="rNom" maxlength="60" autocomplete="name">
+        <label id="lContact" for="rContact">Téléphone ou email</label>
+        <input type="text" id="rContact" maxlength="80" autocomplete="on">
+        <label id="lNote" for="rNote">Une demande particulière ?</label>
+        <textarea id="rNote" maxlength="200" placeholder=""></textarea>
+    <div aria-hidden="true" style="position:absolute;left:-9999px"><input type="text" id="rSite" tabindex="-1" autocomplete="off"></div>
         <button class="btn" id="rSend">Envoyer la demande</button>
-        <div class="msg" id="rMsg"></div>
+        <div class="msg" id="rMsg" role="status" aria-live="polite"></div>
       </div>
       <div class="ok hidden" id="rOk">
-        <div class="big" id="rOkT">Merci</div>
+        <div class="big" id="rOkT" role="heading" aria-level="2" tabindex="-1">Merci</div>
         <p id="rOkP"></p>
       </div>
     </div>
@@ -185,13 +187,14 @@ footer .sep{color:var(--cuivre);margin:0 7px}
       <a class="btn" id="cLien" href="espace.html" style="display:block;text-align:center;text-decoration:none">Rejoindre le Club</a>
     </div>
   </section>
-</div>
+</main>
 
 <div class="bar">
   <a class="s" href="tel:+34744622975" id="bAppel">Appeler</a>
   <a class="p" href="#" id="bResa">Réserver</a>
 </div>
 
+<script src="jours-ouverts.js"></script>
 <script>
 var CONFIG = { API_URL: "https://script.google.com/macros/s/AKfycbzj_vCUmay7cwYemkT5zpNAvPQgddWnF8txKwtlECMG7M1m47JTMc5SEg7k9VxBBnajGw/exec" };
 
@@ -341,17 +344,24 @@ function renderResa(){
     b.onclick = function(){ couverts = Number(b.dataset.n); renderResa(); };
   });
   $('rNote').placeholder = t.notePh;
+  jourOk();
+}
+/* Jour fermé, complet ou heure passée : dit tout de suite, avant l'envoi. */
+function jourOk(){
+  var m = window.JoursOuverts ? JoursOuverts.texte(lang, $('rDate').value, $('rHeure').value) : '';
+  $('rMsg').textContent = m; return !m;
 }
 
 $('rSend').onclick = function(){
   var t = T[lang];
-  if (!$('rDate').value){ $('rMsg').textContent = t.koDate; return; }
-  if (!$('rNom').value.trim()){ $('rMsg').textContent = t.koNom; return; }
+  if (!$('rDate').value){ $('rMsg').textContent = t.koDate; $('rDate').focus(); return; }
+  if (!jourOk()){ $('rDate').focus(); return; }
+  if (!$('rNom').value.trim()){ $('rMsg').textContent = t.koNom; $('rNom').focus(); return; }
   $('rSend').disabled = true; $('rMsg').textContent = t.envoi;
   fetch(CONFIG.API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
     body: JSON.stringify({ action:'reserver_public', date:$('rDate').value, heure:$('rHeure').value,
       couverts: couverts, nom:$('rNom').value.trim(), contact:$('rContact').value.trim(),
-      note:$('rNote').value.trim(), langue: lang }) })
+      note:$('rNote').value.trim(), langue: lang, site: $('rSite').value }) })
     .then(function(r){ return r.json(); })
     .then(function(res){
       if (res && res.ok){
@@ -359,7 +369,7 @@ $('rSend').onclick = function(){
         $('rOkT').textContent = t.okT;
         $('rOkP').textContent = res.message || '';
         $('rOk').classList.remove('hidden');
-        window.scrollTo(0, 0);
+        window.scrollTo(0, 0); $('rOkT').focus();
       } else { $('rMsg').textContent = (res && res.error) ? res.error : t.err; $('rSend').disabled = false; }
     })
     .catch(function(){ $('rMsg').textContent = t.err; $('rSend').disabled = false; });
@@ -392,7 +402,7 @@ document.querySelectorAll('.langs button').forEach(function(b){
 });
 function ouvre(p){
   document.querySelectorAll('nav.tabs button').forEach(function(b){
-    b.setAttribute('aria-selected', String(b.dataset.p === p));
+    b.setAttribute('aria-pressed', String(b.dataset.p === p));
   });
   document.querySelectorAll('section').forEach(function(s){ s.classList.remove('on'); });
   $('p-' + p).classList.add('on');
@@ -407,8 +417,10 @@ $('bResa').onclick = function(e){ e.preventDefault(); ouvre('resa'); };
   var d = new Date();
   var iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   $('rDate').min = iso; $('rDate').value = iso;
+  $('rDate').onchange = $('rHeure').onchange = function(){ jourOk(); };
 })();
 applique();
+if (window.JoursOuverts) JoursOuverts.charge(jourOk);
 </script>
 <!-- ══ PHX-LOADER ══ Attente Phoenix — n'existe qu'ici, ne rien dupliquer ailleurs. ══ -->
 <style id="phxLoadCss">

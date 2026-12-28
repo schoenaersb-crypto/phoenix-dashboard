@@ -321,12 +321,13 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
 </style>
+<script src="acces.js" defer></script>
 </head>
 
 <body>
 <div class="ambient" aria-hidden="true"></div>
 
-<div class="wrap">
+<div class="wrap" role="main">
   <header class="masthead">
     <div class="eyebrow">Brasserie Phoenix</div>
     <h1 data-t="title">Retours journaliers</h1>
@@ -337,7 +338,7 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
       <span class="lang" id="langRow">
         <button data-l="fr">FR</button><button data-l="es">ES</button><button data-l="pt">PT</button><button data-l="ar">AR</button>
       </span>
-      <button class="switch" id="switchBtn">⇄</button>
+      <button class="switch" id="switchBtn" aria-label="Changer de personne">⇄</button>
     </div>
   </header>
 
@@ -357,16 +358,16 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
 
   <!-- service du midi -->
   <div class="card" data-svc="midi">
-    <h2><span data-t="svc_midi_title">☀️ Service du midi</span>
-      <label class="sw"><input type="checkbox" class="workedChk"><i></i></label>
+    <h2><span id="titreMidi" data-t="svc_midi_title">☀️ Service du midi</span>
+      <label class="sw"><input type="checkbox" class="workedChk" aria-labelledby="titreMidi"><i></i></label>
     </h2>
     <div class="svc-off on" data-t="lbl_not_worked_note"></div>
     <div class="svc-body">
       <div class="f-label" data-t="lbl_hours">Heures travaillées</div>
       <div class="times">
-        <input class="f-input tStart" type="time">
+        <input class="f-input tStart" type="time" aria-label="Début, midi">
         <span class="arrow">→</span>
-        <input class="f-input tEnd" type="time">
+        <input class="f-input tEnd" type="time" aria-label="Fin, midi">
       </div>
       <div class="dur"></div>
       <div class="f-label" data-t="lbl_weather">Météo du service</div>
@@ -381,16 +382,16 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
 
   <!-- service du soir -->
   <div class="card" data-svc="soir">
-    <h2><span data-t="svc_soir_title">🌙 Service du soir</span>
-      <label class="sw"><input type="checkbox" class="workedChk" checked><i></i></label>
+    <h2><span id="titreSoir" data-t="svc_soir_title">🌙 Service du soir</span>
+      <label class="sw"><input type="checkbox" class="workedChk" aria-labelledby="titreSoir" checked><i></i></label>
     </h2>
     <div class="svc-off" data-t="lbl_not_worked_note"></div>
     <div class="svc-body on">
       <div class="f-label" data-t="lbl_hours">Heures travaillées</div>
       <div class="times">
-        <input class="f-input tStart" type="time" value="18:00">
+        <input class="f-input tStart" aria-label="Début, soir" type="time" value="18:00">
         <span class="arrow">→</span>
-        <input class="f-input tEnd" type="time" value="23:30">
+        <input class="f-input tEnd" aria-label="Fin, soir" type="time" value="23:30">
       </div>
       <div class="dur"></div>
       <div class="f-label" data-t="lbl_weather">Météo du service</div>
@@ -420,10 +421,10 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
 
   <!-- mot privé -->
   <div class="card">
-    <label class="priv-head"><label class="sw"><input type="checkbox" id="privChk"><i></i></label>
-      <span data-t="lbl_private_toggle">🔒 Un mot privé pour le patron uniquement</span></label>
+    <label class="priv-head"><label class="sw"><input type="checkbox" id="privChk" aria-labelledby="titrePrive"><i></i></label>
+      <span id="titrePrive" data-t="lbl_private_toggle">🔒 Un mot privé pour le patron uniquement</span></label>
     <div class="priv-body" id="privBody">
-      <textarea class="f-area" id="privMsg" data-p="ph_private"></textarea>
+      <textarea class="f-area" id="privMsg" aria-labelledby="titrePrive" data-p="ph_private"></textarea>
     </div>
   </div>
 
@@ -434,7 +435,7 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
   </div>
 
   <button class="submit" id="sendBtn" data-t="btn_submit">Envoyer la fiche</button>
-  <div class="form-err" id="formErr"></div>
+  <div class="form-err" id="formErr" role="alert"></div>
   <div class="footnote" data-t="footnote">Rempli chaque jour · 30 secondes</div>
   </div><!-- /viewFiche -->
 
@@ -527,8 +528,8 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
       <div class="f-label" style="margin-top:0" data-t="cmd_off_title">Produit hors liste</div>
       <input class="f-input" id="cProd" data-p="ph_product" style="margin-bottom:9px">
       <div class="times" style="grid-template-columns:1fr 1fr">
-        <input class="f-input" id="cQte" data-p="cmd_qty">
-        <select class="f-input" id="cCat"></select>
+        <input class="f-input" id="cQte" aria-label="Quantité" data-p="cmd_qty">
+        <select class="f-input" id="cCat" aria-label="Catégorie"></select>
       </div>
       <div class="urg" id="offUrg" style="margin-top:9px">
         <button data-u="urgent" data-t="urg_urgent">Urgent (demain)</button>
@@ -570,7 +571,7 @@ body[dir="rtl"] .card h2 .sw{margin-left:0;margin-right:auto}
     <input class="gate-input code" id="gateCode" type="password" autocomplete="off" data-p="gate_code" placeholder="code équipe">
     <input class="gate-input code" id="gatePerso" type="password" autocomplete="off" data-p="gate_new" placeholder="ton code personnel">
     <button class="gate-btn" id="gateBtn" data-t="gate_go">C'est parti</button>
-    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-err" id="gateErr" role="alert"></div>
   </div>
 </div>
 
@@ -1394,7 +1395,7 @@ function renderCmd(list){
   var box = el('cmdList');
   if(!list || !list.length){ box.innerHTML = '<div class="resa-empty">'+t('cmd_empty')+'</div>'; return; }
   box.innerHTML = list.map(function(c){
-    var ph = c.photo ? '<a href="'+driveView(c.photo)+'" target="_blank" rel="noopener"><img class="cthumb" src="'+thumbUrl(c.photo)+'" onerror="this.style.display=\'none\'"></a>' : '';
+    var ph = c.photo ? '<a href="'+driveView(c.photo)+'" target="_blank" rel="noopener"><img class="cthumb" alt="Photo de la commande" src="'+thumbUrl(c.photo)+'" onerror="this.style.display=\'none\'"></a>' : '';
     var qt = c.quantite ? ' <b style="color:var(--ink-2)">×'+esc(c.quantite)+'</b>' : '';
     return '<div class="cmd-item">'+ph
       + '<div class="cmid"><div class="cart">'+esc(c.article||'')+qt+'</div>'
@@ -1668,10 +1669,10 @@ function extrasClasseur(){
 }
 function ligneCat(nom, u, f){
   var sel = SEL[nom];
-  return '<div class="cat-row"><input type="checkbox" data-prod="'+esc(nom)+'" data-unit="'+esc(u||'')+'" data-f="'+esc(f||'')+'"'+(sel?' checked':'')+'>'
+  return '<div class="cat-row"><input type="checkbox" aria-label="'+esc(nom)+'" data-prod="'+esc(nom)+'" data-unit="'+esc(u||'')+'" data-f="'+esc(f||'')+'"'+(sel?' checked':'')+'>'
     + '<div class="cname">'+esc(nom)+(u?' <span class="cunit">/ '+esc(u)+'</span>':'')
     + (f?'<span class="cfour">'+esc(f)+'</span>':'')+'</div>'
-    + '<input class="f-input cqty" inputmode="text" placeholder="'+esc(t('cmd_qty'))+'" data-q="'+esc(nom)+'" value="'+esc(sel&&sel.qte||'')+'"></div>';
+    + '<input class="f-input cqty" aria-label="'+esc(t('cmd_qty')+' : '+nom)+'" inputmode="text" placeholder="'+esc(t('cmd_qty'))+'" data-q="'+esc(nom)+'" value="'+esc(sel&&sel.qte||'')+'"></div>';
 }
 function renderCatList(){
   var box = el('catList');
@@ -1806,7 +1807,7 @@ el('cPhotoInput').addEventListener('change', function(){
   compressImg(f, function(dataUrl){
     OFFPHOTO = dataUrl || '';
     if(!OFFPHOTO){ el('cPhotoPrev').innerHTML=''; return; }
-    el('cPhotoPrev').innerHTML = '<img src="'+OFFPHOTO+'"><div class="rm" id="cPhotoRm">✕ '+t('cmd_photo_rm')+'</div>';
+    el('cPhotoPrev').innerHTML = '<img alt="Photo du produit" src="'+OFFPHOTO+'"><div class="rm" id="cPhotoRm">✕ '+t('cmd_photo_rm')+'</div>';
     el('cPhotoRm').addEventListener('click', function(){ OFFPHOTO=''; el('cPhotoPrev').innerHTML=''; el('cPhotoInput').value=''; });
   });
 });
