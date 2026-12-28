@@ -201,10 +201,11 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 - Ces mails ne sont **ni** des chantiers **ni** des réponses de Bastien : l'agent les ignore dans ses recherches (`[QG] Évolution acceptée`,
   `[QG] Réponse — mission`), et Léa ne les trie pas.
 - Le moteur (`vlgPassagesLus_` avant le verrou, `vlgPassagesSuite_` sous le verrou) en fait une ligne « 🏗️ Passage de l'agent Évolution du
-  JJ/MM à HH h MM : … » dans `Village_Journal` (Phénix, pôle dir), une seule fois par mail, 450 caractères au plus, adresses et numéros
+  JJ/MM à HH h MM : … » dans `Village_Journal` (Phénix, pôle dir ; l'heure affichée est celle de l'envoi du mail, celle de l'objet est le début du passage), une seule fois par mail, 450 caractères au plus, adresses et numéros
   retirés. Sans compte rendu depuis plus de 26 h : une ligne « ⚠️ Aucun compte rendu de l'agent Évolution du QG depuis … » par jour, tant que
   le silence dure. Gmail en panne : rien écrit, aucune alerte.
-- Limites : seuls les mails des 3 derniers jours sont lus ; le moteur ne lit pas le contenu des chantiers, il recopie ce que l'agent écrit.
+- Limites : seuls les mails des 3 derniers jours sont lus ; un compte rendu rangé par Gmail dans les indésirables n'est pas lu (il compte alors
+  comme un silence) ; le moteur ne lit pas le contenu des chantiers, il recopie ce que l'agent écrit.
 
 ## Le moteur : `village.gs` (backend, hors dépôt)
 
