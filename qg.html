@@ -246,6 +246,14 @@ ol.guide code{background:#f3eee3;padding:1px 5px;border-radius:5px;font-size:12.
 .panier div{flex:1}.panier b{display:block;font-size:14px}.panier small{font-size:12px;opacity:.85}
 .panier .btn{background:var(--gold);color:var(--navy)}
 @media (min-width:700px){.dock{max-width:560px;margin:0 auto}}
+/* micro-interactions : courtes, utiles, coupées si le téléphone demande moins d'animations */
+.nav .glisse{top:0;left:0;height:3px;min-width:0;padding:0;border-radius:0 0 3px 3px;background:var(--copper);transition:left .26s cubic-bezier(.3,.9,.3,1),width .26s}
+.sk{height:96px;border-radius:16px;background:#efe7d8;margin:0 0 12px;animation:sk 1.1s ease-in-out infinite alternate}
+@keyframes sk{to{background:#f8f2e6}}
+.btn.occupe{position:relative;overflow:hidden}
+.btn.occupe::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:35%;border-radius:4px;background:currentColor;animation:occupe 1s ease-in-out infinite}
+@keyframes occupe{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}.nav .glisse{transition:none}.btn.occupe::after{animation:none;width:100%;opacity:.5}}
 </style>
 <script src="acces.js" defer></script>
 </head>
@@ -1498,8 +1506,18 @@ function onglet(o){
   document.querySelectorAll('.nav button').forEach(function(b){ b.classList.toggle('on', b.dataset.o===o); });
   document.querySelectorAll('.panel').forEach(function(p){ p.classList.toggle('on', p.id==='p-'+o); });
   document.body.classList.toggle('vue-village', o==='village');
+  glisseOnglet();
   rendOnglet();
 }
+/* Le trait cuivre glisse jusqu'à la rubrique choisie. */
+function glisseOnglet(){
+  var n=document.querySelector('.nav'), b=n.querySelector('button.on'), i=n.querySelector('.glisse');
+  if(!b){ if(i) i.remove(); return; }
+  var neuf=!i; if(neuf){ i=document.createElement('i'); i.className='glisse'; i.style.transition='none'; n.appendChild(i); }
+  i.style.left=(b.offsetLeft+b.offsetWidth*.25)+'px'; i.style.width=(b.offsetWidth*.5)+'px';
+  if(neuf){ i.offsetWidth; i.style.transition=''; }
+}
+window.addEventListener('resize', glisseOnglet);
 document.querySelector('.nav').addEventListener('click', function(e){ var b=e.target.closest('button'); if(b) onglet(b.dataset.o); });
 function rendOnglet(){
   if(ONGLET==='matin') rendMatin();
@@ -2345,6 +2363,8 @@ document.getElementById('p-journee').addEventListener('click', function(e){
    VILLAGE.matin vient du moteur : réponses aux clients déjà rédigées, recette (Z, sinon estimation carte + espèces), avis à 3 étoiles ou moins,
    factures vraiment impayées. Avec un moteur plus ancien, seuls les clients (tâches « mail- »), le lunch et les questions s'affichent.
    Rien ne part sans deux appuis de Bastien, et le texte envoyé est toujours celui qu'il voit. */
+/* « Confirmer » apparaît sous le doigt : un double appui trop rapide ne doit pas compter pour deux. */
+var MATIN_SUR_T=0; function matinTropVite(){ return Date.now()-MATIN_SUR_T<600; }
 var MATIN_OUVERT='', MATIN_TXT={}, MATIN_CONS={}, MATIN_OCC={}, MATIN_REC={}, MATIN_REC_TOUT=false, MATIN_SUR='';  /* MATIN_SUR : premier appui fait, on attend la confirmation */
 function matinClients(){
   if(!VILLAGE) return [];
@@ -2373,9 +2393,9 @@ function matinClient(c){
   return matinLigne(c.de, sous, b,
     (c.question ? '<small class="rouge">Léa demande : '+esc(c.question)+'</small>' : '')
     +(txt ? '<textarea data-mtxt="'+esc(c.id)+'" aria-label="Réponse à '+esc(c.de)+'"'+dis+'>'+esc(txt)+'</textarea><small>Part à '+esc(c.a)+' depuis la boîte du restaurant.</small>'
-      +'<div class="btns"><button class="btn p mini" data-menv="'+esc(c.id)+'"'+dis+'>'+(occ==='envoi'?'Envoi…':MATIN_SUR===k+'|'+String(txt).trim()?'Confirmer l\'envoi':'Envoyer')+'</button></div>' : '')
+      +'<div class="btns"><button class="btn p mini'+(occ==='envoi'?' occupe':'')+'" data-menv="'+esc(c.id)+'"'+dis+'>'+(occ==='envoi'?'Envoi…':MATIN_SUR===k+'|'+String(txt).trim()?'Confirmer l\'envoi':'Envoyer')+'</button></div>' : '')
     +'<textarea class="court" data-mcons="'+esc(c.id)+'" placeholder="Dicte ce que tu veux lui dire, Léa rédige dans sa langue"'+dis+'>'+esc(MATIN_CONS[c.id]||'')+'</textarea>'
-    +'<div class="btns"><button class="btn s mini" data-mred="'+esc(c.id)+'"'+dis+'>'+(occ==='redige'?'Léa rédige…':'Rédiger')+'</button>'+gm+'<button class="btn s mini" data-mecart="'+esc(c.id)+'"'+dis+'>Déjà réglé</button></div>');
+    +'<div class="btns"><button class="btn s mini'+(occ==='redige'?' occupe':'')+'" data-mred="'+esc(c.id)+'"'+dis+'>'+(occ==='redige'?'Léa rédige…':'Rédiger')+'</button>'+gm+'<button class="btn s mini" data-mecart="'+esc(c.id)+'"'+dis+'>Déjà réglé</button></div>');
 }
 function matinRecette(r){
   if(!r || !dateOk(r.jour)) return '';
@@ -2397,12 +2417,12 @@ function matinRecettes(l){
         +(r.banque===false?'<small class="rouge">Rien reçu de la banque ce jour-là : vérifie la carte.</small>':'')
         +'<div class="rec"><label>Carte €<input inputmode="decimal" data-mrec="'+r.jour+'" data-mch="carte" value="'+esc(y.tc)+'"'+dis+'></label><label>Espèces €<input inputmode="decimal" data-mrec="'+r.jour+'" data-mch="especes" value="'+esc(y.te)+'"'+dis+'></label>'
         +'<button class="btn '+(MATIN_SUR===y.cle?'p':'s')+' mini" data-mrok="'+r.jour+'"'+dis+'>'+(MATIN_SUR===y.cle?'Confirmer':'C\'est bon')+'</button></div></div>'; }).join('')
-    +'<div class="btns">'+(tout ? (l.length>1 ? '<button class="btn p mini" data-mrtout'+(bons&&!occ?'':' disabled')+'>'+(occ?'Enregistrement…':MATIN_SUR===cle?(x.length>1?'Confirmer les '+x.length+' jours':'Confirmer'):'Tout est bon : '+EUR2.format(x.reduce(function(s,y){ return s+(y.bon?y.total:0); },0)))+'</button>' : '')
+    +'<div class="btns">'+(tout ? (l.length>1 ? '<button class="btn p mini'+(occ?' occupe':'')+'" data-mrtout'+(bons&&!occ?'':' disabled')+'>'+(occ?'Enregistrement…':MATIN_SUR===cle?(x.length>1?'Confirmer les '+x.length+' jours':'Confirmer'):'Tout est bon : '+EUR2.format(x.reduce(function(s,y){ return s+(y.bon?y.total:0); },0)))+'</button>' : '')
       : '<button class="btn s mini" data-mrvoir>Voir les '+l.length+' jours</button>')+'</div></div>';
 }
 function matinRecEnvoie(l, cle){
   if(!l.every(function(y){ return y.bon; })) return toast('Écris la carte et les espèces en euros');
-  if(MATIN_SUR!==cle){ MATIN_SUR=cle; return matinRelache(); }
+  if(MATIN_SUR!==cle){ MATIN_SUR=cle; MATIN_SUR_T=Date.now(); return matinRelache(); } if(matinTropVite()) return;
   MATIN_SUR=''; MATIN_OCC.recettes=1; matinRelache();
   api({action:'recette_valide', jours:l.map(function(y){ return {jour:y.jour, carte:y.carte, especes:y.especes}; })}).then(function(j){
     delete MATIN_OCC.recettes; var f=(j&&j.faits)||[], nr=((j&&j.refus)||[]).length;
@@ -2414,7 +2434,7 @@ function rendMatin(){
   var a=document.activeElement; if(BESOIN_APPUI || (a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && a.closest && a.closest('#p-matin'))){ return; }
   var el=document.getElementById('p-matin'), d=new Date(), dm=new Date(d); dm.setDate(d.getDate()+1);
   var h='<h2>'+(d.getHours()<17?'Bonjour':'Bonsoir')+' Bastien</h2><p class="sous">'+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+(d.getDay()===3?' · restaurant fermé':dm.getDay()===3?' · demain fermé':'')+'</p>'+bandeauEtat();
-  if(!ADMIN || !VILLAGE){ el.innerHTML=h+(ADMIN && !VILLAGE?'<p class="note">Lecture du classeur…</p>':''); return; }
+  if(!ADMIN || !VILLAGE){ el.innerHTML=h+(ADMIN && !VILLAGE?'<div role="status" aria-label="Lecture du classeur"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>':''); return; }
   var m=VILLAGE.matin||{}, cl=matinClients(), av=m.avis||[], fa=m.factures||[], lu=lunchAValider(), q=matinQuestion(), n0=h.length;
   if(cl.length) h+='<div class="mat" data-bloc="clients"><h4>Clients qui attendent une réponse · '+cl.length+'</h4>'+cl.slice(0,3).map(matinClient).join('')+matinPlus(cl.length-3)+'</div>';
   if(lu || q) h+='<div class="mat" data-bloc="decider"><h4>À décider</h4>'+(lu?matinLigne('Lunch '+lu.semaine,'Pas encore validé','<button class="btn p mini" data-mva="lunchv">Choisir</button>'):'')
@@ -2444,7 +2464,7 @@ document.getElementById('p-matin').addEventListener('click', function(e){
   if(x=e.target.closest('[data-mva]')){ onglet('journee'); var c=document.getElementById(x.dataset.mva)||document.querySelector('#p-journee .besoin[data-bi]'); if(c) c.scrollIntoView({block:'center'}); return; }
   if(x=e.target.closest('[data-menv]')){
     id=x.dataset.menv; var z=document.querySelector('#p-matin textarea[data-mtxt="'+id+'"]'), t=z?z.value.trim():''; if(!t) return toast('Le texte est vide');
-    MATIN_TXT[id]=t; if(MATIN_SUR!=='c:'+id+'|'+t){ MATIN_SUR='c:'+id+'|'+t; return matinRelache(); }  /* texte retouché après le premier appui : on redemande */
+    MATIN_TXT[id]=t; if(MATIN_SUR!=='c:'+id+'|'+t){ MATIN_SUR='c:'+id+'|'+t; MATIN_SUR_T=Date.now(); return matinRelache(); } if(matinTropVite()) return;  /* texte retouché après le premier appui : on redemande */
     MATIN_SUR=''; MATIN_OCC[id]='envoi'; matinRelache();
     return api({action:'reponse_envoi', id:id, texte:t}).then(function(j){ if(j && j.ok) matinFini(id,'Réponse envoyée'); else matinRate(id,j); }, function(){ matinRate(id); });
   }
@@ -2463,8 +2483,8 @@ document.getElementById('p-matin').addEventListener('click', function(e){
   if(e.target.closest('[data-mrtout]')){ var rl=(VILLAGE.matin.recettes||[]).map(matinRec).filter(function(y){ return y.total!==0; });  /* un jour encore vide attend ses montants */ return matinRecEnvoie(rl, 'rt:'+rl.map(function(y){ return y.cle; }).join()); }
   if(x=e.target.closest('[data-mpay]')){
     var f=(VILLAGE.matin.factures||[])[+x.dataset.mpay]; if(!f) return;
-    if(MATIN_SUR!==matinCleF(f)){ MATIN_SUR=matinCleF(f); return matinRelache(); }
-    MATIN_SUR=''; x.disabled=true;
+    if(MATIN_SUR!==matinCleF(f)){ MATIN_SUR=matinCleF(f); MATIN_SUR_T=Date.now(); return matinRelache(); } if(matinTropVite()) return;
+    MATIN_SUR=''; x.disabled=true; x.classList.add('occupe');
     return api({action:'facture_payee', fournisseur:f.fournisseur, numero:f.numero, montant:f.montant}).then(function(j){
       if(j && j.ok){ toast('Marquée payée'); VILLAGE.matin.factures=VILLAGE.matin.factures.filter(function(y){ return y!==f; }); majBadges(); } else toast('Pas fait : '+esc((j&&j.error)||'?')); matinRelache(); chargeVillage(); }, function(){ toast('Pas de connexion'); matinRelache(); });
   }
