@@ -192,6 +192,30 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   Aucun coût matière réel tant que les grammages ne sont pas saisis.
 - Les deux pages s'ouvrent dans la même fenêtre (4e élément `true` d'un lien de pôle, 6e d'un élément d'inventaire) pour que l'app installée garde sa mémoire.
 
+## Carte de l'équipe : l'équipe modifie la carte, Oscar relit, Bastien décide (chantier e5a3f7b691)
+
+- **Caisse ▸ bouton du serveur ▸ « ✏️ Carte de l'équipe »** (sans code du patron) : la personne connectée ajoute un plat ou une boisson
+  (nom, prix, rayon, cuisine/bar) ou corrige le nom, le prix, le rayon, l'envoi d'un produit, et peut le marquer « Épuisé ce soir »
+  (journal de la journée, avec son prénom). Pas de suppression, pas de masquage, ni allergènes, description, options, prix du jour,
+  coup de cœur ou menus : tout cela reste au **Mode gérant**, inchangé (code du patron).
+- Garde-fous (tablette **et** moteur) : prix de 0 à 200 € ; une baisse de plus de 30 % demande un deuxième appui (comptée depuis l'état
+  d'avant le premier changement pas encore décidé) ; un produit modifié entre-temps sur une autre caisse est refusé (« rouvre le produit ») ;
+  deux tablettes qui créent le même produit : le second reçoit un suffixe ; un produit supprimé en Mode gérant ne revient pas.
+- Envoi `caisse_carte_equipe` (par paquets de 5), signé par le **jeton de la tablette, qui doit appartenir au prénom** (pas de repli sans
+  jeton). En attente sur la tablette (`phx_carte_file_eq`, « ⏳ ») tant que le réseau ou le moteur manque ; retiré après 20 h sans envoi ;
+  bouton « Annuler mes changements en attente ». Un changement du patron sur le même produit passe devant.
+- Moteur : « Carte caisse » est écrite tout de suite (MajPar « <prénom> (équipe) ») ; l'onglet **« Carte equipe »** garde une ligne ouverte
+  par produit (Avant = état avant le premier changement non décidé, Après, Par, Quand = heure de la tablette, Statut « à revoir »).
+  De 23 h à 4 h, **Oscar** relit (prix et %, nom, rayon, doublon, majuscules / espaces, ventes du jour une fois le Z arrivé dans
+  Ventes_Produits, « jamais vendu sur 30 jours ») et tient **une** tâche « Changements de carte du jour : N à valider » (action `carte`).
+- **QG ▸ À faire** : « Voir les changements » (avant / maintenant / revue) → **Garder** (« validé ») ou **Revenir en arrière** / **Retirer ce
+  produit** (deuxième appui) ; **Garder tout** (deuxième appui, seulement ce qu'Oscar a relu). Action `carte_equipe_decide` (code du patron).
+  Revenir : l'ancienne ligne de « Carte caisse » revient, ou la ligne disparaît (produit de la carte d'origine ou nouveau) ; refusé si le
+  produit a changé depuis. Un changement repris en Mode gérant passe « remplacé (gérant) ». Plus rien à revoir : la tâche se ferme.
+- Limites : les autres tablettes voient le changement à leur prochain tirage de la carte (5 minutes au plus, ou à l'ouverture) ; un
+  serveur qui se déconnecte laisse ses changements en attente sur la tablette jusqu'à sa reconnexion (20 h au plus) ; les ventes d'un
+  produit au prix du jour se lisent par le nom de la ligne ; les doublons avec la carte d'origine viennent de la tablette.
+
 ## Compte rendu de chaque passage de l'agent Évolution du QG (chantier hc9p3dbnvu)
 
 - **Consigne pour l'agent Évolution du QG (Phénix), à chaque passage, à la fin** : envoyer depuis la boîte du restaurant **à elle-même**

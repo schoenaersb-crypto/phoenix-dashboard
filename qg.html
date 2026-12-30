@@ -2524,10 +2524,42 @@ function carteTache(t){
   var go = t.action==='matin' ? '<button class="btn p mini" data-go="matin">Confirmer</button>' : t.action==='makro' ? '<button class="btn p mini" data-mkgo>Voir Makro</button>' : t.action==='scanner' ? '<button class="btn p mini" data-go="scanner">Scanner</button>' : t.action==='gestora' ? '<button class="btn p mini" data-act="gestora">Envoyer</button>' : (/^\s*valider le lunch/i.test(String(t.titre||'')) && lunchAValider()) ? '<button class="btn p mini" data-lgo>Voir et '+(lunchSite().etat==='ecart'?'choisir':'valider')+'</button>' : '';
   return '<div class="tache'+(t.priorite==='haute'?' haute':'')+'"><div class="t-hd">'+(a?'<canvas width="28" height="42" data-av="'+a.d.id+'"></canvas>':'')+'<div><b>'+esc(t.titre)+'</b><small>'+esc((a?a.d.n:t.agent)+' · '+p.nom)+'</small></div></div>'
     +(t.detail?'<p class="note">'+esc(t.detail)+'</p>':'')
-    +'<div class="btns">'+go+'<button class="btn s mini" data-t="'+t.id+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+t.id+'" data-st="ignorée">Écarter</button></div></div>';
+    +(t.action==='carte'
+      /* e5a3f7b691 : changements de carte de l'équipe — décider, jamais « Fait » sans décision */
+      ? '<div class="btns"><button class="btn p mini" data-cevoir>Voir les changements</button><button class="btn s mini" data-cetout>Garder tout</button></div></div>'
+      : '<div class="btns">'+go+'<button class="btn s mini" data-t="'+t.id+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+t.id+'" data-st="ignorée">Écarter</button></div></div>');
 }
+/* ── Carte de l'équipe (chantier e5a3f7b691) : garder ou revenir en arrière, changement par changement ── */
+function ceProduit(o){ return o ? esc(o.nom)+' — '+(o.libre?'prix du jour':eur(Number(o.prix)||0))+' · '+esc(o.cat)+(o.dest==='bar'?' · bar':'') : ''; }
+function ficheCarteEquipe(){
+  var L=(VILLAGE && VILLAGE.carteEquipe)||[];
+  var h='<span class="tag" style="background:#C77D3A">✏️ Oscar</span><h2>Changements de carte de l\'équipe</h2>'
+    +'<p class="role">Faits à la caisse par l\'équipe, déjà en service sur toutes les tablettes. Garder, ou revenir à ce qu\'il y avait avant.</p>';
+  if(!L.length) h+='<p class="note">Plus rien à décider.</p>';
+  h+=L.map(function(x){
+    var q=new Date(x.quand);
+    return '<div class="tache" data-ce="'+esc(x.id)+'"><div><b>'+esc(x.apres?x.apres.nom:x.produit)+'</b><small>'+esc(x.par)+' · '+(isNaN(q)?'':q.toLocaleDateString('fr-FR')+' '+q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+'</small>'
+      +'<p class="note">'+(x.avant?'Avant : '+ceProduit(x.avant)+'<br>':'Nouveau produit<br>')+'Maintenant : '+ceProduit(x.apres)+'</p>'
+      +(x.revue?'<p class="note">'+esc(x.revue)+'</p>':'<p class="note">Pas encore relu par Oscar (après le service).</p>')+'</div>'
+      +'<div class="btns"><button class="btn p mini" data-cedec="'+esc(x.id)+'" data-ch="garder">Garder</button><button class="btn s mini" data-cedec="'+esc(x.id)+'" data-ch="revenir">'+(x.avant?'Revenir en arrière':'Retirer ce produit')+'</button></div></div>';
+  }).join('');
+  open(h);
+}
+function ceDecide(b, id, choix){
+  if((choix!=='garder' || id==='tout') && b.dataset.sur!=='1'){ b.dataset.sur='1'; b.textContent='Confirmer'; return; }
+  b.disabled=true;
+  api({action:'carte_equipe_decide', id:id, choix:choix}).then(function(j){
+    if(j && j.ok){ toast(id==='tout' ? (j.n+' changement(s) gardé(s)') : (choix==='garder'?'Gardé':'Revenu en arrière')); if(VILLAGE && VILLAGE.carteEquipe) VILLAGE.carteEquipe=VILLAGE.carteEquipe.filter(function(x){ return id==='tout' ? !x.revue : x.id!==id; }); }
+    else { toast('Impossible : '+((j&&j.error)||'?')); b.disabled=false; }
+    if(sheet.classList.contains('on') && id!=='tout') ficheCarteEquipe();
+    chargeVillage();
+  }).catch(function(){ toast('Pas de réseau'); b.disabled=false; });
+}
+sheet.addEventListener('click', function(e){ var b=e.target.closest('[data-cedec]'); if(b) ceDecide(b, b.dataset.cedec, b.dataset.ch); });
 document.getElementById('p-todo').addEventListener('click', function(e){
   if(e.target.closest('[data-mkgo]')) return ouvreMakro();
+  if(e.target.closest('[data-cevoir]')) return ficheCarteEquipe();
+  var ct=e.target.closest('[data-cetout]'); if(ct) return ceDecide(ct, 'tout', 'garder');
   if(e.target.closest('[data-lgo]')){ onglet('journee'); var lc=document.getElementById('lunchv'); if(lc) lc.scrollIntoView({block:'center'}); return; }
   var g=e.target.closest('[data-go]'); if(g) return onglet(g.dataset.go);
   var t=e.target.closest('[data-t]'); if(t){ t.disabled=true; api({action:'tache_maj', id:t.dataset.t, statut:t.dataset.st}).then(function(){ chargeVillage(); }); return; }
