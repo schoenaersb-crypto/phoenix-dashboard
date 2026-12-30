@@ -4068,8 +4068,8 @@ syncDemarre();
     if(a==='eqBaisse' || a==='eqBaisseNon'){ var y = FEQ.e[v]; if(!y) return;
       if(a==='eqBaisse'){ if(!confirmeDouce(b, 'Appuyer encore : baisse de ' + y.baisse + ' %')) return; delete y.baisse; y.confirme = true; }
       else { delete FEQ.e[v]; }
-      ecrit(CLE_EQ, FEQ); applique(); rend(); if(a==='eqBaisse') envoieEq().then(function(){ if(EQ && !EDIT) rend(); }); return; }
-    if(a==='eqRenvoyer'){ envoieEq().then(function(ok){ PHXtoast(ok?'Tout est envoyé':'Pas encore envoyé'); if(EQ && !EDIT) rend(); }); return; }
+      ecrit(CLE_EQ, FEQ); applique(); rend(); if(a==='eqBaisse') envoieEq().then(function(){ if(EQ && !EDIT && !saisieEnCours()) rend(); }); return; }
+    if(a==='eqRenvoyer'){ envoieEq().then(function(ok){ PHXtoast(ok?'Tout est envoyé':'Pas encore envoyé'); if(EQ && !EDIT && !saisieEnCours()) rend(); }); return; }
     if(a==='eqAnnuler'){ if(!confirmeDouce(b, 'Appuyer encore pour annuler')) return;
       Object.keys(FEQ.e).forEach(function(id){ if(FEQ.e[id].par === EQ) delete FEQ.e[id]; }); ecrit(CLE_EQ, FEQ); applique(); rend(); return; }
     if(a==='supprimer'){ if(!confirmeDouce(b)) return;
