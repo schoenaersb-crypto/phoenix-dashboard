@@ -3724,8 +3724,7 @@ syncDemarre();
       if(!j.ok) return;
       var m = {}; (j.produits||[]).forEach(function(p){ if(p && p.id) m[p.id] = p; });
       CARTE = { produits:m, ordre:j.ordre||null, maj:j.maj||'' }; ecrit(CLE, CARTE);
-      var vo = el('gxVoile'), ae = document.activeElement;
-      applique(); if(vo && !EDIT && !(ae && vo.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName))) rend();   /* jamais pendant une saisie */
+      applique(); if(el('gxVoile') && !EDIT && !saisieEnCours()) rend();   /* jamais pendant une saisie */
     }).catch(function(){});
   }
   function envoieFile(){
@@ -3749,6 +3748,7 @@ syncDemarre();
 
   /* ── carte de l'équipe : envoi par paquets de 5, signé par le serveur connecté (son jeton) ── */
   var EQ_EN_COURS = false;
+  function saisieEnCours(){ var vo = el('gxVoile'), ae = document.activeElement; return !!(vo && ae && vo.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName)); }
   function eqPurge(){
     var vieux = 0, t = Date.now();
     Object.keys(FEQ.e).forEach(function(id){ var x = FEQ.e[id]; if(!x || !x.p || !(t - (x.quand||0) < EQ_VIE)){ delete FEQ.e[id]; vieux++; } });
@@ -3786,7 +3786,7 @@ syncDemarre();
       });
       ecrit(CLE_EQ, FEQ); ecrit(CLE, CARTE); applique();
       if(refus.length){ PHXtoast('Carte : ' + refus.join(' · '), 8000); tireCarte(); }
-      if(EQ && !EDIT) rend();
+      if(EQ && !EDIT && !saisieEnCours()) rend();
       if(Object.keys(FEQ.e).some(function(id){ return FEQ.e[id].par === MOI.nom && !FEQ.e[id].baisse; }) && (j.resultats||[]).length) return envoieEq();
       if(Object.keys(FEQ.e).some(function(id){ return FEQ.e[id].baisse; })) PHXtoast('Carte : une baisse est à confirmer (Carte de l\'équipe)', 6000);
       return !refus.length;
@@ -3799,7 +3799,7 @@ syncDemarre();
     if(ancien){ x.vu = ancien.vu; x.avant = ancien.avant; x.neuf = ancien.neuf; x.cleNeuf = ancien.cleNeuf; }   /* une baisse se confirme à chaque fois */
     else if(x.neuf) x.cleNeuf = x.cle;   /* la création garde sa clé : un renvoi corrigé ne crée jamais un 2e produit */
     FEQ.e[P.id] = x; ecrit(CLE_EQ, FEQ); applique();
-    envoieEq().then(function(ok){ var y = FEQ.e[P.id]; PHXtoast(y && y.baisse ? 'Baisse de ' + y.baisse + ' % à confirmer' : (ok ? 'Enregistré pour toutes les caisses — Bastien le valide après le service' : (y ? 'Enregistré sur cette caisse — envoi dès que possible' : 'Pas enregistré')), 5000); if(EQ && !EDIT) rend(); });
+    envoieEq().then(function(ok){ var y = FEQ.e[P.id]; PHXtoast(y && y.baisse ? 'Baisse de ' + y.baisse + ' % à confirmer' : (ok ? 'Enregistré pour toutes les caisses — Bastien le valide après le service' : (y ? 'Enregistré sur cette caisse — envoi dès que possible' : 'Pas enregistré')), 5000); if(EQ && !EDIT && !saisieEnCours()) rend(); });
   }
 
   /* ── affichage ── */
