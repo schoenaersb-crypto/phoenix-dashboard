@@ -3724,7 +3724,8 @@ syncDemarre();
       if(!j.ok) return;
       var m = {}; (j.produits||[]).forEach(function(p){ if(p && p.id) m[p.id] = p; });
       CARTE = { produits:m, ordre:j.ordre||null, maj:j.maj||'' }; ecrit(CLE, CARTE);
-      applique(); if(el('gxVoile') && !EDIT) rend();   /* jamais pendant une saisie */
+      var vo = el('gxVoile'), ae = document.activeElement;
+      applique(); if(vo && !EDIT && !(ae && vo.contains(ae) && /INPUT|SELECT|TEXTAREA/.test(ae.tagName))) rend();   /* jamais pendant une saisie */
     }).catch(function(){});
   }
   function envoieFile(){
@@ -3758,9 +3759,9 @@ syncDemarre();
     if(EQ_EN_COURS || !MOI || !API || API.indexOf('http')!==0) return Promise.resolve(false);
     var ids = Object.keys(FEQ.e).filter(function(id){ return FEQ.e[id].par === MOI.nom && !FEQ.e[id].baisse; }).slice(0, 5);
     if(!ids.length) return Promise.resolve(true);
-    var corps = { action:'caisse_carte_equipe', par:MOI.nom, produits:[], avants:{}, vus:{}, confirme:{}, doublons:{}, quands:{}, cles:{} }, envoyees = {};
+    var corps = { action:'caisse_carte_equipe', par:MOI.nom, produits:[], avants:{}, vus:{}, confirme:{}, doublons:{}, quands:{}, cles:{}, creations:{} }, envoyees = {};
     ids.forEach(function(id){ var x = FEQ.e[id], p = JSON.parse(JSON.stringify(x.p));
-      if(x.neuf) p.neuf = true; corps.produits.push(p);
+      if(x.neuf){ p.neuf = true; if(x.cleNeuf) corps.creations[id] = x.cleNeuf; } corps.produits.push(p);
       if(x.avant) corps.avants[id] = x.avant; if(x.vu) corps.vus[id] = x.vu;
       if(x.confirme) corps.confirme[id] = true; if(x.doublons && x.doublons.length) corps.doublons[id] = x.doublons;
       corps.quands[id] = x.quand; corps.cles[id] = x.cle; envoyees[id] = x.cle; });
@@ -3785,7 +3786,7 @@ syncDemarre();
       });
       ecrit(CLE_EQ, FEQ); ecrit(CLE, CARTE); applique();
       if(refus.length){ PHXtoast('Carte : ' + refus.join(' · '), 8000); tireCarte(); }
-      if(!EDIT) rend();
+      if(EQ && !EDIT) rend();
       if(Object.keys(FEQ.e).some(function(id){ return FEQ.e[id].par === MOI.nom && !FEQ.e[id].baisse; }) && (j.resultats||[]).length) return envoieEq();
       if(Object.keys(FEQ.e).some(function(id){ return FEQ.e[id].baisse; })) PHXtoast('Carte : une baisse est à confirmer (Carte de l\'équipe)', 6000);
       return !refus.length;
@@ -3794,9 +3795,11 @@ syncDemarre();
   window.addEventListener('online', function(){ envoieEq(); });
   function enregistreEq(P, x){
     x.p = P; x.par = EQ; x.quand = Date.now(); x.cle = 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-    var ancien = FEQ.e[P.id]; if(ancien){ x.vu = ancien.vu; x.avant = ancien.avant; x.neuf = ancien.neuf; x.confirme = x.confirme || ancien.confirme; }
+    var ancien = FEQ.e[P.id];
+    if(ancien){ x.vu = ancien.vu; x.avant = ancien.avant; x.neuf = ancien.neuf; x.cleNeuf = ancien.cleNeuf; }   /* une baisse se confirme à chaque fois */
+    else if(x.neuf) x.cleNeuf = x.cle;   /* la création garde sa clé : un renvoi corrigé ne crée jamais un 2e produit */
     FEQ.e[P.id] = x; ecrit(CLE_EQ, FEQ); applique();
-    envoieEq().then(function(ok){ var y = FEQ.e[P.id]; PHXtoast(y && y.baisse ? 'Baisse de ' + y.baisse + ' % à confirmer' : (ok ? 'Enregistré pour toutes les caisses — Bastien le valide après le service' : (y ? 'Enregistré sur cette caisse — envoi dès que possible' : 'Pas enregistré')), 5000); if(!EDIT) rend(); });
+    envoieEq().then(function(ok){ var y = FEQ.e[P.id]; PHXtoast(y && y.baisse ? 'Baisse de ' + y.baisse + ' % à confirmer' : (ok ? 'Enregistré pour toutes les caisses — Bastien le valide après le service' : (y ? 'Enregistré sur cette caisse — envoi dès que possible' : 'Pas enregistré')), 5000); if(EQ && !EDIT) rend(); });
   }
 
   /* ── affichage ── */
@@ -4065,8 +4068,8 @@ syncDemarre();
     if(a==='eqBaisse' || a==='eqBaisseNon'){ var y = FEQ.e[v]; if(!y) return;
       if(a==='eqBaisse'){ if(!confirmeDouce(b, 'Appuyer encore : baisse de ' + y.baisse + ' %')) return; delete y.baisse; y.confirme = true; }
       else { delete FEQ.e[v]; }
-      ecrit(CLE_EQ, FEQ); applique(); rend(); if(a==='eqBaisse') envoieEq().then(function(){ if(!EDIT) rend(); }); return; }
-    if(a==='eqRenvoyer'){ envoieEq().then(function(ok){ PHXtoast(ok?'Tout est envoyé':'Pas encore envoyé'); if(!EDIT) rend(); }); return; }
+      ecrit(CLE_EQ, FEQ); applique(); rend(); if(a==='eqBaisse') envoieEq().then(function(){ if(EQ && !EDIT) rend(); }); return; }
+    if(a==='eqRenvoyer'){ envoieEq().then(function(ok){ PHXtoast(ok?'Tout est envoyé':'Pas encore envoyé'); if(EQ && !EDIT) rend(); }); return; }
     if(a==='eqAnnuler'){ if(!confirmeDouce(b, 'Appuyer encore pour annuler')) return;
       Object.keys(FEQ.e).forEach(function(id){ if(FEQ.e[id].par === EQ) delete FEQ.e[id]; }); ecrit(CLE_EQ, FEQ); applique(); rend(); return; }
     if(a==='supprimer'){ if(!confirmeDouce(b)) return;
@@ -4184,7 +4187,7 @@ syncDemarre();
 
   applique();
   tireCarte();
-  setInterval(function(){ if(!el('gxVoile')) tireCarte(); envoieEq(); }, 300000);
+  setInterval(function(){ envoieEq().then(function(){ if(!el('gxVoile')) tireCarte(); }); }, 300000);   /* l'envoi d'abord, la lecture ensuite */
   setTimeout(function(){ envoieEq(); }, 4000);
 })();
 </script>
