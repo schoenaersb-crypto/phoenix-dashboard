@@ -2530,7 +2530,8 @@ function carteTache(t){
       : '<div class="btns">'+go+'<button class="btn s mini" data-t="'+t.id+'" data-st="faite">Fait</button><button class="btn s mini" data-t="'+t.id+'" data-st="ignorée">Écarter</button></div></div>');
 }
 /* ── Carte de l'équipe (chantier e5a3f7b691) : garder ou revenir en arrière, changement par changement ── */
-function ceProduit(o){ return o ? esc(o.nom)+' — '+(o.libre?'prix du jour':eur(Number(o.prix)||0))+' · '+esc(o.cat)+(o.dest==='bar'?' · bar':'') : ''; }
+function ceProduit(o){ return o ? esc(o.nom)+' — '+(o.libre?'prix du jour':eur(Number(o.prix)||0))+' · '+esc(o.cat)+(o.dest==='bar'?' · bar':'')
+  +(Array.isArray(o.svs)&&o.svs.length?'<span class="ce-svs" style="display:block;margin-top:2px">'+o.svs.map(function(s){ return esc(s.lib)+' : '+(s.plats||[]).map(esc).join(' / '); }).join('<br>')+'</span>':'') : ''; }
 function ficheCarteEquipe(){
   var L=(VILLAGE && VILLAGE.carteEquipe)||[];
   var h='<span class="tag" style="background:#C77D3A">✏️ Oscar</span><h2>Changements de carte de l\'équipe</h2>'
@@ -2539,9 +2540,9 @@ function ficheCarteEquipe(){
   h+=L.map(function(x){
     var q=new Date(x.quand);
     return '<div class="tache" data-ce="'+esc(x.id)+'"><div><b>'+esc(x.apres?x.apres.nom:x.produit)+'</b><small>'+esc(x.par)+' · '+(isNaN(q)?'':q.toLocaleDateString('fr-FR')+' '+q.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}))+'</small>'
-      +'<p class="note">'+(x.avant?'Avant : '+ceProduit(x.avant)+'<br>':'Nouveau produit<br>')+'Maintenant : '+ceProduit(x.apres)+'</p>'
+      +'<p class="note">'+(x.avant?'Avant : '+ceProduit(x.avant)+'<br>':(x.apres&&x.apres.svs?'Nouveau menu<br>':'Nouveau produit<br>'))+'Maintenant : '+ceProduit(x.apres)+'</p>'
       +(x.revue?'<p class="note">'+esc(x.revue)+'</p>':'<p class="note">Pas encore relu par Oscar (après le service).</p>')+'</div>'
-      +'<div class="btns"><button class="btn p mini" data-cedec="'+esc(x.id)+'" data-ch="garder">Garder</button><button class="btn s mini" data-cedec="'+esc(x.id)+'" data-ch="revenir">'+(x.avant?'Revenir en arrière':'Retirer ce produit')+'</button></div></div>';
+      +'<div class="btns"><button class="btn p mini" data-cedec="'+esc(x.id)+'" data-ch="garder">Garder</button><button class="btn s mini" data-cedec="'+esc(x.id)+'" data-ch="revenir">'+(x.avant?'Revenir en arrière':(x.apres&&x.apres.svs?'Retirer ce menu':'Retirer ce produit'))+'</button></div></div>';
   }).join('');
   open(h);
 }
