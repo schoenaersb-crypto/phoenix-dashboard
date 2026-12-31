@@ -1046,7 +1046,7 @@ function majEcranCode(){
   el('lgEcr').innerHTML = '<span style="letter-spacing:.18em">' + cases + '</span>'
     + '<small>' + esc(LG_SEL ? LG_SEL : t('qui_es_tu')) + '</small>';
 }
-var LG_LONG = 4;
+var LG_LONG = 4, LG_MAX = 6;   /* anciens codes : 4 chiffres, nouveaux : 6 */
 function tenteConnexion(){
   if(tenteConnexion.enCours) return;              /* deux appuis = deux pointages */
   if(!LG_SEL){ el('lgMsg').style.color='var(--alert)';
@@ -3422,7 +3422,7 @@ document.addEventListener('click', function(ev){
     var n = b.dataset.num;
     if(n==='C'){ LG_CODE = LG_CODE.slice(0,-1); }   /* le glyphe promet un retour arriere */
     else if(n==='ok'){ tenteConnexion(); return; }
-    else if(LG_CODE.length<LG_LONG){ LG_CODE += n; }
+    else if(LG_CODE.length<LG_MAX){ LG_CODE += n; }
     majEcranCode();
     if(LG_CODE.length>=4 && LG_SEL) el('lgMsg').textContent='';
     return;
@@ -3613,7 +3613,7 @@ document.addEventListener('keydown', function(ev){
   if(ev.ctrlKey || ev.altKey || ev.metaKey) return;
   var k = ev.key;
   if(k>='0' && k<='9'){ ev.preventDefault();
-    if(LG_CODE.length<LG_LONG) LG_CODE += k;
+    if(LG_CODE.length<LG_MAX) LG_CODE += k;
     majEcranCode();
     if(LG_CODE.length>=LG_LONG && LG_SEL) el('lgMsg').textContent='';
     return; }
