@@ -196,11 +196,15 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
 
 - **Caisse ▸ bouton du serveur ▸ « ✏️ Carte de l'équipe »** (sans code du patron) : la personne connectée ajoute un plat ou une boisson
   (nom, prix, rayon, cuisine/bar) ou corrige le nom, le prix, le rayon, l'envoi d'un produit, et peut le marquer « Épuisé ce soir »
-  (journal de la journée, avec son prénom). Pas de suppression, pas de masquage, ni allergènes, description, options, prix du jour,
-  coup de cœur ou menus : tout cela reste au **Mode gérant**, inchangé (code du patron).
+  (journal de la journée, avec son prénom). **Menus composés** (correction du 31/12) : « + Menu » crée un menu (nom, prix par personne,
+  rayon, services dans l'ordre : 1 à 8 services, 1 à 6 plats chacun) ; un menu existant se rouvre pour changer prix et services.
+  Le moteur n'accepte des services que sur un nouveau menu ou sur un produit qui est **déjà** un menu (un plat ne devient jamais un menu
+  ici) ; un menu part toujours en cuisine. Pas de suppression, pas de masquage, ni allergènes, description, options, prix du jour,
+  coup de cœur, ni **Menu Dégustation** : tout cela reste au **Mode gérant**, inchangé (code du patron).
 - Garde-fous (tablette **et** moteur) : prix de 0 à 200 € ; une baisse de plus de 30 % demande un deuxième appui (comptée depuis l'état
   d'avant le premier changement pas encore décidé) ; un produit modifié entre-temps sur une autre caisse est refusé (« rouvre le produit ») ;
-  deux tablettes qui créent le même produit : le second reçoit un suffixe ; un produit supprimé en Mode gérant ne revient pas.
+  deux tablettes qui créent le même produit : le second reçoit un suffixe (si le serveur l'a corrigé entre-temps, sa correction
+  attend sous le nouvel identifiant : aucune copie sous l'ancien) ; un produit supprimé en Mode gérant ne revient pas. Menu : prix > 0.
 - Envoi `caisse_carte_equipe` (par paquets de 5), signé par le **jeton de la tablette, qui doit appartenir au prénom** (pas de repli sans
   jeton). En attente sur la tablette (`phx_carte_file_eq`, « ⏳ ») tant que le réseau ou le moteur manque ; retiré après 20 h sans envoi ;
   bouton « Annuler mes changements en attente ». Un changement du patron sur le même produit passe devant.
@@ -208,7 +212,7 @@ Le QG les affiche dans **Journée ▸ Autour de nous** (14 prochains jours, « e
   par produit (Avant = état avant le premier changement non décidé, Après, Par, Quand = heure de la tablette, Statut « à revoir »).
   De 23 h à 4 h, **Oscar** relit (prix et %, nom, rayon, doublon, majuscules / espaces, ventes du jour une fois le Z arrivé dans
   Ventes_Produits, « jamais vendu sur 30 jours ») et tient **une** tâche « Changements de carte du jour : N à valider » (action `carte`).
-- **QG ▸ À faire** : « Voir les changements » (avant / maintenant / revue) → **Garder** (« validé ») ou **Revenir en arrière** / **Retirer ce
+- **QG ▸ À faire** : « Voir les changements » (avant / maintenant / revue ; pour un menu, ses services) → **Garder** (« validé ») ou **Revenir en arrière** / **Retirer ce
   produit** (deuxième appui) ; **Garder tout** (deuxième appui, seulement ce qu'Oscar a relu). Action `carte_equipe_decide` (code du patron).
   Revenir : l'ancienne ligne de « Carte caisse » revient, ou la ligne disparaît (produit de la carte d'origine ou nouveau) ; refusé si le
   produit a changé depuis. Un changement repris en Mode gérant passe « remplacé (gérant) ». Plus rien à revoir : la tâche se ferme.
